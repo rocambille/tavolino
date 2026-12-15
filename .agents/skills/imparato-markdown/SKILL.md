@@ -111,9 +111,24 @@ C’est bon, je suis arrivé.
 18. **[project]** Directions printed as italic paragraphs (without
     parentheses) get parentheses, one direction per line, even at the start of
     a scene where dead text would allow leaving them out.
-19. **[project]** A direction between two paragraphs of the same speech (the
-    text after it has no speaker name) stays inside the speech, on its own
-    line. The speaker is not repeated.
+19. **[project]** What follows a direction decides where it goes:
+    - followed by text with **no** speaker name (the same character goes
+      on): the direction stays inside the speech, on its own line, with no
+      blank line around it, and the speaker is not repeated;
+    - followed by a **new speaker**, a heading or the end of the scene: the
+      direction is a block of its own, with a blank line before and after,
+      even though no speaker name comes between it and the previous speech.
+    ```
+    @Molière
+    Merci !
+    (Il s’approche de Madeleine.)
+    C’est bon.
+
+    (Le baron entre.)
+
+    @Le baron
+    C’est vous ?
+    ```
 20. **[project]** Italics are not always a direction. A title of a work inside
     a speech or a direction (*Tartuffe*, *L’Étourdi*, *Nicomède*) is plain
     text.

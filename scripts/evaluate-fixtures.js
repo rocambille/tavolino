@@ -1,0 +1,43 @@
+// Usage: npm run evaluate
+// Converts the photos of every proofread fixture with Claude (this costs
+// money) and compares the result with the fixture's expected files. Actual
+// outputs are written to output/evaluation/<fixture>/ for diffing.
+
+import Anthropic from '@anthropic-ai/sdk';
+import { readdir, readFile } from 'node:fs/promises';
+import { transcribePhoto } from '../src/adapters/claude-transcriber.js';
+import { listPhotoPaths, readPhoto, readSkill, writeTextFiles } from '../src/adapters/local-files.js';
+import { convertPhotos } from '../src/core/conversion.js';
+import { buildSystemPrompt } from '../src/core/page-transcription.js';
+
+const FIXTURES_FOLDER = 'test/fixtures';
+const EVALUATION_FOLDER = 'output/evaluation';
+
+const client = new Anthropic();
+const systemPrompt = buildSystemPrompt({
+  syntaxSkill: await readSkill('imparato-markdown'),
+  transcriptionSkill: await readSkill('transcribe-play'),
+});
+
+let mismatchCount = 0;
+for (const fixtureName of await readdir(FIXTURES_FOLDER)) {
+  const fixtureFolder = `${FIXTURES_FOLDER}/${fixtureName}`;
+  const photos = await Promise.all((await listPhotoPaths([fixtureFolder])).map(readPhoto));
+  const actual = await convertPhotos(photos, (photo) => transcribePhoto(client, systemPrompt, photo));
+  const expected = {
+    play: await readFile(`${fixtureFolder}/expected-play.md`, 'utf8'),
+    notes: await readFile(`${fixtureFolder}/expected-notes.md`, 'utf8').catch(() => ''),
+  };
+  await writeTextFiles(`${EVALUATION_FOLDER}/${fixtureName}`, {
+    'play.md': actual.play,
+    'notes.md': actual.notes,
+    'report.md': actual.report,
+  });
+  for (const output of ['play', 'notes']) {
+    const isMatch = actual[output] === expected[output];
+    if (!isMatch) mismatchCount += 1;
+    console.log(`${isMatch ? '✔' : '✖'} ${fixtureName}: ${output}.md`);
+  }
+}
+console.log(`${mismatchCount} mismatch(es). Actual outputs are in ${EVALUATION_FOLDER}/.`);
+process.exitCode = mismatchCount === 0 ? 0 : 1;

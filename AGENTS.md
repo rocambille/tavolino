@@ -11,10 +11,19 @@ yet, but don't block it either (see "Architecture").
 
 ## Commands
 
-- `npm test`: run the tests (Node's built-in test runner, `node --test`)
+- `npm test`: run the tests (Node's built-in test runner on `test/**/*.test.js`). Free,
+  no network.
+- `npm run convert -- <output-folder> <photo folder or photo>...`: convert
+  photos into `play.md`, `notes.md` and `report.md`. Folders keep the order
+  given; photos inside a folder are ordered by name. **Costs money.**
+- `npm run evaluate`: convert every fixture and compare with its proofread
+  expected files; actual outputs go to `output/evaluation/`. **Costs money.**
+  Ask the user before running either paid command.
 
-There are no dependencies yet. Add one only when it clearly saves more than it
-costs, and say why in the commit message.
+The Claude commands need credentials: `ant auth login`, or `ANTHROPIC_API_KEY`.
+
+The only dependency is `@anthropic-ai/sdk`. Add another only when it clearly
+saves more than it costs, and say why in the commit message.
 
 ## Stack and conventions
 
@@ -96,7 +105,7 @@ the source books.
 | `deadText`         | texte mort          | Author text at the start of a play, act or scene (Imparato term) |
 | `excerpt`          | extrait             | Consecutive pages of a play; may start mid-scene            |
 | `photo`            | photo               | One image file, as sent by the teacher                      |
-| `page`             | page                | One book page, as read from a photo: `{ pageNumber, kind, startsMidParagraph, text }` |
+| `page`             | page                | One book page, as read from a photo: `{ photoName, pageNumber, kind, startsMidParagraph, text, proofreadingNotes }` |
 | `frontMatter`      | pages liminaires    | Title page, cast list, author's note: they go to `notes.md` |
 | `pageNumber`       | numéro de page      | The number printed on the page (not the photo's position)   |
 | `textLine`         | ligne               | A raw line of recognized text (never call it just `line`)   |
