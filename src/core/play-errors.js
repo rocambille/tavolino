@@ -1,8 +1,8 @@
 // Checks a text against the validation checklist of the imparato-markdown
 // skill. Each error is { lineNumber, message }, with lines counted from 1.
 
-const HEADING_MARK = '#';
-const SPEAKER_MARK = '@';
+import { isBlank, isHeading, isSpeaker, speakerLabelOf } from './imparato-lines.js';
+
 const VALID_HEADING = /^#{1,2} \S/;
 const UNSUPPORTED_MARKDOWN = /[*_]|^>|^- /;
 const STAGE_DIRECTION_AT_END = /\s*\(.*\)\s*$/;
@@ -25,7 +25,7 @@ export function findExcerptErrors(excerpt) {
 
 function findTextBeforeFirstHeading(textLines) {
   const firstHeadingIndex = textLines.findIndex(isHeading);
-  const firstTextIndex = textLines.findIndex(isNotBlank);
+  const firstTextIndex = textLines.findIndex((textLine) => !isBlank(textLine));
   if (firstHeadingIndex <= firstTextIndex) {
     return [];
   }
@@ -129,24 +129,8 @@ function comparisonKeyOf(characterName) {
     .toLowerCase();
 }
 
-function speakerLabelOf(textLine) {
-  return textLine.slice(SPEAKER_MARK.length).trim();
-}
-
 function isSpeechText(textLine) {
-  return isNotBlank(textLine) && !isSpeaker(textLine) && !isHeading(textLine);
-}
-
-function isHeading(textLine) {
-  return textLine.startsWith(HEADING_MARK);
-}
-
-function isSpeaker(textLine) {
-  return textLine.startsWith(SPEAKER_MARK);
-}
-
-function isNotBlank(textLine) {
-  return textLine !== undefined && textLine.trim() !== '';
+  return !isBlank(textLine) && !isSpeaker(textLine) && !isHeading(textLine);
 }
 
 function sortByLineNumber(errors) {

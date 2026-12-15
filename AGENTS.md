@@ -96,7 +96,8 @@ the source books.
 | `deadText`         | texte mort          | Author text at the start of a play, act or scene (Imparato term) |
 | `excerpt`          | extrait             | Consecutive pages of a play; may start mid-scene            |
 | `photo`            | photo               | One image file, as sent by the teacher                      |
-| `page`             | page                | One book page, as read from a photo                         |
+| `page`             | page                | One book page, as read from a photo: `{ pageNumber, kind, startsMidParagraph, text }` |
+| `frontMatter`      | pages liminaires    | Title page, cast list, author's note: they go to `notes.md` |
 | `pageNumber`       | numéro de page      | The number printed on the page (not the photo's position)   |
 | `textLine`         | ligne               | A raw line of recognized text (never call it just `line`)   |
 | `cut`              | coupe               | Future: a passage removed from the play by the teacher      |
