@@ -1,0 +1,121 @@
+# Imparator
+
+Convert smartphone photos of a printed play into text written in the markdown
+flavor of the **Imparato** application (`play.md`), plus a standard markdown
+notes file with the cast list (`notes.md`).
+
+Later, the conversion may become part of a web app that helps the teacher of
+an amateur theater troupe share a play with the troupe and adapt it (cuts,
+added content). Today the project only converts. Don't build for the web app
+yet, but don't block it either (see "Architecture").
+
+## Commands
+
+- `npm test`: run the tests (Node's built-in test runner, `node --test`)
+
+There are no dependencies yet. Add one only when it clearly saves more than it
+costs, and say why in the commit message.
+
+## Stack and conventions
+
+- JavaScript, ES modules (`"type": "module"`), Node 24+.
+- No TypeScript and no build step. Use JSDoc types only where a signature is
+  not obvious from its names.
+- Prefer plain functions and plain objects to classes.
+- Use named exports only.
+- Tests use `node:test` and `node:assert/strict`. They live in `test/`,
+  which mirrors `src/` (`src/core/foo.js` → `test/core/foo.test.js`).
+- Each test fixture is a folder in `test/fixtures/<case-name>/` containing the
+  photos (`page-01.jpeg`, …) and the expected output (`expected-play.md`,
+  and `expected-notes.md` when there is front matter). Its expected output
+  has been proofread by the user: never change it to make a test pass.
+
+## Code quality
+
+Skills (the cross-tool `SKILL.md` format) live in `.agents/skills/`.
+`.claude/skills` is a symlink to it, for Claude Code.
+
+Follow the `clean-code` skill: Clean Code, KISS first, and Ottinger's naming
+rules. In short:
+
+- Write the simplest code that passes the tests. Don't add speculative
+  abstractions, options or layers.
+- Names come from the domain glossary below. Use one word per concept.
+- Keep functions small, doing one thing at one level of abstraction.
+
+## Architecture
+
+The rules below keep the conversion reusable in a browser later:
+
+- `src/core/` holds pure functions: data in, data out. It never touches the
+  file system, the network, `process` or the clock, so it runs unchanged in a
+  browser.
+- I/O (reading photos, calling the vision model, writing files) lives in
+  thin adapters at the edges.
+- The CLI only wires adapters to the core. It holds no logic of its own.
+
+Create these folders when the first piece of code needs them, not before.
+
+### Reading the photos (decided)
+
+A vision model reads each photo and writes Imparato text directly. There is
+no OCR step and no layout heuristics. Our code does what the model must not
+be trusted with:
+
+1. **Order** the photos: by file name first (an adapter), then by the
+   printed page numbers the model reads (core). See `transcribe-play`.
+2. **Transcribe** one page per request with the Claude API
+   (`@anthropic-ai/sdk`, model `claude-opus-5-5`). The system prompt is built
+   from the `imparato-markdown` and `transcribe-play` skills, so the rules
+   live in one place.
+3. **Merge** the pages (core: a page that starts without a speaker continues
+   the previous speech).
+4. **Validate** the result against the spec's checklist (core). It never
+   trusts the model's output.
+5. **Report** gaps and uncertain readings, for the teacher to proofread.
+
+The API key stays on the machine or the server, never in a browser.
+
+## Domain glossary
+
+Use these names in code, tests and docs. The French term is the one used in
+the source books.
+
+| Code name          | French              | Meaning                                                     |
+|--------------------|---------------------|-------------------------------------------------------------|
+| `play`             | pièce               | The whole work being converted                              |
+| `act`              | acte                | Top-level division of a play                                |
+| `scene`            | scène               | Division of an act                                          |
+| `character`        | personnage          | A role in the play (not the actor playing it)               |
+| `castList`         | liste des personnages | The list of characters, written to `notes.md`             |
+| `playNotes`        | –                   | `notes.md`: what isn't performed (cast list, statement of intent) |
+| `actTitle`         | titre de l'acte     | The name some acts have (`Acte III : La valse des malheurs`) |
+| `speech`           | réplique            | What one character says in one go                           |
+| `speaker`          | –                   | The character a speech belongs to                           |
+| `stageDirection`   | didascalie          | Non-spoken text: actions, entrances, tone                   |
+| `deadText`         | texte mort          | Author text at the start of a play, act or scene (Imparato term) |
+| `excerpt`          | extrait             | Consecutive pages of a play; may start mid-scene            |
+| `photo`            | photo               | One image file, as sent by the teacher                      |
+| `page`             | page                | One book page, as read from a photo                         |
+| `pageNumber`       | numéro de page      | The number printed on the page (not the photo's position)   |
+| `textLine`         | ligne               | A raw line of recognized text (never call it just `line`)   |
+| `cut`              | coupe               | Future: a passage removed from the play by the teacher      |
+| `addition`         | ajout               | Future: content the teacher adds to the play                |
+
+If a new concept appears, add it here before naming it in code.
+
+## Output format
+
+The target format is described in the `imparato-markdown` skill
+(`.agents/skills/imparato-markdown/SKILL.md`). It is the only source of truth
+for the syntax. Never invent syntax that it doesn't define, and ask the user
+before relying on a rule tagged **[open]**.
+
+## Source material
+
+Photos of books are usually copyrighted. Keep them in `input/` (ignored by
+git) and their conversions in `output/` (also ignored).
+
+Test fixtures are copyrighted too. Whether `test/fixtures/` is committed (in a
+private repo) or ignored is the repo maintainers' decision. Don't change it
+on your own.

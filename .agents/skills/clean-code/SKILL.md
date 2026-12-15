@@ -1,0 +1,86 @@
+---
+name: clean-code
+description: Coding and review rules for this repository (Clean Code, KISS first, Ottinger's naming rules, JS conventions). Use whenever writing, refactoring or reviewing JavaScript in this project.
+---
+
+# Clean code for Imparator
+
+When two rules conflict, the one listed first wins.
+
+## 1. KISS
+
+- Write the simplest code that passes the tests: no speculative options,
+  layers, plugin systems, config files or abstractions "for later".
+- Three similar lines are better than a premature helper. Extract a function
+  the second or third time the same idea appears, not the first.
+- Prefer the standard library to a dependency, and a dependency to your own
+  clever code.
+- The future web app is not a reason to add code now. Keep `src/core/` pure
+  (see `AGENTS.md`), which is the only thing it needs.
+
+## 2. Ottinger's naming rules
+
+Names follow the glossary in `AGENTS.md`.
+
+1. **Reveal intention.** A name says why it exists, what it does and how it
+   is used, so no comment is needed. Write `speechesBySpeaker`, not `map`.
+2. **Avoid disinformation.** Don't call something a `list` unless it is an
+   array. Don't use names that differ by one letter.
+3. **Make meaningful distinctions.** No `data`/`info`/`item`, no `scene1`/
+   `scene2` and no `theScene` next to `scene`.
+4. **Use pronounceable names.** Write `pageCount`, not `pgCnt`.
+5. **Use searchable names.** Give named constants to magic numbers and
+   strings. Single-letter names are only for tiny local scopes.
+6. **Avoid encodings.** No Hungarian notation, type prefixes or `_private`
+   markers (use real `#private` fields or module scope).
+7. **Avoid mental mapping.** A reader should not have to remember that `p`
+   means "page".
+8. **Name things by what they are.** Nouns for values and modules
+   (`castList`). Verbs for functions (`parseScene`, `formatSpeech`).
+   Booleans read as questions (`isVerse`, `hasStageDirection`).
+9. **Don't be cute.** No jokes or slang in names.
+10. **Use one word per concept.** If it's `parse` in one place, it's not
+    `read` or `extract` elsewhere for the same operation.
+11. **Don't pun.** Don't reuse a word for a different concept (`line` is
+    banned: it is either `textLine` or `speech`).
+12. **Use solution domain names** for technical concepts (`queue`,
+    `tokenize`). **Use problem domain names** for theater concepts (the
+    glossary).
+13. **Add meaningful context.** Give context through the module or the
+    enclosing object (`scene.number`), not through prefixes
+    (`sceneNumber` inside the scene module).
+14. **Don't add gratuitous context.** Don't prefix everything with the
+    project name (`imparatorParse`).
+
+## 3. Functions
+
+- Small, doing one thing, at one level of abstraction.
+- At most 2 or 3 parameters. Beyond that, pass one object.
+- No boolean flag parameters. Write two functions instead.
+- No hidden side effects. A function named `parseX` doesn't write files.
+- Return new values instead of mutating arguments.
+
+## 4. Comments
+
+- Code explains *what*. A comment explains a *why* that code can't (a quirk
+  of the book layout, a rule of the Imparato format).
+- No commented-out code, no changelogs and no restated code.
+
+## 5. Errors
+
+- Throw `Error`s with a message that helps the user fix the input (page,
+  position, what was expected).
+- Don't catch an error unless you can handle it. Never swallow one silently.
+
+## 6. Tests
+
+- Write the test first when practical. One behavior per test, and the test
+  name states that behavior in plain words.
+- Test the pure core with plain inputs. Fixtures cover end-to-end cases.
+- Tests are code: the same naming rules apply.
+
+## Review checklist
+
+When reviewing, report every violation with its file and line, and the rule
+above that it breaks. Order the violations by impact: KISS and naming first,
+style last.

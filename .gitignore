@@ -1,0 +1,6 @@
+node_modules/
+input/
+output/
+test/fixtures/
+.env
+.claude/settings.local.json

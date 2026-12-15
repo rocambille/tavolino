@@ -1,0 +1,13 @@
+{
+  "name": "imparator",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Convert screenshots of a printed play into Imparato markdown",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}
