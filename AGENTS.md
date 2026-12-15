@@ -15,7 +15,10 @@ yet, but don't block it either (see "Architecture").
   no network.
 - `npm run convert -- <output-folder> <photo folder or photo>...`: convert
   photos into `play.md`, `notes.md` and `report.md`. Folders keep the order
-  given; photos inside a folder are ordered by name. **Costs money.**
+  given; photos inside a folder are ordered by name. **Costs money**, except
+  for photos already read: their pages are kept in `output/page-cache/`,
+  found by the photo's content. Delete that folder to read photos again
+  after changing the skills.
 - `npm run evaluate`: convert every fixture and compare with its proofread
   expected files; actual outputs go to `output/evaluation/`. **Costs money.**
   Ask the user before running either paid command.
