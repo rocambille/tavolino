@@ -7,7 +7,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { readdir, readFile } from 'node:fs/promises';
 import { transcribePhoto } from '../src/adapters/claude-transcriber.js';
 import { listPhotoPaths, readPhoto, readSkill, writeTextFiles } from '../src/adapters/local-files.js';
-import { convertPhotos } from '../src/core/conversion.js';
+import { convertExcerpt } from '../src/core/conversion.js';
 import { buildSystemPrompt } from '../src/core/page-transcription.js';
 
 const FIXTURES_FOLDER = 'test/fixtures';
@@ -23,7 +23,7 @@ let mismatchCount = 0;
 for (const fixtureName of await readdir(FIXTURES_FOLDER)) {
   const fixtureFolder = `${FIXTURES_FOLDER}/${fixtureName}`;
   const photos = await Promise.all((await listPhotoPaths([fixtureFolder])).map(readPhoto));
-  const actual = await convertPhotos(photos, (photo) => transcribePhoto(client, systemPrompt, photo));
+  const actual = await convertExcerpt(photos, (photo) => transcribePhoto(client, systemPrompt, photo));
   const expected = {
     play: await readFile(`${fixtureFolder}/expected-play.md`, 'utf8'),
     notes: await readFile(`${fixtureFolder}/expected-notes.md`, 'utf8').catch(() => ''),

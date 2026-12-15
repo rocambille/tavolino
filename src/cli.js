@@ -6,7 +6,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { transcribePhoto } from './adapters/claude-transcriber.js';
 import { listPhotoPaths, readPhoto, readSkill, writeTextFiles } from './adapters/local-files.js';
 import { withPageCache } from './adapters/page-cache.js';
-import { convertPhotos } from './core/conversion.js';
+import { convertPlay } from './core/conversion.js';
 import { buildSystemPrompt } from './core/page-transcription.js';
 
 const PAGE_CACHE_FOLDER = 'output/page-cache';
@@ -29,7 +29,7 @@ const transcribeUncachedPhoto = async (photo) => {
   console.log(`Read ${photo.name} with Claude: page ${page.pageNumber ?? '–'} (${page.kind})`);
   return page;
 };
-const { play, notes, report } = await convertPhotos(
+const { play, notes, report } = await convertPlay(
   photos,
   withPageCache(transcribeUncachedPhoto, PAGE_CACHE_FOLDER),
 );

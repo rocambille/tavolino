@@ -1,10 +1,10 @@
 // The conversion report: what the teacher must check while proofreading.
 
-export function buildReport({ orderedPages, missingPageNumbers, playErrors }) {
+export function buildReport({ orderedPages, pageGaps, playErrors }) {
   return [
     '# Conversion report',
     section('Pages', pageTable(orderedPages)),
-    section('Missing pages', missingPageNumbers.join(', ') || 'None.'),
+    section('Gaps in page numbers', bulletList(pageGaps.map(describePageGap))),
     section('Syntax errors in play.md', bulletList(playErrors.map(describePlayError))),
     section('Proofreading notes', bulletList(orderedPages.flatMap(describeProofreadingNotes))),
   ].join('\n\n');
@@ -17,6 +17,25 @@ function pageTable(orderedPages) {
   return ['| Photo | Page | Kind |', '|---|---|---|', ...rows].join('\n');
 }
 
+function describePageGap({ firstPageNumber, lastPageNumber, unnumberedPhotoNames }) {
+  const pageRange =
+    firstPageNumber === lastPageNumber
+      ? `Page ${firstPageNumber}`
+      : `Pages ${firstPageNumber}–${lastPageNumber}`;
+  const pageCount = lastPageNumber - firstPageNumber + 1;
+  const photoCount = unnumberedPhotoNames.length;
+  if (photoCount === 0) {
+    return `${pageRange}: no photo.`;
+  }
+  const photos = `${countOf(photoCount, 'photo')} without a printed number in between (${unnumberedPhotoNames.join(', ')})`;
+  if (photoCount >= pageCount) {
+    return `${pageRange}: ${photos}.`;
+  }
+  const otherPageCount = pageCount - photoCount;
+  const otherPages = otherPageCount > 1 ? `the ${otherPageCount} other pages are` : 'the other page is';
+  return `${pageRange}: ${photos}. Check that ${otherPages} blank.`;
+}
+
 function describePlayError(playError) {
   return `Line ${playError.lineNumber}: ${playError.message}`;
 }
@@ -24,6 +43,10 @@ function describePlayError(playError) {
 function describeProofreadingNotes(page) {
   const pageName = `Page ${page.pageNumber ?? '–'} (${page.photoName})`;
   return page.proofreadingNotes.map((note) => `${pageName}: ${note}`);
+}
+
+function countOf(count, noun) {
+  return `${count} ${noun}${count > 1 ? 's' : ''}`;
 }
 
 function bulletList(items) {

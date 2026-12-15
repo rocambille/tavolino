@@ -14,20 +14,29 @@ export function orderPages(pages) {
   return pageGroups.toSorted((first, second) => sortKeyOf(first) - sortKeyOf(second)).flat();
 }
 
-export function findMissingPageNumbers(pages) {
-  const pageNumbers = new Set(pages.map((page) => page.pageNumber).filter(Number.isInteger));
-  if (pageNumbers.size === 0) {
-    return [];
-  }
-  const firstPageNumber = Math.min(...pageNumbers);
-  const lastPageNumber = Math.max(...pageNumbers);
-  const missingPageNumbers = [];
-  for (let pageNumber = firstPageNumber; pageNumber <= lastPageNumber; pageNumber += 1) {
-    if (!pageNumbers.has(pageNumber)) {
-      missingPageNumbers.push(pageNumber);
+// A gap is a run of page numbers no page carries. The unnumbered photos found
+// between its two neighbors are probably some of those pages (title pages,
+// page numbers too faint to read); the others may be blank or missing.
+export function findPageGaps(orderedPages) {
+  const pageGaps = [];
+  let previousPageNumber = null;
+  let unnumberedPhotoNames = [];
+  for (const page of orderedPages) {
+    if (page.pageNumber === null) {
+      unnumberedPhotoNames.push(page.photoName);
+      continue;
     }
+    if (previousPageNumber !== null && page.pageNumber > previousPageNumber + 1) {
+      pageGaps.push({
+        firstPageNumber: previousPageNumber + 1,
+        lastPageNumber: page.pageNumber - 1,
+        unnumberedPhotoNames,
+      });
+    }
+    previousPageNumber = page.pageNumber;
+    unnumberedPhotoNames = [];
   }
-  return missingPageNumbers;
+  return pageGaps;
 }
 
 // Leading unnumbered pages (title page, cast list) come first.

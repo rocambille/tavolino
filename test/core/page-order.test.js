@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { findMissingPageNumbers, orderPages } from '../../src/core/page-order.js';
+import { findPageGaps, orderPages } from '../../src/core/page-order.js';
 
 const pageNumbered = (pageNumber, text = `page ${pageNumber}`) => ({ pageNumber, text });
 const textsOf = (pages) => pages.map((page) => page.text);
@@ -55,14 +55,29 @@ describe('orderPages', () => {
   });
 });
 
-describe('findMissingPageNumbers', () => {
-  it('lists the page numbers missing between the first and the last', () => {
-    const pages = [pageNumbered(9), pageNumbered(null), pageNumbered(12), pageNumbered(10)];
+describe('findPageGaps', () => {
+  it('finds gaps between printed page numbers, with the unnumbered photos in them', () => {
+    const pages = [
+      pageNumbered(26),
+      { pageNumber: null, photoName: 'end of act I.jpeg' },
+      { pageNumber: null, photoName: 'act II title.jpeg' },
+      pageNumbered(31),
+      pageNumbered(33),
+    ];
 
-    assert.deepEqual(findMissingPageNumbers(pages), [11]);
+    assert.deepEqual(findPageGaps(pages), [
+      {
+        firstPageNumber: 27,
+        lastPageNumber: 30,
+        unnumberedPhotoNames: ['end of act I.jpeg', 'act II title.jpeg'],
+      },
+      { firstPageNumber: 32, lastPageNumber: 32, unnumberedPhotoNames: [] },
+    ]);
   });
 
-  it('finds nothing when no page is numbered', () => {
-    assert.deepEqual(findMissingPageNumbers([pageNumbered(null)]), []);
+  it('ignores unnumbered pages before the first numbered one', () => {
+    const pages = [{ pageNumber: null, photoName: 'cover.jpeg' }, pageNumbered(9), pageNumbered(10)];
+
+    assert.deepEqual(findPageGaps(pages), []);
   });
 });

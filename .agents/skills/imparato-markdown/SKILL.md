@@ -54,6 +54,9 @@ C’est bon, je suis arrivé.
    (`# Prologue`, `# Acte III`).
 2. **[official]** If the play has acts *and* scenes, acts use `#` and scenes
    use `##`. If it only has scenes, scenes use `#`.
+   **[project]** A single page doesn't show whether the play has acts, so
+   transcription always writes scenes as `##`. Code turns them into `#` once
+   the whole play shows it has no acts.
 3. **[official]** If the text uses headings, nothing may come before the first
    heading. Such text is ignored, with the error "la ligne sera ignorée car
    elle n'est pas incluse dans le texte".

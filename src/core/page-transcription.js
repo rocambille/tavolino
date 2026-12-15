@@ -33,10 +33,13 @@ Return one JSON object describing the page in focus:
   - For "play": Imparato syntax for this page only. If the page opens with the
     continuation of a speech, start with that text and do not add a speaker.
     If the last word of the page is cut by a hyphen, keep the hyphen.
+    Always write act headings as "#" and scene headings as "##": code fixes
+    the levels once the whole play is known.
   - For "frontMatter": the part of notes.md this page holds.
   - For "other": an empty string.
 - proofreadingNotes: uncertain readings (with the alternatives), and content
-  left out such as footnotes. An empty list if there is nothing to say.
+  left out such as footnotes. An empty list if there is nothing to say. Never
+  comment on heading levels.
 
 The rules below come from the project's skills. Follow them exactly.
 
