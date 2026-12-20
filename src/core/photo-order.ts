@@ -4,13 +4,13 @@
 
 const WHATSAPP_PHOTO_NAME = /^WhatsApp Image (.+) at ([\d.]+)(?: \((\d+)\))?\.\w+$/;
 
-export function orderPhotoNames(photoNames) {
+export function orderPhotoNames(photoNames: string[]): string[] {
   return photoNames.toSorted((first, second) =>
     sortKeyOf(first).localeCompare(sortKeyOf(second), 'en', { numeric: true }),
   );
 }
 
-function sortKeyOf(photoName) {
+function sortKeyOf(photoName: string): string {
   const whatsAppName = WHATSAPP_PHOTO_NAME.exec(photoName);
   if (whatsAppName === null) {
     return photoName;

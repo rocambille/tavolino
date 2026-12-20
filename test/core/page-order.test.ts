@@ -1,9 +1,18 @@
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { findPageGaps, orderPages } from '../../src/core/page-order.js';
+import { describe, it } from 'node:test';
+import { findPageGaps, orderPages } from '../../src/core/page-order.ts';
+import type { Page } from '../../src/core/page-transcription.ts';
 
-const pageNumbered = (pageNumber, text = `page ${pageNumber}`) => ({ pageNumber, text });
-const textsOf = (pages) => pages.map((page) => page.text);
+const pageNumbered = (pageNumber: number | null, text = `page ${pageNumber}`): Page => ({
+  photoName: `${text}.jpeg`,
+  pageNumber,
+  kind: 'play',
+  startsMidParagraph: false,
+  text,
+  proofreadingNotes: [],
+});
+const unnumberedPhoto = (photoName: string): Page => ({ ...pageNumbered(null), photoName });
+const textsOf = (pages: Page[]) => pages.map((page) => page.text);
 
 describe('orderPages', () => {
   it('sorts pages by their printed number', () => {
@@ -59,8 +68,8 @@ describe('findPageGaps', () => {
   it('finds gaps between printed page numbers, with the unnumbered photos in them', () => {
     const pages = [
       pageNumbered(26),
-      { pageNumber: null, photoName: 'end of act I.jpeg' },
-      { pageNumber: null, photoName: 'act II title.jpeg' },
+      unnumberedPhoto('end of act I.jpeg'),
+      unnumberedPhoto('act II title.jpeg'),
       pageNumbered(31),
       pageNumbered(33),
     ];
@@ -76,7 +85,7 @@ describe('findPageGaps', () => {
   });
 
   it('ignores unnumbered pages before the first numbered one', () => {
-    const pages = [{ pageNumber: null, photoName: 'cover.jpeg' }, pageNumbered(9), pageNumbered(10)];
+    const pages = [unnumberedPhoto('cover.jpeg'), pageNumbered(9), pageNumbered(10)];
 
     assert.deepEqual(findPageGaps(pages), []);
   });

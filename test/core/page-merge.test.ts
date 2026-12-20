@@ -1,25 +1,24 @@
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { mergePages } from '../../src/core/page-merge.js';
+import { describe, it } from 'node:test';
+import { mergePages } from '../../src/core/page-merge.ts';
+import type { Page, PageKind } from '../../src/core/page-transcription.ts';
 
-const playPage = (text, startsMidParagraph = false) => ({
+const pageOf = (kind: PageKind, text: string, startsMidParagraph = false): Page => ({
+  photoName: 'photo.jpeg',
   pageNumber: null,
-  kind: 'play',
+  kind,
   startsMidParagraph,
   text,
+  proofreadingNotes: [],
 });
+const playPage = (text: string, startsMidParagraph = false) =>
+  pageOf('play', text, startsMidParagraph);
 
 describe('mergePages', () => {
   it('separates pages that start a new block with a blank line', () => {
-    const pages = [
-      playPage('@Molière\nOui.\n'),
-      playPage('## Scène 2\n\n@Le baron\nDe quoi ?\n'),
-    ];
+    const pages = [playPage('@Molière\nOui.\n'), playPage('## Scène 2\n\n@Le baron\nDe quoi ?\n')];
 
-    assert.equal(
-      mergePages(pages).play,
-      '@Molière\nOui.\n\n## Scène 2\n\n@Le baron\nDe quoi ?\n',
-    );
+    assert.equal(mergePages(pages).play, '@Molière\nOui.\n\n## Scène 2\n\n@Le baron\nDe quoi ?\n');
   });
 
   it('keeps stage directions that open a page as their own block', () => {
@@ -53,9 +52,18 @@ describe('mergePages', () => {
   });
 
   it('keeps the hyphen of a compound name cut by the page break', () => {
-    const pages = [playPage('@Celui qui raconte\nEn 1622, Jean-'), playPage('Baptiste naît.', true)];
+    const pages = [
+      playPage('@Celui qui raconte\nEn 1622, Jean-'),
+      playPage('Baptiste naît.', true),
+    ];
 
     assert.equal(mergePages(pages).play, '@Celui qui raconte\nEn 1622, Jean-Baptiste naît.\n');
+  });
+
+  it('skips a play page with no text', () => {
+    const pages = [playPage('@Molière\nOui.'), playPage('', true), playPage('@Madeleine\nNon.')];
+
+    assert.equal(mergePages(pages).play, '@Molière\nOui.\n\n@Madeleine\nNon.\n');
   });
 
   it('gives empty notes when there is no front matter', () => {
@@ -64,10 +72,10 @@ describe('mergePages', () => {
 
   it('puts front matter in the notes and leaves out other pages', () => {
     const pages = [
-      { pageNumber: null, kind: 'frontMatter', startsMidParagraph: false, text: '# Titre\n\nAuteur\n' },
-      { pageNumber: null, kind: 'frontMatter', startsMidParagraph: false, text: '## Personnages\n\n- Molière' },
+      pageOf('frontMatter', '# Titre\n\nAuteur\n'),
+      pageOf('frontMatter', '## Personnages\n\n- Molière'),
       playPage('# Acte I'),
-      { pageNumber: null, kind: 'other', startsMidParagraph: false, text: 'Du même auteur' },
+      pageOf('other', 'Du même auteur'),
     ];
 
     assert.deepEqual(mergePages(pages), {

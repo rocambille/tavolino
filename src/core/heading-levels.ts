@@ -5,7 +5,7 @@
 const ACT_HEADING = /^# /m;
 const SCENE_HEADING = /^## /gm;
 
-export function setHeadingLevels(play) {
+export function setHeadingLevels(play: string): string {
   if (ACT_HEADING.test(play)) {
     return play;
   }

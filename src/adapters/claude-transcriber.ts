@@ -1,6 +1,9 @@
 // Reads one photo with Claude and returns its page (see page-transcription.js).
 
-import { PAGE_SCHEMA, parsePage } from '../core/page-transcription.js';
+import type Anthropic from '@anthropic-ai/sdk';
+import type { TranscribedPage } from '../core/page-transcription.ts';
+import { PAGE_SCHEMA, parsePage } from '../core/page-transcription.ts';
+import type { Photo } from './local-files.ts';
 
 const MODEL = 'claude-opus-5-5';
 const MAX_TOKENS = 16000;
@@ -8,7 +11,11 @@ const MAX_TOKENS = 16000;
 // classifier, instead of failing the page.
 const SERVER_SIDE_FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 
-export async function transcribePhoto(client, systemPrompt, photo) {
+export async function transcribePhoto(
+  client: Anthropic,
+  systemPrompt: string,
+  photo: Photo,
+): Promise<TranscribedPage> {
   const response = await client.beta.messages.create({
     model: MODEL,
     max_tokens: MAX_TOKENS,
@@ -25,7 +32,11 @@ export async function transcribePhoto(client, systemPrompt, photo) {
         content: [
           {
             type: 'image',
-            source: { type: 'base64', media_type: photo.mediaType, data: photo.bytes.toString('base64') },
+            source: {
+              type: 'base64',
+              media_type: photo.mediaType,
+              data: photo.bytes.toString('base64'),
+            },
           },
           { type: 'text', text: 'Transcribe the page in focus in this photo.' },
         ],

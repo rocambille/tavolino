@@ -1,6 +1,6 @@
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { setHeadingLevels } from '../../src/core/heading-levels.js';
+import { describe, it } from 'node:test';
+import { setHeadingLevels } from '../../src/core/heading-levels.ts';
 
 describe('setHeadingLevels', () => {
   it('keeps scenes under their acts', () => {

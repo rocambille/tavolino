@@ -1,8 +1,19 @@
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { convertExcerpt, convertPlay } from '../../src/core/conversion.js';
+import { describe, it } from 'node:test';
+import { convertExcerpt, convertPlay } from '../../src/core/conversion.ts';
+import type { TranscribedPage } from '../../src/core/page-transcription.ts';
 
-const transcriptionsByPhotoName = {
+type Transcriptions = Record<string, TranscribedPage>;
+
+const p10: TranscribedPage = {
+  pageNumber: 10,
+  kind: 'play',
+  startsMidParagraph: false,
+  text: '@Le baron\nDe quoi ?',
+  proofreadingNotes: ['"quoi" could be "qui".'],
+};
+
+const transcriptionsByPhotoName: Transcriptions = {
   'cover.jpeg': {
     pageNumber: null,
     kind: 'frontMatter',
@@ -10,13 +21,7 @@ const transcriptionsByPhotoName = {
     text: '# Molière et ses masques\n\nSimon Falguières',
     proofreadingNotes: [],
   },
-  'p10.jpeg': {
-    pageNumber: 10,
-    kind: 'play',
-    startsMidParagraph: false,
-    text: '@Le baron\nDe quoi ?',
-    proofreadingNotes: ['"quoi" could be "qui".'],
-  },
+  'p10.jpeg': p10,
   'p9.jpeg': {
     pageNumber: 9,
     kind: 'play',
@@ -26,8 +31,13 @@ const transcriptionsByPhotoName = {
   },
 };
 
-const photosOf = (transcriptions) => Object.keys(transcriptions).map((name) => ({ name }));
-const fakeTranscriberOf = (transcriptions) => async (photo) => transcriptions[photo.name];
+const photosOf = (transcriptions: Transcriptions) =>
+  Object.keys(transcriptions).map((name) => ({ name }));
+const fakeTranscriberOf = (transcriptions: Transcriptions) => async (photo: { name: string }) => {
+  const transcription = transcriptions[photo.name];
+  assert.ok(transcription, `No transcription for ${photo.name}.`);
+  return transcription;
+};
 const photos = photosOf(transcriptionsByPhotoName);
 const fakeTranscribePhoto = fakeTranscriberOf(transcriptionsByPhotoName);
 
@@ -49,7 +59,7 @@ describe('convertPlay', () => {
   it('reports missing pages', async () => {
     const transcriptionsWithGap = {
       ...transcriptionsByPhotoName,
-      'p12.jpeg': { ...transcriptionsByPhotoName['p10.jpeg'], pageNumber: 12 },
+      'p12.jpeg': { ...p10, pageNumber: 12 },
     };
 
     const { report } = await convertPlay(
@@ -62,7 +72,7 @@ describe('convertPlay', () => {
 });
 
 describe('convertExcerpt', () => {
-  const sceneOpening = {
+  const sceneOpening: Transcriptions = {
     'p10.jpeg': {
       pageNumber: 10,
       kind: 'play',

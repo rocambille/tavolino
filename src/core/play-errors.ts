@@ -1,21 +1,20 @@
 // Checks a text against the validation checklist of the imparato-markdown
 // skill. Each error is { lineNumber, message }, with lines counted from 1.
 
-import { isBlank, isHeading, isSpeaker, speakerLabelOf } from './imparato-lines.js';
+import { isBlank, isHeading, isSpeaker, speakerLabelOf } from './imparato-lines.ts';
+
+export type PlayError = { lineNumber: number; message: string };
 
 const VALID_HEADING = /^#{1,2} \S/;
 const UNSUPPORTED_MARKDOWN = /[*_]|^>|^- /;
 const STAGE_DIRECTION_AT_END = /\s*\(.*\)\s*$/;
 
-export function findPlayErrors(play) {
+export function findPlayErrors(play: string): PlayError[] {
   const textLines = play.split('\n');
-  return sortByLineNumber([
-    ...findTextBeforeFirstHeading(textLines),
-    ...findExcerptErrors(play),
-  ]);
+  return sortByLineNumber([...findTextBeforeFirstHeading(textLines), ...findExcerptErrors(play)]);
 }
 
-export function findExcerptErrors(excerpt) {
+export function findExcerptErrors(excerpt: string): PlayError[] {
   const textLines = excerpt.split('\n');
   return sortByLineNumber([
     ...findLineErrors(textLines),
@@ -23,7 +22,7 @@ export function findExcerptErrors(excerpt) {
   ]);
 }
 
-function findTextBeforeFirstHeading(textLines) {
+function findTextBeforeFirstHeading(textLines: string[]): PlayError[] {
   const firstHeadingIndex = textLines.findIndex(isHeading);
   const firstTextIndex = textLines.findIndex((textLine) => !isBlank(textLine));
   if (firstHeadingIndex <= firstTextIndex) {
@@ -37,25 +36,25 @@ function findTextBeforeFirstHeading(textLines) {
   ];
 }
 
-function findLineErrors(textLines) {
+function findLineErrors(textLines: string[]): PlayError[] {
   return textLines.flatMap((textLine, index) => {
     const messages = [
       checkHeading(textLine),
       checkSpeaker(textLine, textLines[index + 1]),
       checkParentheses(textLine),
       checkUnsupportedMarkdown(textLine),
-    ].filter(Boolean);
+    ].filter((message) => message !== undefined);
     return messages.map((message) => ({ lineNumber: index + 1, message }));
   });
 }
 
-function checkHeading(textLine) {
+function checkHeading(textLine: string) {
   if (isHeading(textLine) && !VALID_HEADING.test(textLine)) {
     return 'A heading is "# Title" or "## Title".';
   }
 }
 
-function checkSpeaker(textLine, nextTextLine) {
+function checkSpeaker(textLine: string, nextTextLine: string | undefined) {
   if (!isSpeaker(textLine)) {
     return;
   }
@@ -68,7 +67,7 @@ function checkSpeaker(textLine, nextTextLine) {
 }
 
 // A stage direction opens and closes on the same line, nested ones included.
-function checkParentheses(textLine) {
+function checkParentheses(textLine: string) {
   let depth = 0;
   for (const character of textLine) {
     if (character === '(') depth += 1;
@@ -82,15 +81,15 @@ function checkParentheses(textLine) {
   }
 }
 
-function checkUnsupportedMarkdown(textLine) {
+function checkUnsupportedMarkdown(textLine: string) {
   if (UNSUPPORTED_MARKDOWN.test(textLine)) {
     return 'Imparato does not support "*", "_", ">" or "- " lists.';
   }
 }
 
-function findInconsistentCharacterNames(textLines) {
-  const firstSpellingByKey = new Map();
-  const errors = [];
+function findInconsistentCharacterNames(textLines: string[]): PlayError[] {
+  const firstSpellingByKey = new Map<string, string>();
+  const errors: PlayError[] = [];
   textLines.forEach((textLine, index) => {
     if (!isSpeaker(textLine)) {
       return;
@@ -112,16 +111,16 @@ function findInconsistentCharacterNames(textLines) {
 
 // "@Les deux:Armande+Henriette (enjouée)" names Armande and Henriette.
 // "@La Tête d’Orphée:Orphée" names Orphée. "@Armande" names Armande.
-function characterNamesOf(speakerLabel) {
+function characterNamesOf(speakerLabel: string): string[] {
   const labelWithoutStageDirection = speakerLabel.replace(STAGE_DIRECTION_AT_END, '');
-  const [displayName, characterList] = labelWithoutStageDirection.split(':');
+  const [displayName = '', characterList] = labelWithoutStageDirection.split(':');
   if (characterList === undefined) {
     return [displayName.trim()];
   }
   return characterList.split('+').map((characterName) => characterName.trim());
 }
 
-function comparisonKeyOf(characterName) {
+function comparisonKeyOf(characterName: string): string {
   return characterName
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
@@ -129,10 +128,12 @@ function comparisonKeyOf(characterName) {
     .toLowerCase();
 }
 
-function isSpeechText(textLine) {
-  return !isBlank(textLine) && !isSpeaker(textLine) && !isHeading(textLine);
+function isSpeechText(textLine: string | undefined): boolean {
+  return (
+    textLine !== undefined && !isBlank(textLine) && !isSpeaker(textLine) && !isHeading(textLine)
+  );
 }
 
-function sortByLineNumber(errors) {
+function sortByLineNumber(errors: PlayError[]): PlayError[] {
   return errors.toSorted((first, second) => first.lineNumber - second.lineNumber);
 }

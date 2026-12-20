@@ -1,6 +1,6 @@
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSystemPrompt, parsePage } from '../../src/core/page-transcription.js';
+import { describe, it } from 'node:test';
+import { buildSystemPrompt, parsePage } from '../../src/core/page-transcription.ts';
 
 const validPage = {
   pageNumber: 9,

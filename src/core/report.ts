@@ -1,6 +1,18 @@
 // The conversion report: what the teacher must check while proofreading.
 
-export function buildReport({ orderedPages, pageGaps, playErrors }) {
+import type { PageGap } from './page-order.ts';
+import type { Page } from './page-transcription.ts';
+import type { PlayError } from './play-errors.ts';
+
+export function buildReport({
+  orderedPages,
+  pageGaps,
+  playErrors,
+}: {
+  orderedPages: Page[];
+  pageGaps: PageGap[];
+  playErrors: PlayError[];
+}): string {
   return [
     '# Conversion report',
     section('Pages', pageTable(orderedPages)),
@@ -10,14 +22,18 @@ export function buildReport({ orderedPages, pageGaps, playErrors }) {
   ].join('\n\n');
 }
 
-function pageTable(orderedPages) {
+function pageTable(orderedPages: Page[]): string {
   const rows = orderedPages.map(
     (page) => `| ${page.photoName} | ${page.pageNumber ?? '–'} | ${page.kind} |`,
   );
   return ['| Photo | Page | Kind |', '|---|---|---|', ...rows].join('\n');
 }
 
-function describePageGap({ firstPageNumber, lastPageNumber, unnumberedPhotoNames }) {
+function describePageGap({
+  firstPageNumber,
+  lastPageNumber,
+  unnumberedPhotoNames,
+}: PageGap): string {
   const pageRange =
     firstPageNumber === lastPageNumber
       ? `Page ${firstPageNumber}`
@@ -32,27 +48,28 @@ function describePageGap({ firstPageNumber, lastPageNumber, unnumberedPhotoNames
     return `${pageRange}: ${photos}.`;
   }
   const otherPageCount = pageCount - photoCount;
-  const otherPages = otherPageCount > 1 ? `the ${otherPageCount} other pages are` : 'the other page is';
+  const otherPages =
+    otherPageCount > 1 ? `the ${otherPageCount} other pages are` : 'the other page is';
   return `${pageRange}: ${photos}. Check that ${otherPages} blank.`;
 }
 
-function describePlayError(playError) {
+function describePlayError(playError: PlayError): string {
   return `Line ${playError.lineNumber}: ${playError.message}`;
 }
 
-function describeProofreadingNotes(page) {
+function describeProofreadingNotes(page: Page): string[] {
   const pageName = `Page ${page.pageNumber ?? '–'} (${page.photoName})`;
   return page.proofreadingNotes.map((note) => `${pageName}: ${note}`);
 }
 
-function countOf(count, noun) {
+function countOf(count: number, noun: string): string {
   return `${count} ${noun}${count > 1 ? 's' : ''}`;
 }
 
-function bulletList(items) {
+function bulletList(items: string[]): string {
   return items.length === 0 ? 'None.' : items.map((item) => `- ${item}`).join('\n');
 }
 
-function section(title, content) {
+function section(title: string, content: string): string {
   return `## ${title}\n\n${content}\n`;
 }

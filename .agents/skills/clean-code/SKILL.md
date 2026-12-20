@@ -1,6 +1,6 @@
 ---
 name: clean-code
-description: Coding and review rules for this repository (Clean Code, KISS first, Ottinger's naming rules, JS conventions). Use whenever writing, refactoring or reviewing JavaScript in this project.
+description: Coding and review rules for this repository (Clean Code, KISS first, Ottinger's naming rules, TypeScript conventions). Use whenever writing, refactoring or reviewing TypeScript in this project.
 ---
 
 # Clean code for Imparator
@@ -52,7 +52,22 @@ Names follow the glossary in `AGENTS.md`.
 14. **Don't add gratuitous context.** Don't prefix everything with the
     project name (`imparatorParse`).
 
-## 3. Functions
+## 3. Types
+
+- Types name domain data (`Page`, `PlayError`) and say what a function takes
+  and returns. Annotate exported functions; let local values be inferred.
+- Prefer a plain object type (`type Page = { … }`) to an interface or a
+  class. Unions of string literals replace enums.
+- Never `any` or `as`. To trust outside data, check it at runtime and let a
+  type guard (`value is PageKind`) or the checks themselves narrow it.
+- Generics only where the caller's type must flow through (`mapInBatches`).
+  If a type needs more than one line of thought to read, simplify it.
+- Let types find edge cases: a possibly `undefined` value from an array or a
+  lookup is a question to answer in code, not a `!` to silence.
+- Biome settles formatting and the mechanical lint rules. Don't discuss them
+  in reviews: run `npm run check`.
+
+## 4. Functions
 
 - Small, doing one thing, at one level of abstraction.
 - At most 2 or 3 parameters. Beyond that, pass one object.
@@ -60,19 +75,19 @@ Names follow the glossary in `AGENTS.md`.
 - No hidden side effects. A function named `parseX` doesn't write files.
 - Return new values instead of mutating arguments.
 
-## 4. Comments
+## 5. Comments
 
 - Code explains *what*. A comment explains a *why* that code can't (a quirk
   of the book layout, a rule of the Imparato format).
 - No commented-out code, no changelogs and no restated code.
 
-## 5. Errors
+## 6. Errors
 
 - Throw `Error`s with a message that helps the user fix the input (page,
   position, what was expected).
 - Don't catch an error unless you can handle it. Never swallow one silently.
 
-## 6. Tests
+## 7. Tests
 
 - Write the test first when practical. One behavior per test, and the test
   name states that behavior in plain words.

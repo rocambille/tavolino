@@ -9,4 +9,4 @@ Project skills live in `.agents/skills/` (`.claude/skills` links to it):
 - `transcribe-play`: turn screenshots into Imparato markdown by reading them
   directly. Use it for one-off conversions and to create test fixtures.
 - `clean-code`: the coding and review rules. Apply it whenever you write,
-  refactor or review JavaScript in this repo.
+  refactor or review TypeScript in this repo.

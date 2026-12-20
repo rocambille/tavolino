@@ -1,9 +1,10 @@
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { findExcerptErrors, findPlayErrors } from '../../src/core/play-errors.js';
+import { describe, it } from 'node:test';
+import type { PlayError } from '../../src/core/play-errors.ts';
+import { findExcerptErrors, findPlayErrors } from '../../src/core/play-errors.ts';
 
-const lineNumbersOf = (errors) => errors.map((error) => error.lineNumber);
+const lineNumbersOf = (errors: PlayError[]) => errors.map((error) => error.lineNumber);
 
 describe('findExcerptErrors', () => {
   it('accepts a well-formed excerpt', () => {

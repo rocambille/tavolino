@@ -11,8 +11,11 @@ yet, but don't block it either (see "Architecture").
 
 ## Commands
 
-- `npm test`: run the tests (Node's built-in test runner on `test/**/*.test.js`). Free,
-  no network.
+- `npm run check`: type-check (`tsc`), lint and format-check (Biome), then
+  run the tests. Free, no network. Run it before saying a change is done.
+- `npm test`: run the tests only (Node's built-in test runner on
+  `test/**/*.test.ts`).
+- `npm run format`: apply Biome's formatting and safe lint fixes.
 - `npm run convert -- <output-folder> <photo folder or photo>...`: convert
   photos into `play.md`, `notes.md` and `report.md`. Folders keep the order
   given; photos inside a folder are ordered by name. **Costs money**, except
@@ -25,18 +28,29 @@ yet, but don't block it either (see "Architecture").
 
 The Claude commands need credentials: `ant auth login`, or `ANTHROPIC_API_KEY`.
 
-The only dependency is `@anthropic-ai/sdk`. Add another only when it clearly
-saves more than it costs, and say why in the commit message.
+The only runtime dependency is `@anthropic-ai/sdk`. Add another only when it
+clearly saves more than it costs, and say why in the commit message. Dev
+dependencies are the tools behind `npm run check`: `typescript`,
+`@types/node` and `@biomejs/biome`.
 
 ## Stack and conventions
 
-- JavaScript, ES modules (`"type": "module"`), Node 24+.
-- No TypeScript and no build step. Use JSDoc types only where a signature is
-  not obvious from its names.
+- TypeScript, ES modules (`"type": "module"`), Node 24+. Node runs the `.ts`
+  files directly by stripping their types: there is no build step, and `tsc`
+  only checks (`noEmit`, `strict`, `noUncheckedIndexedAccess`).
+- Use erasable syntax only (`erasableSyntaxOnly`): no `enum`, `namespace` or
+  constructor parameter properties. Import with the `.ts` extension, and
+  use `import type` for types.
+- Types describe domain data and function signatures. No clever type-level
+  code, no `any`, and no `as` casts (`as const` is fine). Data from outside
+  (model output, files, later requests) is checked at runtime by a parse
+  function that returns a typed value, like `parsePage`.
+- Biome formats and lints code and JSON (`biome.json`). It never touches
+  markdown: its formatter would rewrite the spec's examples.
 - Prefer plain functions and plain objects to classes.
 - Use named exports only.
 - Tests use `node:test` and `node:assert/strict`. They live in `test/`,
-  which mirrors `src/` (`src/core/foo.js` → `test/core/foo.test.js`).
+  which mirrors `src/` (`src/core/foo.ts` → `test/core/foo.test.ts`).
 - Each test fixture is a folder in `test/fixtures/<case-name>/` containing the
   photos (`page-01.jpeg`, …) and the expected output (`expected-play.md`,
   and `expected-notes.md` when there is front matter). Its expected output
@@ -60,8 +74,8 @@ rules. In short:
 The rules below keep the conversion reusable in a browser later:
 
 - `src/core/` holds pure functions: data in, data out. It never touches the
-  file system, the network, `process` or the clock, so it runs unchanged in a
-  browser.
+  file system, the network, `process` or the clock, and uses no Node types
+  (such as `Buffer`), so it runs in a browser once its types are stripped.
 - I/O (reading photos, calling the vision model, writing files) lives in
   thin adapters at the edges.
 - The CLI only wires adapters to the core. It holds no logic of its own.
@@ -109,6 +123,7 @@ the source books.
 | `excerpt`          | extrait             | Consecutive pages of a play; may start mid-scene            |
 | `photo`            | photo               | One image file, as sent by the teacher                      |
 | `page`             | page                | One book page, as read from a photo: `{ photoName, pageNumber, kind, startsMidParagraph, text, proofreadingNotes }` |
+| `transcribedPage`  | –                   | A page as the vision model returns it, before it knows its `photoName` |
 | `frontMatter`      | pages liminaires    | Title page, cast list, author's note: they go to `notes.md` |
 | `pageNumber`       | numéro de page      | The number printed on the page (not the photo's position)   |
 | `textLine`         | ligne               | A raw line of recognized text (never call it just `line`)   |

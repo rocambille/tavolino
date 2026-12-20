@@ -1,6 +1,6 @@
-import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { orderPhotoNames } from '../../src/core/photo-order.js';
+import { describe, it } from 'node:test';
+import { orderPhotoNames } from '../../src/core/photo-order.ts';
 
 describe('orderPhotoNames', () => {
   it('orders WhatsApp photos by time, then by copy number', () => {

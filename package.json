@@ -8,11 +8,18 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test \"test/**/*.test.js\"",
-    "convert": "node src/cli.js",
-    "evaluate": "node scripts/evaluate-fixtures.js"
+    "test": "node --test \"test/**/*.test.ts\"",
+    "check": "tsc && biome check && npm test",
+    "format": "biome check --write",
+    "convert": "node src/cli.ts",
+    "evaluate": "node scripts/evaluate-fixtures.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@types/node": "^24.19.5",
+    "typescript": "^7.0.2"
   }
 }

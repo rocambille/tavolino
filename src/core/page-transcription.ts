@@ -1,7 +1,21 @@
 // The contract between a vision model and the rest of the conversion: what
 // the model is told, and the page it must return for one photo.
 
-const PAGE_KINDS = ['frontMatter', 'play', 'other'];
+const PAGE_KINDS = ['frontMatter', 'play', 'other'] as const;
+
+export type PageKind = (typeof PAGE_KINDS)[number];
+
+// A page as the model reads it from one photo.
+export type TranscribedPage = {
+  pageNumber: number | null;
+  kind: PageKind;
+  startsMidParagraph: boolean;
+  text: string;
+  proofreadingNotes: string[];
+};
+
+// A transcribed page, once it knows the photo it was read from.
+export type Page = TranscribedPage & { photoName: string };
 
 export const PAGE_SCHEMA = {
   type: 'object',
@@ -16,7 +30,13 @@ export const PAGE_SCHEMA = {
   additionalProperties: false,
 };
 
-export function buildSystemPrompt({ syntaxSkill, transcriptionSkill }) {
+export function buildSystemPrompt({
+  syntaxSkill,
+  transcriptionSkill,
+}: {
+  syntaxSkill: string;
+  transcriptionSkill: string;
+}): string {
   return `You transcribe one photo of a printed play at a time. Ordering the
 photos, merging the pages and writing the report are done by code, not by you.
 
@@ -54,19 +74,32 @@ ${transcriptionSkill}
 }
 
 // The API enforces PAGE_SCHEMA, but model output is never trusted blindly.
-export function parsePage(pageJson) {
-  const page = JSON.parse(pageJson);
-  const fieldChecks = {
-    pageNumber: page.pageNumber === null || Number.isInteger(page.pageNumber),
-    kind: PAGE_KINDS.includes(page.kind),
-    startsMidParagraph: typeof page.startsMidParagraph === 'boolean',
-    text: typeof page.text === 'string',
-    proofreadingNotes: Array.isArray(page.proofreadingNotes),
-  };
-  for (const [field, isValid] of Object.entries(fieldChecks)) {
-    if (!isValid) {
-      throw new Error(`The model returned a page with an invalid "${field}": ${pageJson}`);
-    }
-  }
-  return page;
+export function parsePage(pageJson: string): TranscribedPage {
+  const {
+    pageNumber,
+    kind,
+    startsMidParagraph,
+    text,
+    proofreadingNotes,
+  }: Partial<Record<keyof TranscribedPage, unknown>> = JSON.parse(pageJson);
+  const invalidField = (field: keyof TranscribedPage) =>
+    new Error(`The model returned a page with an invalid "${field}": ${pageJson}`);
+  if (!isPageNumber(pageNumber)) throw invalidField('pageNumber');
+  if (!isPageKind(kind)) throw invalidField('kind');
+  if (typeof startsMidParagraph !== 'boolean') throw invalidField('startsMidParagraph');
+  if (typeof text !== 'string') throw invalidField('text');
+  if (!isTextList(proofreadingNotes)) throw invalidField('proofreadingNotes');
+  return { pageNumber, kind, startsMidParagraph, text, proofreadingNotes };
+}
+
+function isPageNumber(value: unknown): value is number | null {
+  return value === null || Number.isInteger(value);
+}
+
+function isPageKind(value: unknown): value is PageKind {
+  return PAGE_KINDS.some((pageKind) => pageKind === value);
+}
+
+function isTextList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((text) => typeof text === 'string');
 }

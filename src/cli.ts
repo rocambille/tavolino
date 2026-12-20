@@ -3,11 +3,12 @@
 // read are taken from output/page-cache/ instead of being paid for again.
 
 import Anthropic from '@anthropic-ai/sdk';
-import { transcribePhoto } from './adapters/claude-transcriber.js';
-import { listPhotoPaths, readPhoto, readSkill, writeTextFiles } from './adapters/local-files.js';
-import { withPageCache } from './adapters/page-cache.js';
-import { convertPlay } from './core/conversion.js';
-import { buildSystemPrompt } from './core/page-transcription.js';
+import { transcribePhoto } from './adapters/claude-transcriber.ts';
+import type { Photo } from './adapters/local-files.ts';
+import { listPhotoPaths, readPhoto, readSkill, writeTextFiles } from './adapters/local-files.ts';
+import { withPageCache } from './adapters/page-cache.ts';
+import { convertPlay } from './core/conversion.ts';
+import { buildSystemPrompt } from './core/page-transcription.ts';
 
 const PAGE_CACHE_FOLDER = 'output/page-cache';
 
@@ -24,7 +25,7 @@ const systemPrompt = buildSystemPrompt({
 });
 const photos = await Promise.all((await listPhotoPaths(photoSources)).map(readPhoto));
 
-const transcribeUncachedPhoto = async (photo) => {
+const transcribeUncachedPhoto = async (photo: Photo) => {
   const page = await transcribePhoto(client, systemPrompt, photo);
   console.log(`Read ${photo.name} with Claude: page ${page.pageNumber ?? '–'} (${page.kind})`);
   return page;

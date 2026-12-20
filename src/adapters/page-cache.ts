@@ -6,9 +6,14 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { parsePage } from '../core/page-transcription.js';
+import type { TranscribedPage } from '../core/page-transcription.ts';
+import { parsePage } from '../core/page-transcription.ts';
+import type { Photo } from './local-files.ts';
 
-export function withPageCache(transcribePhoto, cacheFolder) {
+export function withPageCache(
+  transcribePhoto: (photo: Photo) => Promise<TranscribedPage>,
+  cacheFolder: string,
+): (photo: Photo) => Promise<TranscribedPage> {
   return async (photo) => {
     const cachedPagePath = join(cacheFolder, `${contentHashOf(photo.bytes)}.json`);
     const cachedPageJson = await readFile(cachedPagePath, 'utf8').catch(() => null);
@@ -22,6 +27,6 @@ export function withPageCache(transcribePhoto, cacheFolder) {
   };
 }
 
-export function contentHashOf(bytes) {
+export function contentHashOf(bytes: Buffer): string {
   return createHash('sha256').update(bytes).digest('hex');
 }
