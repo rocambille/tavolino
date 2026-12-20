@@ -4,10 +4,18 @@ Convert smartphone photos of a printed play into text written in the markdown
 flavor of the **Imparato** application (`play.md`), plus a standard markdown
 notes file with the cast list (`notes.md`).
 
-Later, the conversion may become part of a web app that helps the teacher of
-an amateur theater troupe share a play with the troupe and adapt it (cuts,
-added content). Today the project only converts. Don't build for the web app
-yet, but don't block it either (see "Architecture").
+The conversion is to become part of a web app that helps the teacher of an
+amateur theater troupe share a play with the troupe and adapt it. Today the
+project only converts. The app is designed in `docs/` (in French):
+
+- `docs/conception.md`: users, journeys and business rules. Points tagged
+  **[à valider]** and open questions need the user's answer before any code
+  relies on them.
+- `docs/decisions/`: one short record per structuring choice, with its status.
+- `docs/feuille-de-route.md`: the order of construction.
+
+These documents never describe tables, routes or folders: the code and the
+tests do.
 
 ## Commands
 
@@ -127,7 +135,18 @@ the source books.
 | `frontMatter`      | pages liminaires    | Title page, cast list, author's note: they go to `notes.md` |
 | `pageNumber`       | numéro de page      | The number printed on the page (not the photo's position)   |
 | `textLine`         | ligne               | A raw line of recognized text (never call it just `line`)   |
-| `cut`              | coupe               | Future: a passage removed from the play by the teacher      |
+| `cut`              | coupe               | Future: a whole scene or speech the teacher removes, kept as an annotation |
+| `adaptedPlay`      | version adaptée     | Future: the play without its cuts, always computed          |
+| `teacher`          | professeur          | Future: whoever holds the teacher link                      |
+| `troupe`           | troupe              | Future: the members working on a play                       |
+| `member`           | membre              | Future: a person of the troupe, known by first name         |
+| `creationLink`     | lien de création    | Future: the secret link a teacher needs to create a play, given by whoever runs the app |
+| `teacherLink`      | lien du professeur  | Future: the secret link that allows everything on a play    |
+| `troupeLink`       | lien de la troupe   | Future: the secret link to read and take part               |
+| `personalLink`     | lien personnel      | Future: the link that identifies one member on a new device |
+| `vote`             | vote                | Future: how much a member wants a scene, or a character (in the whole play or in one scene) |
+| `casting`          | distribution        | Future: which member plays which character in which scene   |
+| `rehearsalNote`    | note de répétition  | Future: a member's note on a speech or a scene (not a `proofreadingNote`) |
 | `addition`         | ajout               | Future: content the teacher adds to the play                |
 
 If a new concept appears, add it here before naming it in code.

@@ -1,0 +1,164 @@
+# Conception de l'application
+
+Ce document dit à quoi sert l'application, pour qui, et quelles règles elle
+respecte. Il ne décrit ni les tables, ni les routes, ni les dossiers : le code
+et les tests font foi. Les choix structurants sont expliqués dans
+[decisions/](decisions/), l'ordre de construction est dans la
+[feuille de route](feuille-de-route.md).
+
+Les points marqués **[à valider]** sont des propositions.
+
+## Contexte
+
+Une troupe de théâtre amateur prépare une pièce avec son professeur. Le texte
+existe sur papier. Le professeur l'adapte (il coupe des scènes et des
+répliques), distribue les rôles et donne des indications en répétition. Tout
+peut changer jusqu'au jour de la représentation.
+
+La troupe communique déjà sur WhatsApp, et cela lui convient. Un premier
+prototype s'est révélé trop compliqué, surtout à cause de la connexion par
+e-mail.
+
+## Objectif
+
+Le professeur photographie le livre, partage un lien, et la troupe lit, vote
+et prend des notes. Personne ne crée de compte.
+
+L'application s'ajoute à WhatsApp, elle ne le remplace pas.
+
+## Qui utilise l'application
+
+- **Le professeur** possède le lien du professeur. Il peut tout faire sur la
+  pièce. S'il donne ce lien à quelqu'un, cette personne a les mêmes droits.
+- **Un membre de la troupe** ouvre le lien de la troupe et choisit son prénom
+  dans une liste. Il lit, vote et prend des notes.
+- **Un visiteur** a le lien de la troupe mais n'a pas choisi de prénom. Il peut
+  seulement lire.
+
+## Parcours
+
+### Le professeur prépare la pièce
+
+1. Il photographie le livre et partage les photos dans WhatsApp, pour une
+   première lecture.
+2. Il crée la pièce et reçoit deux liens : le sien et celui de la troupe.
+   L'application l'invite à s'envoyer le sien, pour ne pas le perdre.
+3. Il envoie les photos à l'application depuis son téléphone. Leur conversion
+   en texte prend du temps : il peut fermer la page et revenir plus tard.
+4. Il relit le texte en s'aidant des signalements (lecture incertaine, page
+   manquante) et corrige les erreurs de lecture.
+5. Il saisit les prénoms des membres.
+6. Il colle le lien de la troupe dans WhatsApp.
+
+Les scènes et les personnages de chaque scène sont tirés du texte : personne ne
+les saisit.
+
+### La troupe découvre la pièce
+
+1. Un membre fait une première lecture sur les photos, dans WhatsApp.
+2. Il ouvre le lien et lit aussitôt le texte sur son téléphone.
+3. Il choisit son prénom, une seule fois par appareil.
+4. Il vote pour les scènes et les personnages qu'il aimerait jouer.
+
+### Le professeur adapte et distribue
+
+1. Il consulte les votes, et voit qui n'a pas encore voté.
+2. Il coupe des scènes ou des répliques, et peut les rétablir.
+3. Il attribue les personnages, scène par scène.
+4. La troupe voit ces changements à l'ouverture suivante de la page.
+
+### La troupe répète
+
+1. Le professeur donne une indication à l'oral. Le membre la note sur la
+   réplique ou la scène concernée.
+2. Il retrouve ses notes dans le texte, à leur place.
+3. Il récupère la version adaptée pour apprendre son rôle dans Imparato.
+
+## Règles métier
+
+### Texte
+
+- Le texte d'origine est toujours conservé. Une coupe est une annotation, et la
+  version adaptée est calculée à partir des deux
+  ([décision 0003](decisions/0003-texte-original-et-annotations.md)).
+- Une coupe porte sur une scène entière ou une réplique entière.
+- Corriger une erreur de lecture n'est pas adapter : la correction modifie le
+  texte d'origine pour le rendre fidèle au livre.
+- Corriger, couper ou rétablir un passage ne fait perdre ni note, ni vote, ni
+  distribution.
+- La troupe lit la version adaptée et peut afficher les passages coupés, barrés.
+
+### Votes
+
+- Un vote a quatre niveaux : ❤️ 👍 🤏 ❌. Un membre peut le changer à tout moment.
+- On vote pour une scène ou pour un personnage. Le vote pour un personnage vaut
+  pour toute la pièce ou pour une seule scène.
+- Si un membre fait les deux pour un même personnage, le vote donné pour une
+  scène l'emporte dans cette scène.
+- La troupe voit qui a voté quoi, et qui n'a pas voté.
+
+### Distribution
+
+- Un personnage peut être joué par plusieurs membres au fil de la pièce, mais
+  par un seul dans une scène donnée.
+- La distribution est visible par tous et reste modifiable jusqu'au dernier
+  jour.
+
+### Notes de répétition
+
+- Une note porte sur une réplique ou sur une scène.
+- Elle est visible par son auteur et par le professeur. L'écran de saisie le
+  dit clairement.
+- Son auteur peut la partager avec toute la troupe.
+
+### Liens et accès
+
+- Le lien donne l'accès ([décision 0001](decisions/0001-des-liens-plutot-que-des-comptes.md)).
+- Les deux liens ne doivent pas pouvoir être confondus à l'écran : le lien du
+  professeur porte un avertissement, celui de la troupe est proposé en premier.
+- Le professeur peut remplacer chacun des deux liens. L'ancien cesse aussitôt
+  de fonctionner.
+- Créer une pièce demande un lien de création, que le responsable de
+  l'application donne aux professeurs. Plus tard, ce lien pourrait venir avec un
+  abonnement payant.
+- Si le professeur perd son lien, le responsable de l'application en produit un
+  nouveau.
+- Une pièce n'est ni listée ni indexée par les moteurs de recherche.
+
+### Photos et coûts
+
+- Chaque photo lue coûte quelques centimes. Seul le lien du professeur permet
+  d'en envoyer.
+- Le nombre de photos par pièce n'est pas limité pour l'instant. S'il faut une
+  limite, ce sera 150 (le premier livre converti en compte 69).
+- Une photo déjà lue n'est pas payée deux fois.
+- Dans l'application, seul le professeur voit les photos. Elles lui servent à
+  relire le texte. Il peut remplacer une mauvaise photo, ce qui relance la
+  lecture de cette page seulement.
+- Il peut aussi supprimer les photos ; le texte reste.
+- Les informations cachées dans une photo, comme le lieu de prise de vue, sont
+  effacées à l'envoi.
+
+## Contraintes
+
+- Tout s'utilise sur un téléphone, par des personnes peu à l'aise avec
+  l'informatique.
+- L'interface est en français.
+- Les pièces sont généralement protégées par le droit d'auteur : le texte n'est
+  accessible que par lien, et les photos que par le lien du professeur. Le
+  professeur peut supprimer la pièce et tout ce qui s'y rattache.
+- La seule donnée personnelle demandée est un prénom.
+
+## Hors périmètre
+
+- La première lecture sur les photos, l'agenda, les présences, les notifications
+  et la discussion : WhatsApp.
+- Le choix de la pièce à monter parmi plusieurs.
+- La mise à jour en direct pendant que la page est ouverte.
+- La coupe d'une partie de réplique et les ajouts de texte, prévus pour plus
+  tard.
+
+## Vocabulaire
+
+Le glossaire, avec les noms utilisés dans le code, est dans
+[AGENTS.md](../AGENTS.md#domain-glossary).
