@@ -12,7 +12,8 @@ export type Act = { title: string | undefined; scenes: Scene[] };
 // without a title.
 export type Scene = { id: number; title: string | undefined; blocks: Block[] };
 export type Block = { id: number; kind: BlockKind; textLines: string[] };
-export type BlockKind = 'speech' | 'stageDirection' | 'deadText';
+export const BLOCK_KINDS = ['speech', 'stageDirection', 'deadText'] as const;
+export type BlockKind = (typeof BLOCK_KINDS)[number];
 
 type Section = { heading: string | undefined; textLines: string[] };
 
