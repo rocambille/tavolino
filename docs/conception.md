@@ -87,6 +87,10 @@ les saisit.
 - Corriger, couper ou rétablir un passage ne fait perdre ni note, ni vote, ni
   distribution.
 - La troupe lit la version adaptée et peut afficher les passages coupés, barrés.
+- La version adaptée s'exporte pour Imparato sans les passages coupés, ou avec,
+  barrés entre parenthèses : Imparato les affiche alors comme des didascalies
+  et ne les lit pas à voix haute. Importer un texte ainsi marqué retrouve ses
+  coupes.
 
 ### Votes
 

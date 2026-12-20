@@ -155,6 +155,36 @@ C’est bon, je suis arrivé.
     The list of names is in the editor's 🔈 Bruitages tool. Transcription
     never produces sound effects. They are for later edits by the teacher.
 
+## Cuts
+
+Imparato has no syntax for cuts. These rules were tested in Imparato by the
+user (December 2026), not taken from the FAQ: `~~` is skipped when the text is
+read aloud, like punctuation, but the words between are still spoken. Inside
+parentheses, struck text is a stage direction: shown, and not read aloud.
+
+24. **[project]** A cut wraps the original text, unchanged, in `(~~` and
+    `~~)`. Imparato shows it struck through as a stage direction and doesn't
+    read it. Restoring it means removing these four marks.
+    ```
+    @Molière
+    Merci, mes masques… (~~Merci !~~)
+    (~~(Molière s’approche de Madeleine.)~~)
+    (~~C’est bon, je suis arrivé.~~)
+    ```
+25. **[project]** A cut scene keeps its heading, struck without parentheses so
+    that it stays a heading (`## ~~Scène 3~~`). Every other line of the scene
+    is cut as in rule 24.
+26. **[project]** A cut speech has every line cut, its speaker line
+    included. Imparato then treats the whole speech as stage directions. A
+    speaker line left alone would give the character an empty speech that
+    holds only a stage direction.
+    ```
+    (~~@Molière~~)
+    (~~Merci, mes masques… Merci !~~)
+    ```
+27. **[project]** Transcription never produces cuts. They come from the
+    teacher, in the web app or by hand.
+
 ## Notes file (`notes.md`)
 
 **[project]** Standard markdown, for the teacher and the troupe, not for
@@ -193,8 +223,8 @@ Cette pièce est écrite pour être jouée sur un tréteau de bois. …
   so they are left out and listed in the report to the user.
 - **[project]** **Uncertain readings:** they are not marked in the output (no
   comment syntax). They are listed in the report to the user.
-- **[open]** **Cuts and additions:** Imparato has no syntax for them. This is
-  for the future web app.
+- **[open]** **Additions:** content the teacher adds to the play has no
+  syntax yet. Cuts are covered above.
 
 ## Validation checklist
 

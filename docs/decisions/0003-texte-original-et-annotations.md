@@ -21,4 +21,6 @@ enregistrée à part.
 - Les identifiants doivent survivre à la correction d'une erreur de lecture :
   on corrige une réplique en place, on ne réimporte pas tout le texte.
 - Le fichier Imparato devient un format d'import et d'export, et non plus
-  l'endroit où vit la pièce.
+  l'endroit où vit la pièce. Il peut porter les coupes, barrées entre
+  parenthèses (règles du skill `imparato-markdown`), mais pas les notes, les
+  votes ni la distribution.

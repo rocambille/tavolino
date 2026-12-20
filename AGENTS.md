@@ -128,6 +128,7 @@ the source books.
 | `speaker`          | –                   | The character a speech belongs to                           |
 | `stageDirection`   | didascalie          | Non-spoken text: actions, entrances, tone                   |
 | `deadText`         | texte mort          | Author text at the start of a play, act or scene (Imparato term) |
+| `block`            | –                   | What a scene is made of: one speech, or a group of stage directions or dead text between two speeches |
 | `excerpt`          | extrait             | Consecutive pages of a play; may start mid-scene            |
 | `photo`            | photo               | One image file, as sent by the teacher                      |
 | `page`             | page                | One book page, as read from a photo: `{ photoName, pageNumber, kind, startsMidParagraph, text, proofreadingNotes }` |
@@ -135,7 +136,7 @@ the source books.
 | `frontMatter`      | pages liminaires    | Title page, cast list, author's note: they go to `notes.md` |
 | `pageNumber`       | numéro de page      | The number printed on the page (not the photo's position)   |
 | `textLine`         | ligne               | A raw line of recognized text (never call it just `line`)   |
-| `cut`              | coupe               | Future: a whole scene or speech the teacher removes, kept as an annotation |
+| `cut`              | coupe               | Future: a whole scene or speech the teacher removes, kept as an annotation; written `(~~…~~)` in exported text |
 | `adaptedPlay`      | version adaptée     | Future: the play without its cuts, always computed          |
 | `teacher`          | professeur          | Future: whoever holds the teacher link                      |
 | `troupe`           | troupe              | Future: the members working on a play                       |
