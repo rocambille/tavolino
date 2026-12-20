@@ -23,3 +23,15 @@ export function isStageDirectionLine(textLine: string): boolean {
 export function isBlank(textLine: string): boolean {
   return textLine.trim() === '';
 }
+
+// "@Les deux:Molière+Madeleine (troublés)" is shown as "Les deux", with the
+// stage direction "(troublés)". The characters after ":" are not shown.
+const SPEAKER_LABEL = /^([^:(]*)(?::[^(]*)?(.*)$/;
+
+export function displayedSpeakerOf(speakerLabel: string): {
+  name: string;
+  stageDirection: string;
+} {
+  const [, name = '', stageDirection = ''] = SPEAKER_LABEL.exec(speakerLabel) ?? [];
+  return { name: name.trim(), stageDirection: stageDirection.trim() };
+}

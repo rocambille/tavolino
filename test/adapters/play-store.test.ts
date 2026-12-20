@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { openDatabase } from '../../src/adapters/database.ts';
 import {
   createPlay,
   findPlayByTeacherSecret,
   findPlayByTroupeSecret,
-  openDatabase,
   replaceTeacherSecret,
   replaceTroupeSecret,
 } from '../../src/adapters/play-store.ts';

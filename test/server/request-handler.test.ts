@@ -1,0 +1,180 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { describe, it } from 'node:test';
+import { createCreationLink } from '../../src/adapters/creation-links.ts';
+import { openDatabase } from '../../src/adapters/database.ts';
+import { createRequestHandler } from '../../src/server/request-handler.ts';
+
+const PLAY_TEXT = '# Scène 1\n\n@Molière\nMerci, mes masques… <script>alert(1)</script>\n';
+
+async function startApp(context: { after: (cleanUp: () => void) => void }) {
+  const database = openDatabase(':memory:');
+  const server = createServer(
+    createRequestHandler({ database, publicUrl: 'https://imparator.example' }),
+  );
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  context.after(() => server.close());
+  const address = server.address();
+  if (address === null || typeof address === 'string') {
+    throw new Error('The test server has no port.');
+  }
+  const origin = `http://127.0.0.1:${address.port}`;
+  const open = (path: string, init: RequestInit = {}) =>
+    fetch(origin + path, { redirect: 'manual', ...init });
+  return { database, open };
+}
+
+function playForm(title: string, playText: string): FormData {
+  const form = new FormData();
+  form.set('title', title);
+  form.set('play', new File([playText], 'play.md', { type: 'text/markdown' }));
+  return form;
+}
+
+// Creates a play the way a teacher does and returns the teacher's path.
+async function createPlayThroughForm(app: Awaited<ReturnType<typeof startApp>>) {
+  const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
+  const reply = await app.open(`/creer/${creationSecret}`, {
+    method: 'POST',
+    body: playForm('Molière et ses masques', PLAY_TEXT),
+  });
+  assert.equal(reply.status, 303);
+  return reply.headers.get('location') ?? '';
+}
+
+function troupePathIn(teacherPage: string): string {
+  const [troupePath = ''] = /\/troupe\/[\w-]+/.exec(teacherPage) ?? [];
+  return troupePath;
+}
+
+describe('web app', () => {
+  it('shows the creation form only with a creation link', async (context) => {
+    const app = await startApp(context);
+    const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
+
+    assert.equal((await app.open(`/creer/${creationSecret}`)).status, 200);
+    assert.equal((await app.open('/creer/unknown-secret')).status, 404);
+  });
+
+  it('refuses to create a play without a creation link', async (context) => {
+    const app = await startApp(context);
+
+    const reply = await app.open('/creer/unknown-secret', {
+      method: 'POST',
+      body: playForm('Titre', PLAY_TEXT),
+    });
+
+    assert.equal(reply.status, 404);
+  });
+
+  it('creates a play and shows its two links to the teacher', async (context) => {
+    const app = await startApp(context);
+    const teacherPath = await createPlayThroughForm(app);
+
+    const teacherPage = await (await app.open(teacherPath)).text();
+
+    assert.match(teacherPath, /^\/professeur\/[\w-]{22}$/);
+    assert.ok(teacherPage.includes(`https://imparator.example${teacherPath}`));
+    assert.match(teacherPage, /https:\/\/imparator\.example\/troupe\/[\w-]{22}/);
+  });
+
+  it('lets the troupe read the play, its text escaped', async (context) => {
+    const app = await startApp(context);
+    const teacherPage = await (await app.open(await createPlayThroughForm(app))).text();
+
+    const troupeReply = await app.open(troupePathIn(teacherPage));
+    const troupePage = await troupeReply.text();
+
+    assert.equal(troupeReply.status, 200);
+    assert.match(troupePage, /Merci, mes masques… &lt;script&gt;/);
+    assert.equal(troupePage.includes('/professeur/'), false);
+  });
+
+  it('asks again for a title when it is missing', async (context) => {
+    const app = await startApp(context);
+    const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
+
+    const reply = await app.open(`/creer/${creationSecret}`, {
+      method: 'POST',
+      body: playForm('  ', PLAY_TEXT),
+    });
+
+    assert.equal(reply.status, 400);
+    assert.match(await reply.text(), /Donnez un titre à la pièce/);
+  });
+
+  it('refuses a file with no play in it', async (context) => {
+    const app = await startApp(context);
+    const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
+
+    const reply = await app.open(`/creer/${creationSecret}`, {
+      method: 'POST',
+      body: playForm('Titre', '\n\n'),
+    });
+
+    assert.equal(reply.status, 400);
+  });
+
+  it('reads a play.md written with Windows line ends', async (context) => {
+    const app = await startApp(context);
+    const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
+    const reply = await app.open(`/creer/${creationSecret}`, {
+      method: 'POST',
+      body: playForm('Titre', '# Scène 1\r\n\r\n@Molière\r\nOui.\r\n'),
+    });
+
+    const teacherPage = await (await app.open(reply.headers.get('location') ?? '')).text();
+
+    assert.match(teacherPage, /<p>Oui\.<\/p>/);
+  });
+
+  it('replaces the troupe link, and the old one stops working', async (context) => {
+    const app = await startApp(context);
+    const teacherPath = await createPlayThroughForm(app);
+    const oldTroupePath = troupePathIn(await (await app.open(teacherPath)).text());
+
+    const reply = await app.open(`${teacherPath}/remplacer-lien-troupe`, { method: 'POST' });
+    const newTroupePath = troupePathIn(await (await app.open(teacherPath)).text());
+
+    assert.equal(reply.status, 303);
+    assert.equal((await app.open(oldTroupePath)).status, 404);
+    assert.equal((await app.open(newTroupePath)).status, 200);
+  });
+
+  it('replaces the teacher link, and the old one stops working', async (context) => {
+    const app = await startApp(context);
+    const teacherPath = await createPlayThroughForm(app);
+
+    const reply = await app.open(`${teacherPath}/remplacer-lien-professeur`, { method: 'POST' });
+    const newTeacherPath = reply.headers.get('location') ?? '';
+
+    assert.equal((await app.open(teacherPath)).status, 404);
+    assert.equal((await app.open(newTeacherPath)).status, 200);
+  });
+
+  it('never replaces a link when a link is only opened', async (context) => {
+    const app = await startApp(context);
+    const teacherPath = await createPlayThroughForm(app);
+
+    await app.open(`${teacherPath}/remplacer-lien-professeur`);
+
+    assert.equal((await app.open(teacherPath)).status, 200);
+  });
+
+  it('keeps links away from other sites and search engines', async (context) => {
+    const app = await startApp(context);
+
+    const reply = await app.open(await createPlayThroughForm(app));
+
+    assert.equal(reply.headers.get('referrer-policy'), 'no-referrer');
+    assert.equal(reply.headers.get('x-robots-tag'), 'noindex, nofollow');
+    assert.match(reply.headers.get('content-security-policy') ?? '', /default-src 'none'/);
+  });
+
+  it('serves its script and style sheet', async (context) => {
+    const app = await startApp(context);
+
+    assert.equal((await app.open('/app.js')).status, 200);
+    assert.equal((await app.open('/app.css')).status, 200);
+  });
+});

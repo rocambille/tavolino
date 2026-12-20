@@ -2,17 +2,19 @@
   "name": "imparator",
   "version": "0.1.0",
   "private": true,
-  "description": "Convert photos of a printed play into Imparato markdown",
+  "description": "Convert photos of a printed play into Imparato markdown, and share it with a troupe",
   "type": "module",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
+    "start": "node src/server/main.ts",
     "test": "node --test \"test/**/*.test.ts\"",
     "check": "tsc && biome check && npm test",
     "format": "biome check --write",
     "convert": "node src/cli.ts",
-    "evaluate": "node scripts/evaluate-fixtures.ts"
+    "evaluate": "node scripts/evaluate-fixtures.ts",
+    "creation-link": "node scripts/create-creation-link.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0"

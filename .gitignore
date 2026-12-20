@@ -1,6 +1,7 @@
 node_modules/
 input/
 output/
+data/
 test/fixtures/
 .env
 .claude/settings.local.json

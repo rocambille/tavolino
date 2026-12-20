@@ -2,8 +2,7 @@
 // secret is kept hashed; the troupe's stays readable so the teacher can copy
 // the troupe link again (decision 0001).
 
-import type { SQLOutputValue } from 'node:sqlite';
-import { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 import type { PlayStructure } from '../core/play-structure.ts';
 import { parseStructureJson } from '../core/play-structure-json.ts';
 import { createSecret, hashSecret } from './secrets.ts';
@@ -12,22 +11,7 @@ export type NewPlay = { title: string; structure: PlayStructure };
 export type StoredPlay = NewPlay & { id: number; troupeSecret: string };
 export type PlaySecrets = { teacherSecret: string; troupeSecret: string };
 
-const SCHEMA = `
-  CREATE TABLE IF NOT EXISTS plays (
-    id INTEGER PRIMARY KEY,
-    title TEXT NOT NULL,
-    structure TEXT NOT NULL,
-    teacher_secret_hash TEXT NOT NULL UNIQUE,
-    troupe_secret TEXT NOT NULL UNIQUE
-  ) STRICT
-`;
 const SELECT_PLAY = 'SELECT id, title, structure, troupe_secret AS troupeSecret FROM plays';
-
-export function openDatabase(path: string): DatabaseSync {
-  const database = new DatabaseSync(path);
-  database.exec(SCHEMA);
-  return database;
-}
 
 export function createPlay(
   database: DatabaseSync,

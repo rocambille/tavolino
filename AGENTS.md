@@ -30,6 +30,11 @@ tests do.
   for photos already read: their pages are kept in `output/page-cache/`,
   found by the photo's content. Delete that folder to read photos again
   after changing the skills.
+- `npm start`: run the web app (`PORT`, default 3000; `PUBLIC_URL`, the
+  address people open, used to write full links; `DATABASE_PATH`, default
+  `data/imparator.sqlite`).
+- `npm run creation-link -- "<who it is for>"`: print a new creation link to
+  give to a teacher. Free.
 - `npm run evaluate`: convert every fixture and compare with its proofread
   expected files; actual outputs go to `output/evaluation/`. **Costs money.**
   Ask the user before running either paid command.
@@ -87,6 +92,10 @@ The rules below keep the conversion reusable in a browser later:
 - I/O (reading photos, calling the vision model, writing files) lives in
   thin adapters at the edges.
 - The CLI only wires adapters to the core. It holds no logic of its own.
+- `src/server/` is the web app: pages drawn as HTML by pure functions, and a
+  request handler that wires them to the adapters. Every text in a page is
+  escaped, and a GET request never changes anything (WhatsApp opens links to
+  preview them).
 
 Create these folders when the first piece of code needs them, not before.
 
