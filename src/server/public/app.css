@@ -78,3 +78,27 @@ button.secondary {
 .direction {
   font-style: italic;
 }
+
+.cut {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+/* The troupe reads the adapted play: cut passages show only on request. */
+#show-cuts:not(:checked) ~ .play .cut {
+  display: none;
+}
+
+#show-cuts {
+  display: inline;
+  width: auto;
+}
+
+.cut-form button {
+  display: inline-block;
+  width: auto;
+  margin: 0.25rem 0 0;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8rem;
+  text-decoration: none;
+}

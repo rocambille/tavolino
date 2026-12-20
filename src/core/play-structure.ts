@@ -46,7 +46,7 @@ function parseScene(title: string | undefined, textLines: string[], nextId: () =
   const id = nextId();
   const blocks = splitIntoBlocks(textLines).map((blockLines) => ({
     id: nextId(),
-    kind: kindOf(blockLines),
+    kind: blockKindOf(blockLines),
     textLines: blockLines,
   }));
   return { id, title, blocks };
@@ -111,7 +111,7 @@ function continuesSpeech(block: string[] | undefined, textLine: string): boolean
   return block !== undefined && isSpeech(block) && !isStageDirectionLine(textLine);
 }
 
-function kindOf(blockLines: string[]): BlockKind {
+export function blockKindOf(blockLines: string[]): BlockKind {
   if (isSpeech(blockLines)) {
     return 'speech';
   }

@@ -3,16 +3,19 @@ import { describe, it } from 'node:test';
 import { openDatabase } from '../../src/adapters/database.ts';
 import {
   createPlay,
+  deleteCut,
   findPlayByTeacherSecret,
   findPlayByTroupeSecret,
   replaceTeacherSecret,
   replaceTroupeSecret,
+  saveCut,
 } from '../../src/adapters/play-store.ts';
 import { parsePlay } from '../../src/core/play-structure.ts';
 
 const newPlay = {
   title: 'Molière et ses masques',
   structure: parsePlay('# Acte I\n\n## Scène 1\n\n@Molière\nOui.\n'),
+  cutIds: new Set([3]),
 };
 
 describe('play store', () => {
@@ -74,5 +77,31 @@ describe('play store', () => {
     const database = openDatabase(':memory:');
 
     assert.throws(() => replaceTroupeSecret(database, 42), /no play with id 42/);
+  });
+
+  it('keeps cuts until they are deleted', () => {
+    const database = openDatabase(':memory:');
+    const { playId, troupeSecret } = createPlay(database, newPlay);
+
+    saveCut(database, playId, 2);
+    saveCut(database, playId, 2);
+    deleteCut(database, playId, 3);
+
+    assert.deepEqual(findPlayByTroupeSecret(database, troupeSecret)?.cutIds, new Set([2]));
+  });
+
+  it('keeps the cuts of each play apart', () => {
+    const database = openDatabase(':memory:');
+    const first = createPlay(database, newPlay);
+    const second = createPlay(database, { ...newPlay, cutIds: new Set() });
+
+    assert.deepEqual(findPlayByTroupeSecret(database, first.troupeSecret)?.cutIds, new Set([3]));
+    assert.deepEqual(findPlayByTroupeSecret(database, second.troupeSecret)?.cutIds, new Set());
+  });
+
+  it('refuses a cut for a play that does not exist', () => {
+    const database = openDatabase(':memory:');
+
+    assert.throws(() => saveCut(database, 42, 1), /FOREIGN KEY/);
   });
 });

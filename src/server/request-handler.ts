@@ -6,15 +6,24 @@ import { readFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { DatabaseSync } from 'node:sqlite';
 import { isCreationSecret } from '../adapters/creation-links.ts';
+import type { StoredPlay } from '../adapters/play-store.ts';
 import {
   createPlay,
+  deleteCut,
   findPlayByTeacherSecret,
   findPlayByTroupeSecret,
   replaceTeacherSecret,
   replaceTroupeSecret,
+  saveCut,
 } from '../adapters/play-store.ts';
-import { parsePlay } from '../core/play-structure.ts';
+import { hasSceneOrBlock, parseStruckCuts, removeCuts, strikeCuts } from '../core/cuts.ts';
+import { formatPlay, parsePlay } from '../core/play-structure.ts';
 import {
+  anchorOf,
+  CUT_ACTION,
+  IMPARATO_EXPORT,
+  IMPARATO_EXPORT_WITH_CUTS,
+  RESTORE_ACTION,
   renderCreationPage,
   renderMessagePage,
   renderTeacherPage,
@@ -23,14 +32,18 @@ import {
 
 export type App = { database: DatabaseSync; publicUrl: string };
 
-type Route = { app: App; secret: string; request: IncomingMessage };
-// 303 turns a POST into a GET, so reloading the page sends nothing again.
-type Reply = { status: number; html: string } | { status: 303; location: string };
+// The id is the scene or block a cut is about.
+type Route = { app: App; secret: string; id: number; request: IncomingMessage };
+type Reply =
+  | { status: number; html: string }
+  // 303 turns a POST into a GET, so reloading the page sends nothing again.
+  | { status: 303; location: string }
+  | { status: 200; fileName: string; text: string };
 
 const CREATION_PATH = '/creer';
 const TEACHER_PATH = '/professeur';
 const TROUPE_PATH = '/troupe';
-const ROUTE = /^(\/[a-z]+)\/([\w-]+)(\/[a-z-]+)?$/;
+const ROUTE = /^(\/[a-z]+)\/([\w-]+)(\/[a-z-]+)?(?:\/(\d+))?$/;
 // The longest book converted so far gives a play.md of about 130 kB.
 const MAX_BODY_BYTES = 2_000_000;
 const MAX_TITLE_LENGTH = 200;
@@ -88,8 +101,8 @@ async function handleRequest(
     response.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': asset.contentType });
     response.end(asset.content);
   } else {
-    const [, space, secret = '', action = ''] = ROUTE.exec(pathname) ?? [];
-    const route = { app, secret, request };
+    const [, space, secret = '', action = '', id = ''] = ROUTE.exec(pathname) ?? [];
+    const route = { app, secret, id: Number(id), request };
     sendReply(
       response,
       await replyTo(`${isRead ? 'GET' : request.method} ${space}${action}`, route),
@@ -98,6 +111,7 @@ async function handleRequest(
 }
 
 async function replyTo(routeName: string, route: Route): Promise<Reply> {
+  const { app } = route;
   switch (routeName) {
     case `GET ${CREATION_PATH}`:
       return showCreationForm(route);
@@ -109,8 +123,20 @@ async function replyTo(routeName: string, route: Route): Promise<Reply> {
       return replaceTroupeLink(route);
     case `POST ${TEACHER_PATH}/remplacer-lien-professeur`:
       return replaceTeacherLink(route);
+    case `POST ${TEACHER_PATH}/${CUT_ACTION}`:
+      return cut(route);
+    case `POST ${TEACHER_PATH}/${RESTORE_ACTION}`:
+      return restore(route);
+    case `GET ${TEACHER_PATH}/${IMPARATO_EXPORT}`:
+      return exportPlay(findPlayByTeacherSecret(app.database, route.secret), formatAdaptedPlay);
+    case `GET ${TEACHER_PATH}/${IMPARATO_EXPORT_WITH_CUTS}`:
+      return exportPlay(findPlayByTeacherSecret(app.database, route.secret), formatStruckPlay);
     case `GET ${TROUPE_PATH}`:
       return showTroupePage(route);
+    case `GET ${TROUPE_PATH}/${IMPARATO_EXPORT}`:
+      return exportPlay(findPlayByTroupeSecret(app.database, route.secret), formatAdaptedPlay);
+    case `GET ${TROUPE_PATH}/${IMPARATO_EXPORT_WITH_CUTS}`:
+      return exportPlay(findPlayByTroupeSecret(app.database, route.secret), formatStruckPlay);
     default:
       return NOT_FOUND;
   }
@@ -141,11 +167,11 @@ async function createPlayFromForm({ app, secret, request }: Route): Promise<Repl
   if (!(playFile instanceof File)) {
     return formError(title, 'Choisissez le fichier play.md de la pièce.');
   }
-  const structure = parsePlay(withUnixLineEnds(await playFile.text()));
+  const { structure, cutIds } = parseStruckCuts(parsePlay(withUnixLineEnds(await playFile.text())));
   if (structure.acts.length === 0) {
     return formError(title, 'Ce fichier ne contient pas de pièce.');
   }
-  const { teacherSecret } = createPlay(app.database, { title, structure });
+  const { teacherSecret } = createPlay(app.database, { title, structure, cutIds });
   return { status: 303, location: `${TEACHER_PATH}/${teacherSecret}` };
 }
 
@@ -155,8 +181,8 @@ function showTeacherPage({ app, secret }: Route): Reply {
     return NOT_FOUND;
   }
   const html = renderTeacherPage({
-    title: play.title,
-    structure: play.structure,
+    play,
+    teacherPath: `${TEACHER_PATH}/${secret}`,
     teacherLink: `${app.publicUrl}${TEACHER_PATH}/${secret}`,
     troupeLink: `${app.publicUrl}${TROUPE_PATH}/${play.troupeSecret}`,
   });
@@ -186,7 +212,48 @@ function showTroupePage({ app, secret }: Route): Reply {
   if (play === undefined) {
     return NOT_FOUND;
   }
-  return { status: 200, html: renderTroupePage(play) };
+  return { status: 200, html: renderTroupePage({ play, troupePath: `${TROUPE_PATH}/${secret}` }) };
+}
+
+function cut({ app, secret, id }: Route): Reply {
+  const play = findPlayByTeacherSecret(app.database, secret);
+  if (play === undefined || !hasSceneOrBlock(play.structure, id)) {
+    return NOT_FOUND;
+  }
+  saveCut(app.database, play.id, id);
+  return backToPassage(secret, id);
+}
+
+function restore({ app, secret, id }: Route): Reply {
+  const play = findPlayByTeacherSecret(app.database, secret);
+  if (play === undefined || !hasSceneOrBlock(play.structure, id)) {
+    return NOT_FOUND;
+  }
+  deleteCut(app.database, play.id, id);
+  return backToPassage(secret, id);
+}
+
+// Back on the teacher's page, where the passage was.
+function backToPassage(teacherSecret: string, id: number): Reply {
+  return { status: 303, location: `${TEACHER_PATH}/${teacherSecret}#${anchorOf(id)}` };
+}
+
+function exportPlay(
+  play: StoredPlay | undefined,
+  formatPlayForImparato: (play: StoredPlay) => { fileName: string; text: string },
+): Reply {
+  return play === undefined ? NOT_FOUND : { status: 200, ...formatPlayForImparato(play) };
+}
+
+function formatAdaptedPlay({ title, structure, cutIds }: StoredPlay) {
+  return { fileName: `${title}.md`, text: formatPlay(removeCuts(structure, cutIds)) };
+}
+
+function formatStruckPlay({ title, structure, cutIds }: StoredPlay) {
+  return {
+    fileName: `${title} (avec les coupes).md`,
+    text: formatPlay(strikeCuts(structure, cutIds)),
+  };
 }
 
 function formError(title: string, error: string): Reply {
@@ -233,6 +300,13 @@ function sendReply(response: ServerResponse, reply: Reply): void {
   if ('location' in reply) {
     response.writeHead(reply.status, { ...SECURITY_HEADERS, Location: reply.location });
     response.end();
+  } else if ('fileName' in reply) {
+    response.writeHead(reply.status, {
+      ...SECURITY_HEADERS,
+      'Content-Type': 'text/markdown; charset=utf-8',
+      'Content-Disposition': `attachment; filename="play.md"; filename*=UTF-8''${encodeURIComponent(reply.fileName)}`,
+    });
+    response.end(reply.text);
   } else {
     const contentType = 'text/html; charset=utf-8';
     response.writeHead(reply.status, { ...SECURITY_HEADERS, 'Content-Type': contentType });

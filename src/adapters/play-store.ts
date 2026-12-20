@@ -1,4 +1,4 @@
-// Keeps plays in SQLite with the secrets of their two links. The teacher's
+// Keeps plays in SQLite with their cuts and the secrets of their two links. The teacher's
 // secret is kept hashed; the troupe's stays readable so the teacher can copy
 // the troupe link again (decision 0001).
 
@@ -7,7 +7,7 @@ import type { PlayStructure } from '../core/play-structure.ts';
 import { parseStructureJson } from '../core/play-structure-json.ts';
 import { createSecret, hashSecret } from './secrets.ts';
 
-export type NewPlay = { title: string; structure: PlayStructure };
+export type NewPlay = { title: string; structure: PlayStructure; cutIds: Set<number> };
 export type StoredPlay = NewPlay & { id: number; troupeSecret: string };
 export type PlaySecrets = { teacherSecret: string; troupeSecret: string };
 
@@ -15,16 +15,40 @@ const SELECT_PLAY = 'SELECT id, title, structure, troupe_secret AS troupeSecret 
 
 export function createPlay(
   database: DatabaseSync,
-  { title, structure }: NewPlay,
+  { title, structure, cutIds }: NewPlay,
 ): PlaySecrets & { playId: number } {
   const teacherSecret = createSecret();
   const troupeSecret = createSecret();
-  const { lastInsertRowid } = database
-    .prepare(
-      'INSERT INTO plays (title, structure, teacher_secret_hash, troupe_secret) VALUES (?, ?, ?, ?)',
-    )
-    .run(title, JSON.stringify(structure), hashSecret(teacherSecret), troupeSecret);
-  return { playId: Number(lastInsertRowid), teacherSecret, troupeSecret };
+  database.exec('BEGIN');
+  try {
+    const { lastInsertRowid } = database
+      .prepare(
+        'INSERT INTO plays (title, structure, teacher_secret_hash, troupe_secret) VALUES (?, ?, ?, ?)',
+      )
+      .run(title, JSON.stringify(structure), hashSecret(teacherSecret), troupeSecret);
+    const playId = Number(lastInsertRowid);
+    for (const id of cutIds) {
+      saveCut(database, playId, id);
+    }
+    database.exec('COMMIT');
+    return { playId, teacherSecret, troupeSecret };
+  } catch (error) {
+    database.exec('ROLLBACK');
+    throw error;
+  }
+}
+
+// Cutting what is already cut changes nothing.
+export function saveCut(database: DatabaseSync, playId: number, sceneOrBlockId: number): void {
+  database
+    .prepare('INSERT OR IGNORE INTO cuts (play_id, scene_or_block_id) VALUES (?, ?)')
+    .run(playId, sceneOrBlockId);
+}
+
+export function deleteCut(database: DatabaseSync, playId: number, sceneOrBlockId: number): void {
+  database
+    .prepare('DELETE FROM cuts WHERE play_id = ? AND scene_or_block_id = ?')
+    .run(playId, sceneOrBlockId);
 }
 
 export function findPlayByTeacherSecret(
@@ -34,7 +58,7 @@ export function findPlayByTeacherSecret(
   const row = database
     .prepare(`${SELECT_PLAY} WHERE teacher_secret_hash = ?`)
     .get(hashSecret(teacherSecret));
-  return row && storedPlayOf(row);
+  return row && storedPlayOf(database, row);
 }
 
 export function findPlayByTroupeSecret(
@@ -42,7 +66,7 @@ export function findPlayByTroupeSecret(
   troupeSecret: string,
 ): StoredPlay | undefined {
   const row = database.prepare(`${SELECT_PLAY} WHERE troupe_secret = ?`).get(troupeSecret);
-  return row && storedPlayOf(row);
+  return row && storedPlayOf(database, row);
 }
 
 // The old link stops working at once.
@@ -73,12 +97,10 @@ function updatePlay(
   }
 }
 
-function storedPlayOf({
-  id,
-  title,
-  structure,
-  troupeSecret,
-}: Record<string, SQLOutputValue>): StoredPlay {
+function storedPlayOf(
+  database: DatabaseSync,
+  { id, title, structure, troupeSecret }: Record<string, SQLOutputValue>,
+): StoredPlay {
   if (
     typeof id !== 'number' ||
     typeof title !== 'string' ||
@@ -87,5 +109,18 @@ function storedPlayOf({
   ) {
     throw new Error(`The stored play with id ${String(id)} has a column of the wrong type.`);
   }
-  return { id, title, structure: parseStructureJson(structure), troupeSecret };
+  const cutIds = database
+    .prepare('SELECT scene_or_block_id AS id FROM cuts WHERE play_id = ?')
+    .all(id)
+    .map((row) => row.id);
+  if (!cutIds.every((cutId) => typeof cutId === 'number')) {
+    throw new Error(`A cut of the stored play with id ${id} has an id of the wrong type.`);
+  }
+  return {
+    id,
+    title,
+    structure: parseStructureJson(structure),
+    cutIds: new Set(cutIds),
+    troupeSecret,
+  };
 }

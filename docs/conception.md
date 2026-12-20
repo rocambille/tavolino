@@ -81,7 +81,8 @@ les saisit.
 - Le texte d'origine est toujours conservé. Une coupe est une annotation, et la
   version adaptée est calculée à partir des deux
   ([décision 0003](decisions/0003-texte-original-et-annotations.md)).
-- Une coupe porte sur une scène entière ou une réplique entière.
+- Une coupe porte sur une scène entière, une réplique entière, ou un groupe de
+  didascalies entre deux répliques.
 - Corriger une erreur de lecture n'est pas adapter : la correction modifie le
   texte d'origine pour le rendre fidèle au livre.
 - Corriger, couper ou rétablir un passage ne fait perdre ni note, ni vote, ni

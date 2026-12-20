@@ -177,4 +177,68 @@ describe('web app', () => {
     assert.equal((await app.open('/app.js')).status, 200);
     assert.equal((await app.open('/app.css')).status, 200);
   });
+
+  it('cuts and restores a speech, keeping its text', async (context) => {
+    const app = await startApp(context);
+    const teacherPath = await createPlayThroughForm(app);
+    const speechId = 2;
+
+    const cutReply = await app.open(`${teacherPath}/couper/${speechId}`, { method: 'POST' });
+    const adaptedText = await (await app.open(`${teacherPath}/imparato`)).text();
+    await app.open(`${teacherPath}/retablir/${speechId}`, { method: 'POST' });
+    const restoredText = await (await app.open(`${teacherPath}/imparato`)).text();
+
+    assert.equal(cutReply.headers.get('location'), `${teacherPath}#p${speechId}`);
+    assert.equal(adaptedText, '# Scène 1\n');
+    assert.equal(restoredText, PLAY_TEXT);
+  });
+
+  it('refuses to cut what the play does not have', async (context) => {
+    const app = await startApp(context);
+    const teacherPath = await createPlayThroughForm(app);
+
+    assert.equal((await app.open(`${teacherPath}/couper/999`, { method: 'POST' })).status, 404);
+  });
+
+  it('lets only the teacher cut', async (context) => {
+    const app = await startApp(context);
+    const troupePath = troupePathIn(
+      await (await app.open(await createPlayThroughForm(app))).text(),
+    );
+
+    assert.equal((await app.open(`${troupePath}/couper/2`, { method: 'POST' })).status, 404);
+  });
+
+  it('gives the troupe the play for Imparato, with its cuts struck', async (context) => {
+    const app = await startApp(context);
+    const teacherPath = await createPlayThroughForm(app);
+    const troupePath = troupePathIn(await (await app.open(teacherPath)).text());
+    await app.open(`${teacherPath}/couper/2`, { method: 'POST' });
+
+    const reply = await app.open(`${troupePath}/imparato-avec-coupes`);
+
+    assert.match(reply.headers.get('content-disposition') ?? '', /^attachment;/);
+    assert.match(
+      reply.headers.get('content-disposition') ?? '',
+      /Moli%C3%A8re%20et%20ses%20masques%20\(avec%20les%20coupes\)\.md$/,
+    );
+    assert.match(await reply.text(), /^# Scène 1\n\n\(~~@Molière~~\)\n\(~~Merci/);
+  });
+
+  it('finds back the cuts of an imported play', async (context) => {
+    const app = await startApp(context);
+    const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
+    const struckText = '# Scène 1\n\n(~~@Molière~~)\n(~~Oui.~~)\n\n@Le baron\nNon.\n';
+    const reply = await app.open(`/creer/${creationSecret}`, {
+      method: 'POST',
+      body: playForm('Titre', struckText),
+    });
+    const teacherPath = reply.headers.get('location') ?? '';
+
+    const adaptedText = await (await app.open(`${teacherPath}/imparato`)).text();
+    const struckExport = await (await app.open(`${teacherPath}/imparato-avec-coupes`)).text();
+
+    assert.equal(adaptedText, '# Scène 1\n\n@Le baron\nNon.\n');
+    assert.equal(struckExport, struckText);
+  });
 });
