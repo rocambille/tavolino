@@ -14,6 +14,7 @@ export const RESTORE_ACTION = 'retablir';
 export const IMPARATO_EXPORT = 'imparato';
 export const IMPARATO_EXPORT_WITH_CUTS = 'imparato-avec-coupes';
 const SHOW_CUTS_ID = 'show-cuts';
+const IMPARATO_TEXT_ID = 'imparato-text';
 
 const HTML_ESCAPES: Record<string, string> = {
   '&': '&amp;',
@@ -81,7 +82,7 @@ export function renderTeacherPage({
 </section>
 <p>« Couper » retire une scène ou une réplique de la version adaptée. Le texte
 d’origine est gardé : « Rétablir » la remet en place.</p>
-${renderDownloads(teacherPath)}
+${renderImparatoLinks(teacherPath)}
 ${renderPlay(play.structure, { cutIds: play.cutIds, teacherPath })}`,
   );
 }
@@ -101,9 +102,31 @@ export function renderTroupePage({
   return renderLayout(
     play.title,
     `<h1>${escapeHtml(play.title)}</h1>
-${renderDownloads(troupePath)}
+${renderImparatoLinks(troupePath)}
 ${cutsSwitch}
 ${renderPlay(play.structure, { cutIds: play.cutIds })}`,
+  );
+}
+
+// Members paste the text into Imparato's editor.
+export function renderImparatoTextPage({
+  title,
+  version,
+  text,
+  playPath,
+}: {
+  title: string;
+  version: string;
+  text: string;
+  playPath: string;
+}): string {
+  return renderLayout(
+    title,
+    `<h1>${escapeHtml(title)}</h1>
+<p>${escapeHtml(version)}, à coller dans l’éditeur de texte d’Imparato.</p>
+<button data-copy="${IMPARATO_TEXT_ID}">Copier le texte</button>
+<textarea id="${IMPARATO_TEXT_ID}" readonly rows="20">${escapeHtml(text)}</textarea>
+<p><a href="${escapeHtml(playPath)}">Retour à la pièce</a></p>`,
   );
 }
 
@@ -149,10 +172,10 @@ ${acts
 </article>`;
 }
 
-function renderDownloads(path: string): string {
-  return `<p class="downloads">Pour Imparato :
-  <a href="${escapeHtml(path)}/${IMPARATO_EXPORT}" download>la version adaptée</a>
-  ou <a href="${escapeHtml(path)}/${IMPARATO_EXPORT_WITH_CUTS}" download>avec les coupes barrées</a></p>`;
+function renderImparatoLinks(path: string): string {
+  return `<p class="imparato-links">Texte pour Imparato :
+  <a href="${escapeHtml(path)}/${IMPARATO_EXPORT}">la version adaptée</a>
+  ou <a href="${escapeHtml(path)}/${IMPARATO_EXPORT_WITH_CUTS}">avec les coupes barrées</a></p>`;
 }
 
 function renderScene(scene: Scene, heading: string, display: PlayDisplay): string {

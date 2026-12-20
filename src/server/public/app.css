@@ -102,3 +102,12 @@ button.secondary {
   font-size: 0.8rem;
   text-decoration: none;
 }
+
+textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 1rem;
+  font: inherit;
+  font-size: 0.9rem;
+}

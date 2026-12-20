@@ -42,6 +42,21 @@ async function createPlayThroughForm(app: Awaited<ReturnType<typeof startApp>>) 
   return reply.headers.get('location') ?? '';
 }
 
+const HTML_ENTITIES: Record<string, string> = {
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&#39;': "'",
+};
+
+// The text to paste into Imparato, as the page shows it to copy.
+async function imparatoTextAt(app: Awaited<ReturnType<typeof startApp>>, path: string) {
+  const page = await (await app.open(path)).text();
+  const [, escapedText = ''] = /<textarea[^>]*>([\s\S]*)<\/textarea>/.exec(page) ?? [];
+  return escapedText.replace(/&[a-z#0-9]+;/g, (entity) => HTML_ENTITIES[entity] ?? entity);
+}
+
 function troupePathIn(teacherPage: string): string {
   const [troupePath = ''] = /\/troupe\/[\w-]+/.exec(teacherPage) ?? [];
   return troupePath;
@@ -184,9 +199,9 @@ describe('web app', () => {
     const speechId = 2;
 
     const cutReply = await app.open(`${teacherPath}/couper/${speechId}`, { method: 'POST' });
-    const adaptedText = await (await app.open(`${teacherPath}/imparato`)).text();
+    const adaptedText = await imparatoTextAt(app, `${teacherPath}/imparato`);
     await app.open(`${teacherPath}/retablir/${speechId}`, { method: 'POST' });
-    const restoredText = await (await app.open(`${teacherPath}/imparato`)).text();
+    const restoredText = await imparatoTextAt(app, `${teacherPath}/imparato`);
 
     assert.equal(cutReply.headers.get('location'), `${teacherPath}#p${speechId}`);
     assert.equal(adaptedText, '# Scène 1\n');
@@ -209,20 +224,16 @@ describe('web app', () => {
     assert.equal((await app.open(`${troupePath}/couper/2`, { method: 'POST' })).status, 404);
   });
 
-  it('gives the troupe the play for Imparato, with its cuts struck', async (context) => {
+  it('gives the troupe the play to paste into Imparato, cuts struck', async (context) => {
     const app = await startApp(context);
     const teacherPath = await createPlayThroughForm(app);
     const troupePath = troupePathIn(await (await app.open(teacherPath)).text());
     await app.open(`${teacherPath}/couper/2`, { method: 'POST' });
 
-    const reply = await app.open(`${troupePath}/imparato-avec-coupes`);
+    const struckText = await imparatoTextAt(app, `${troupePath}/imparato-avec-coupes`);
 
-    assert.match(reply.headers.get('content-disposition') ?? '', /^attachment;/);
-    assert.match(
-      reply.headers.get('content-disposition') ?? '',
-      /Moli%C3%A8re%20et%20ses%20masques%20\(avec%20les%20coupes\)\.md$/,
-    );
-    assert.match(await reply.text(), /^# Scène 1\n\n\(~~@Molière~~\)\n\(~~Merci/);
+    assert.match(struckText, /^# Scène 1\n\n\(~~@Molière~~\)\n\(~~Merci/);
+    assert.match(struckText, /<script>/);
   });
 
   it('finds back the cuts of an imported play', async (context) => {
@@ -235,8 +246,8 @@ describe('web app', () => {
     });
     const teacherPath = reply.headers.get('location') ?? '';
 
-    const adaptedText = await (await app.open(`${teacherPath}/imparato`)).text();
-    const struckExport = await (await app.open(`${teacherPath}/imparato-avec-coupes`)).text();
+    const adaptedText = await imparatoTextAt(app, `${teacherPath}/imparato`);
+    const struckExport = await imparatoTextAt(app, `${teacherPath}/imparato-avec-coupes`);
 
     assert.equal(adaptedText, '# Scène 1\n\n@Le baron\nNon.\n');
     assert.equal(struckExport, struckText);

@@ -90,7 +90,8 @@ les saisit.
 - La troupe lit la version adaptée et peut afficher les passages coupés, barrés.
 - La version adaptée s'exporte pour Imparato sans les passages coupés, ou avec,
   barrés entre parenthèses : Imparato les affiche alors comme des didascalies
-  et ne les lit pas à voix haute. Importer un texte ainsi marqué retrouve ses
+  et ne les lit pas à voix haute. Le texte se copie d'un geste, pour être collé
+  dans l'éditeur d'Imparato. Importer un texte ainsi marqué retrouve ses
   coupes.
 
 ### Votes

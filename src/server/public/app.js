@@ -1,8 +1,13 @@
 // Shares a link through the phone's share menu (WhatsApp included), or copies
-// it where there is no such menu, and asks before replacing a link.
+// it where there is no such menu; copies the text for Imparato; and asks
+// before replacing a link.
 
 for (const button of document.querySelectorAll('[data-share]')) {
   button.addEventListener('click', () => shareLink(button));
+}
+
+for (const button of document.querySelectorAll('[data-copy]')) {
+  button.addEventListener('click', () => copyText(button));
 }
 
 for (const form of document.querySelectorAll('form[data-confirm]')) {
@@ -32,4 +37,17 @@ async function shareLink(button) {
   } else {
     button.previousElementSibling.select();
   }
+}
+
+// The clipboard needs HTTPS. Without it, the old copy command still works on
+// selected text.
+async function copyText(button) {
+  const textArea = document.getElementById(button.dataset.copy);
+  if (navigator.clipboard) {
+    await navigator.clipboard.writeText(textArea.value);
+  } else {
+    textArea.select();
+    document.execCommand('copy');
+  }
+  button.textContent = 'Texte copié';
 }

@@ -25,6 +25,7 @@ import {
   IMPARATO_EXPORT_WITH_CUTS,
   RESTORE_ACTION,
   renderCreationPage,
+  renderImparatoTextPage,
   renderMessagePage,
   renderTeacherPage,
   renderTroupePage,
@@ -33,12 +34,11 @@ import {
 export type App = { database: DatabaseSync; publicUrl: string };
 
 // The id is the scene or block a cut is about.
-type Route = { app: App; secret: string; id: number; request: IncomingMessage };
+type Route = { app: App; secret: string; action: string; id: number; request: IncomingMessage };
 type Reply =
   | { status: number; html: string }
   // 303 turns a POST into a GET, so reloading the page sends nothing again.
-  | { status: 303; location: string }
-  | { status: 200; fileName: string; text: string };
+  | { status: 303; location: string };
 
 const CREATION_PATH = '/creer';
 const TEACHER_PATH = '/professeur';
@@ -102,7 +102,7 @@ async function handleRequest(
     response.end(asset.content);
   } else {
     const [, space, secret = '', action = '', id = ''] = ROUTE.exec(pathname) ?? [];
-    const route = { app, secret, id: Number(id), request };
+    const route = { app, secret, action, id: Number(id), request };
     sendReply(
       response,
       await replyTo(`${isRead ? 'GET' : request.method} ${space}${action}`, route),
@@ -128,15 +128,21 @@ async function replyTo(routeName: string, route: Route): Promise<Reply> {
     case `POST ${TEACHER_PATH}/${RESTORE_ACTION}`:
       return restore(route);
     case `GET ${TEACHER_PATH}/${IMPARATO_EXPORT}`:
-      return exportPlay(findPlayByTeacherSecret(app.database, route.secret), formatAdaptedPlay);
     case `GET ${TEACHER_PATH}/${IMPARATO_EXPORT_WITH_CUTS}`:
-      return exportPlay(findPlayByTeacherSecret(app.database, route.secret), formatStruckPlay);
+      return showImparatoText(
+        findPlayByTeacherSecret(app.database, route.secret),
+        TEACHER_PATH,
+        route,
+      );
     case `GET ${TROUPE_PATH}`:
       return showTroupePage(route);
     case `GET ${TROUPE_PATH}/${IMPARATO_EXPORT}`:
-      return exportPlay(findPlayByTroupeSecret(app.database, route.secret), formatAdaptedPlay);
     case `GET ${TROUPE_PATH}/${IMPARATO_EXPORT_WITH_CUTS}`:
-      return exportPlay(findPlayByTroupeSecret(app.database, route.secret), formatStruckPlay);
+      return showImparatoText(
+        findPlayByTroupeSecret(app.database, route.secret),
+        TROUPE_PATH,
+        route,
+      );
     default:
       return NOT_FOUND;
   }
@@ -238,22 +244,18 @@ function backToPassage(teacherSecret: string, id: number): Reply {
   return { status: 303, location: `${TEACHER_PATH}/${teacherSecret}#${anchorOf(id)}` };
 }
 
-function exportPlay(
-  play: StoredPlay | undefined,
-  formatPlayForImparato: (play: StoredPlay) => { fileName: string; text: string },
-): Reply {
-  return play === undefined ? NOT_FOUND : { status: 200, ...formatPlayForImparato(play) };
-}
-
-function formatAdaptedPlay({ title, structure, cutIds }: StoredPlay) {
-  return { fileName: `${title}.md`, text: formatPlay(removeCuts(structure, cutIds)) };
-}
-
-function formatStruckPlay({ title, structure, cutIds }: StoredPlay) {
-  return {
-    fileName: `${title} (avec les coupes).md`,
-    text: formatPlay(strikeCuts(structure, cutIds)),
-  };
+function showImparatoText(play: StoredPlay | undefined, space: string, route: Route): Reply {
+  if (play === undefined) {
+    return NOT_FOUND;
+  }
+  const withCuts = route.action === `/${IMPARATO_EXPORT_WITH_CUTS}`;
+  const html = renderImparatoTextPage({
+    title: play.title,
+    version: withCuts ? 'La pièce avec les coupes barrées' : 'La version adaptée',
+    text: formatPlay((withCuts ? strikeCuts : removeCuts)(play.structure, play.cutIds)),
+    playPath: `${space}/${route.secret}`,
+  });
+  return { status: 200, html };
 }
 
 function formError(title: string, error: string): Reply {
@@ -300,13 +302,6 @@ function sendReply(response: ServerResponse, reply: Reply): void {
   if ('location' in reply) {
     response.writeHead(reply.status, { ...SECURITY_HEADERS, Location: reply.location });
     response.end();
-  } else if ('fileName' in reply) {
-    response.writeHead(reply.status, {
-      ...SECURITY_HEADERS,
-      'Content-Type': 'text/markdown; charset=utf-8',
-      'Content-Disposition': `attachment; filename="play.md"; filename*=UTF-8''${encodeURIComponent(reply.fileName)}`,
-    });
-    response.end(reply.text);
   } else {
     const contentType = 'text/html; charset=utf-8';
     response.writeHead(reply.status, { ...SECURITY_HEADERS, 'Content-Type': contentType });
