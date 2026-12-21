@@ -1,6 +1,7 @@
 // What the teacher does: create a play, share its links, cut passages,
 // list the troupe and cast the characters.
 
+import type { IncomingMessage } from 'node:http';
 import { castingsOf, deleteCasting, saveCasting } from '../adapters/casting-store.ts';
 import { isCreationSecret } from '../adapters/creation-links.ts';
 import {
@@ -31,11 +32,12 @@ import {
   TEACHER_PATH,
   TROUPE_ANCHOR,
   TROUPE_PATH,
-  WHOLE_PLAY_ANCHOR,
 } from './paths.ts';
 import { renderCastingPage, renderPersonalLinkPage } from './troupe-pages.ts';
 
 const MAX_FIRST_NAME_LENGTH = 50;
+// Added to the casting page's address once the casting is saved.
+const SAVED_PARAMETER = 'enregistree';
 
 const MAX_TITLE_LENGTH = 200;
 
@@ -176,7 +178,7 @@ export function removeMemberOfTroupe({ app, secret, id }: Route): Reply {
   return redirect(`${TEACHER_PATH}/${secret}#${TROUPE_ANCHOR}`);
 }
 
-export function showCastingPage({ app, secret }: Route): Reply {
+export function showCastingPage({ app, secret, request }: Route): Reply {
   const play = findPlayByTeacherSecret(app.database, secret);
   if (play === undefined) {
     return NOT_FOUND;
@@ -188,13 +190,19 @@ export function showCastingPage({ app, secret }: Route): Reply {
     votes: votesOf(app.database, play.id),
     castings: castingsOf(app.database, play.id),
     teacherPath: `${TEACHER_PATH}/${secret}`,
+    ...(isAfterSaving(request) ? { message: 'La distribution est enregistrée.' } : {}),
   });
   return { status: 200, html };
 }
 
-// The form casts the characters of one scene, or of the whole play when its
-// scene is empty: "character" and "member" fields come in pairs. An empty
-// member removes the casting.
+function isAfterSaving(request: IncomingMessage): boolean {
+  return new URL(request.url ?? '/', 'http://localhost').searchParams.has(SAVED_PARAMETER);
+}
+
+// Each row of the form names a scene (empty for the whole play), a character
+// and a member: "scene", "character" and "member" fields come in threes. An
+// empty member removes the casting. Nothing is saved unless every row is
+// about a character of the adapted play.
 export async function saveCastingFromForm({ app, secret, request }: Route): Promise<Reply> {
   const play = findPlayByTeacherSecret(app.database, secret);
   const form = await readForm(request);
@@ -202,18 +210,18 @@ export async function saveCastingFromForm({ app, secret, request }: Route): Prom
     return NOT_FOUND;
   }
   const adaptedPlay = removeCuts(play.structure, play.cutIds);
-  const sceneField = textFieldOf(form, 'scene') ?? '';
-  const sceneId = sceneField === '' ? undefined : Number(sceneField);
-  const memberIds = new Set(membersOf(app.database, play.id).map((member) => member.id));
+  const sceneFields = form.getAll('scene');
   const memberFields = form.getAll('member');
-  const castings = form.getAll('character').map((character, index) => ({
+  const rows = form.getAll('character').map((character, index) => ({
+    sceneId: sceneFields[index] === '' ? undefined : Number(sceneFields[index]),
     character: typeof character === 'string' ? character : '',
     memberField: memberFields[index],
   }));
-  if (!castings.every(({ character }) => speaksIn(adaptedPlay, sceneId, character))) {
+  if (!rows.every(({ sceneId, character }) => speaksIn(adaptedPlay, sceneId, character))) {
     return NOT_FOUND;
   }
-  for (const { character, memberField } of castings) {
+  const memberIds = new Set(membersOf(app.database, play.id).map((member) => member.id));
+  for (const { sceneId, character, memberField } of rows) {
     const memberId = Number(memberField);
     if (memberField === '') {
       deleteCasting(app.database, play.id, { sceneId, character });
@@ -221,6 +229,5 @@ export async function saveCastingFromForm({ app, secret, request }: Route): Prom
       saveCasting(app.database, play.id, { sceneId, character, memberId });
     }
   }
-  const anchor = sceneId === undefined ? WHOLE_PLAY_ANCHOR : anchorOf(sceneId);
-  return redirect(`${TEACHER_PATH}/${secret}/${CASTING_ACTION}#${anchor}`);
+  return redirect(`${TEACHER_PATH}/${secret}/${CASTING_ACTION}?${SAVED_PARAMETER}`);
 }

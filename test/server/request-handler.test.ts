@@ -323,28 +323,54 @@ describe('web app', () => {
     assert.match(newDevicePage, /Vous êtes <strong>Marie<\/strong>/);
   });
 
-  it('casts a character for the whole play, and recasts it in a scene', async (context) => {
+  it('casts a character for the whole play and recasts it in a scene, in one save', async (context) => {
     const app = await startApp(context);
     const { teacherPath, troupePath } = await createPlayWithMembers(app, 'Marie\nPaul\n');
     const castingPage = await (await app.open(`${teacherPath}/distribution`)).text();
     const [, marieId = ''] = /<option value="(\d+)">Marie/.exec(castingPage) ?? [];
     const [, paulId = ''] = /<option value="(\d+)">Paul/.exec(castingPage) ?? [];
-    const cast = (scene: string, member: string) =>
-      app.open(`${teacherPath}/distribution`, {
-        method: 'POST',
-        body: new URLSearchParams([
-          ['scene', scene],
-          ['character', 'Molière'],
-          ['member', member],
-        ]),
-      });
 
-    await cast('', marieId);
-    await cast('1', paulId);
+    const reply = await app.open(`${teacherPath}/distribution`, {
+      method: 'POST',
+      body: new URLSearchParams([
+        ['scene', ''],
+        ['character', 'Molière'],
+        ['member', marieId],
+        ['scene', '1'],
+        ['character', 'Molière'],
+        ['member', paulId],
+      ]),
+    });
+    const savedPage = await (await app.open(reply.headers.get('location') ?? '')).text();
     const votesPage = await (await app.open(`${troupePath}/votes`)).text();
 
+    assert.match(savedPage, /La distribution est enregistrée/);
+    assert.equal((castingPage.match(/<button class="save">/g) ?? []).length, 1);
     assert.match(votesPage, /id="personnages">[\s\S]*Molière<\/strong> — joué par Marie/);
     assert.match(votesPage, /id="p1">[\s\S]*Molière<\/strong> — joué par Paul/);
+  });
+
+  it('saves no casting when a row names a character the scene does not have', async (context) => {
+    const app = await startApp(context);
+    const { teacherPath } = await createPlayWithMembers(app, 'Marie\n');
+    const castingPage = await (await app.open(`${teacherPath}/distribution`)).text();
+    const [, marieId = ''] = /<option value="(\d+)">Marie/.exec(castingPage) ?? [];
+
+    const reply = await app.open(`${teacherPath}/distribution`, {
+      method: 'POST',
+      body: new URLSearchParams([
+        ['scene', ''],
+        ['character', 'Molière'],
+        ['member', marieId],
+        ['scene', '1'],
+        ['character', 'Tartuffe'],
+        ['member', marieId],
+      ]),
+    });
+    const pageAfter = await (await app.open(`${teacherPath}/distribution`)).text();
+
+    assert.equal(reply.status, 404);
+    assert.doesNotMatch(pageAfter, /<option value="\d+" selected>/);
   });
 
   it('removes a member, and the first name with them', async (context) => {

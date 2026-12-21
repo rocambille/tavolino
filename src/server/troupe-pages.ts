@@ -7,6 +7,7 @@ import { charactersOfPlay, charactersOfScene } from '../core/characters.ts';
 import type { PlayStructure } from '../core/play-structure.ts';
 import type { Vote, VoteLevel, VoteSubject } from '../core/votes.ts';
 import { membersWithoutVote, VOTE_LEVELS, votesFor } from '../core/votes.ts';
+import { renderContents } from './contents.ts';
 import { escapeHtml, renderLayout, renderLink } from './html.ts';
 import {
   anchorOf,
@@ -39,6 +40,8 @@ type Section = {
   sceneId: number | undefined;
   characters: string[];
 };
+
+const WHOLE_PLAY_TITLE = 'Les personnages, pour toute la pièce';
 
 const VOTE_SYMBOLS: Record<VoteLevel, { symbol: string; label: string }> = {
   love: { symbol: '❤️', label: 'J’adorerais' },
@@ -100,7 +103,8 @@ export function renderVotesPage({
   );
   return renderLayout(
     board.title,
-    `<h1>${escapeHtml(board.title)}</h1>
+    `${renderBoardContents(board)}
+<h1>${escapeHtml(board.title)}</h1>
 <p><a href="${escapeHtml(troupePath)}">Lire la pièce</a></p>
 ${identity === undefined ? renderFirstNamePicker(board.members, troupePath) : renderIdentity(identity)}
 ${renderMembersWithoutVote(board)}
@@ -108,21 +112,28 @@ ${sections.join('\n')}`,
   );
 }
 
+// One form for the whole page: a single button saves every scene.
 export function renderCastingPage({
   teacherPath,
+  message,
   ...board
-}: Board & { teacherPath: string }): string {
+}: Board & { teacherPath: string; message?: string }): string {
   const content =
     board.members.length === 0
       ? '<p>Ajoutez d’abord les prénoms de la troupe, sur la page de la pièce.</p>'
       : `${renderMembersWithoutVote(board)}
+<form method="post" action="${escapeHtml(teacherPath)}/${CASTING_ACTION}">
 ${sectionsOf(board.adaptedPlay)
-  .map((section) => renderCastingSection(section, board, teacherPath))
-  .join('\n')}`;
+  .map((section) => renderCastingSection(section, board))
+  .join('\n')}
+<button class="save">Enregistrer la distribution</button>
+</form>`;
   return renderLayout(
     board.title,
-    `<h1>${escapeHtml(board.title)}</h1>
+    `${renderBoardContents(board)}
+<h1>${escapeHtml(board.title)}</h1>
 <p><a href="${escapeHtml(teacherPath)}">Retour à la pièce</a></p>
+${message === undefined ? '' : `<p class="saved" role="status">${escapeHtml(message)}</p>`}
 <p>Le vote donné pour une scène l’emporte, dans cette scène, sur le vote pour
 toute la pièce. Il en va de même pour la distribution.</p>
 ${content}`,
@@ -178,10 +189,16 @@ function renderMembersWithoutVote({ members, votes }: Board): string {
     : `<p class="not-voted">Pas encore voté : ${escapeHtml(firstNames.join(', '))}</p>`;
 }
 
+function renderBoardContents({ adaptedPlay }: Board): string {
+  return renderContents(adaptedPlay, {
+    entries: [{ anchor: WHOLE_PLAY_ANCHOR, title: WHOLE_PLAY_TITLE }],
+  });
+}
+
 function sectionsOf(adaptedPlay: PlayStructure): Section[] {
   const wholePlay: Section = {
     anchor: WHOLE_PLAY_ANCHOR,
-    title: 'Les personnages, pour toute la pièce',
+    title: WHOLE_PLAY_TITLE,
     sceneId: undefined,
     characters: charactersOfPlay(adaptedPlay),
   };
@@ -220,10 +237,10 @@ ${rows.join('\n')}
 </section>`;
 }
 
+// Each row carries its scene, its character and the member chosen.
 function renderCastingSection(
   { anchor, title, sceneId, characters }: Section,
   board: Board,
-  teacherPath: string,
 ): string {
   const sceneVotes =
     sceneId === undefined
@@ -231,6 +248,7 @@ function renderCastingSection(
       : `<p><strong>La scène</strong> : ${renderVoteSummary(votesFor(board.votes, { sceneId, character: undefined }), board.members)}</p>`;
   const rows = characters.map(
     (character) => `<div class="vote-row">
+<input type="hidden" name="scene" value="${sceneId ?? ''}">
 <input type="hidden" name="character" value="${escapeHtml(character)}">
 <label><strong>${escapeHtml(character)}</strong>
   <select name="member">${renderMemberOptions({ sceneId, character }, board)}</select>
@@ -238,18 +256,10 @@ function renderCastingSection(
 <p class="votes">${renderVoteSummary(votesFor(board.votes, { sceneId, character }), board.members)}</p>
 </div>`,
   );
-  const form =
-    characters.length === 0
-      ? ''
-      : `<form method="post" action="${escapeHtml(teacherPath)}/${CASTING_ACTION}">
-<input type="hidden" name="scene" value="${sceneId ?? ''}">
-${rows.join('\n')}
-<button>Enregistrer</button>
-</form>`;
   return `<section class="vote-section" id="${anchor}">
 <h2>${escapeHtml(title || 'Début de la pièce')}</h2>
 ${sceneVotes}
-${form}
+${rows.join('\n')}
 </section>`;
 }
 

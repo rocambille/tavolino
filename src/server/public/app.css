@@ -85,7 +85,7 @@ button.secondary {
 }
 
 /* The troupe reads the adapted play: cut passages show only on request. */
-#show-cuts:not(:checked) ~ .play .cut {
+main:has(#show-cuts:not(:checked)) .cut {
   display: none;
 }
 
@@ -174,4 +174,44 @@ select {
   margin-top: 0.25rem;
   padding: 0.5rem;
   font: inherit;
+}
+
+/* The list of scenes is the first thing on the page, and stays at the top
+   while reading or voting. */
+.contents {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  max-height: 80vh;
+  overflow-y: auto;
+  margin: -1rem -1rem 1rem;
+  padding: 0.75rem 1rem;
+  background: Canvas;
+  border-bottom: 1px solid #8888;
+}
+
+.contents summary {
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.contents ol {
+  padding-left: 1.25rem;
+}
+
+/* A scene reached from the list shows below it, not under it. */
+[id] {
+  scroll-margin-top: 3.5rem;
+}
+
+/* On the casting page, one button saves every scene, from anywhere. */
+.save {
+  position: sticky;
+  bottom: 0.5rem;
+  margin-top: 1rem;
+  font-weight: bold;
+}
+
+.saved {
+  font-weight: bold;
 }

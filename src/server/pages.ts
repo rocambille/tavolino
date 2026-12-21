@@ -4,6 +4,7 @@
 import type { Member } from '../adapters/member-store.ts';
 import { displayedSpeakerOf, speakerLabelOf } from '../core/imparato-lines.ts';
 import type { Block, PlayStructure, Scene } from '../core/play-structure.ts';
+import { renderContents } from './contents.ts';
 import { escapeHtml, renderLayout, renderLink } from './html.ts';
 import {
   anchorOf,
@@ -63,7 +64,8 @@ export function renderTeacherPage({
 }): string {
   return renderLayout(
     play.title,
-    `<h1>${escapeHtml(play.title)}</h1>
+    `${renderContents(play.structure, { cutIds: play.cutIds })}
+<h1>${escapeHtml(play.title)}</h1>
 <section class="link">
   <h2>Le lien de la troupe</h2>
   <p>À coller dans le groupe WhatsApp de la troupe. Il permet de lire la pièce.</p>
@@ -105,7 +107,8 @@ export function renderTroupePage({
 <label for="${SHOW_CUTS_ID}">Afficher les passages coupés</label>`;
   return renderLayout(
     play.title,
-    `<h1>${escapeHtml(play.title)}</h1>
+    `${renderContents(play.structure, { cutIds: play.cutIds })}
+<h1>${escapeHtml(play.title)}</h1>
 <p><a href="${escapeHtml(troupePath)}/${VOTES_ACTION}">Votes et distribution</a></p>
 ${renderImparatoLinks(troupePath)}
 ${cutsSwitch}

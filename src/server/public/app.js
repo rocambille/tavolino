@@ -10,6 +10,11 @@ for (const button of document.querySelectorAll('[data-copy]')) {
   button.addEventListener('click', () => copyText(button));
 }
 
+// The list of scenes closes once a scene is chosen, to show it.
+for (const link of document.querySelectorAll('.contents a')) {
+  link.addEventListener('click', () => link.closest('details').removeAttribute('open'));
+}
+
 for (const form of document.querySelectorAll('form[data-confirm]')) {
   form.addEventListener('submit', (event) => {
     if (!window.confirm(form.dataset.confirm)) {
