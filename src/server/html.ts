@@ -29,6 +29,14 @@ ${body}
 `;
 }
 
+// Which link opened a play page, for the home page's list of plays (kept by
+// the page's script on the device, never sent to the server).
+export type OpenedLink = { playId: number; title: string; kind: 'teacherLink' | 'troupeLink' };
+
+export function renderOpenedLinkMark({ playId, title, kind }: OpenedLink): string {
+  return `<span hidden data-opened-link="${kind}" data-play-id="${playId}" data-title="${escapeHtml(title)}"></span>`;
+}
+
 export function renderLink(link: string, shareLabel: string): string {
   return `<input class="link-text" value="${escapeHtml(link)}" readonly aria-label="Lien">
   <button data-share="${escapeHtml(link)}">${escapeHtml(shareLabel)}</button>`;

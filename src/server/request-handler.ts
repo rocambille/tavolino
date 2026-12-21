@@ -11,7 +11,7 @@ import { formatPlay } from '../core/play-structure.ts';
 import { correctFromForm, showCorrectionForm } from './correction-routes.ts';
 import type { App, Reply, Route } from './http.ts';
 import { NOT_FOUND, SECURITY_HEADERS, sendReply, sendText } from './http.ts';
-import { renderImparatoTextPage, renderMessagePage } from './pages.ts';
+import { renderHomePage, renderImparatoTextPage, renderMessagePage } from './pages.ts';
 import {
   CASTING_ACTION,
   CORRECT_ACTION,
@@ -20,6 +20,7 @@ import {
   CUT_ACTION,
   DELETE_NOTE_ACTION,
   DELETE_PHOTOS_ACTION,
+  HOME_PATH,
   IMAGE_ACTION,
   IMPARATO_EXPORT,
   IMPARATO_EXPORT_WITH_CUTS,
@@ -126,7 +127,8 @@ async function handleRequest(
       text: asset.content,
     });
   } else {
-    const [, space, secret = '', action = '', id = ''] = ROUTE.exec(pathname) ?? [];
+    // A path without a secret, such as the home page, is a space of its own.
+    const [, space = pathname, secret = '', action = '', id = ''] = ROUTE.exec(pathname) ?? [];
     const route = { app, secret, action, id: Number(id), request };
     sendReply(
       request,
@@ -139,6 +141,8 @@ async function handleRequest(
 async function replyTo(routeName: string, route: Route): Promise<Reply> {
   const { app } = route;
   switch (routeName) {
+    case `GET ${HOME_PATH}`:
+      return { status: 200, html: renderHomePage() };
     case `GET ${CREATION_PATH}`:
       return showCreationForm(route);
     case `POST ${CREATION_PATH}`:

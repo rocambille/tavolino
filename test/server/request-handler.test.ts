@@ -187,6 +187,24 @@ describe('web app', () => {
     assert.equal(brotliPage, await plainReply.text());
   });
 
+  it('has a home page, and marks play pages for its list of plays', async (context) => {
+    const app = await startApp(context);
+    const teacherPath = await createPlayThroughForm(app);
+    const teacherPage = await (await app.open(teacherPath)).text();
+    const troupePage = await (await app.open(troupePathIn(teacherPage))).text();
+
+    const homeReply = await app.open('/');
+
+    assert.equal(homeReply.status, 200);
+    assert.match(await homeReply.text(), /data-opened-links/);
+    assert.match(
+      teacherPage,
+      /data-opened-link="teacherLink" data-play-id="1" data-title="Molière et ses masques"/,
+    );
+    assert.match(troupePage, /data-opened-link="troupeLink" data-play-id="1"/);
+    assert.equal((await app.open('/troupe')).status, 404);
+  });
+
   it('serves its script and style sheet', async (context) => {
     const app = await startApp(context);
 

@@ -80,7 +80,7 @@ const reader = {
 
 describe('renderTroupePage', () => {
   it('lets the troupe show cut passages only when there are some', () => {
-    const shownPlay = { title: 'Titre', structure: play, cutIds: new Set<number>() };
+    const shownPlay = { id: 1, title: 'Titre', structure: play, cutIds: new Set<number>() };
 
     assert.doesNotMatch(renderTroupePage({ ...reader, play: shownPlay }), /show-cuts/);
     assert.match(

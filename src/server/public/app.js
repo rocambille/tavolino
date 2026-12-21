@@ -2,6 +2,14 @@
 // it where there is no such menu; copies the text for Imparato; asks before
 // replacing a link; and sends photos one at a time, made smaller.
 
+// The plays opened on this device, for the home page. They stay in the
+// browser: the server never gets the list.
+const OPENED_LINKS_KEY = 'tavolino-opened-links';
+const LINK_KIND_LABELS = {
+  teacherLink: 'lien du professeur',
+  troupeLink: 'lien de la troupe',
+};
+
 // The size of the WhatsApp photos the reading was tested on.
 const PHOTO_LONG_SIDE = 1600;
 const PHOTO_QUALITY = 0.85;
@@ -17,6 +25,16 @@ for (const button of document.querySelectorAll('[data-copy]')) {
 // The list of scenes closes once a scene is chosen, to show it.
 for (const link of document.querySelectorAll('.contents a')) {
   link.addEventListener('click', () => link.closest('details').removeAttribute('open'));
+}
+
+const openedLinkMark = document.querySelector('[data-opened-link]');
+if (openedLinkMark) {
+  keepOpenedLink(openedLinkMark);
+}
+
+const openedLinksList = document.querySelector('[data-opened-links]');
+if (openedLinksList) {
+  listOpenedLinks(openedLinksList);
 }
 
 for (const form of document.querySelectorAll('form[data-photos]')) {
@@ -111,5 +129,58 @@ async function smallerPhoto(file) {
     return blob ?? file;
   } catch {
     return file;
+  }
+}
+
+// One entry per play and per kind of link: opening a replaced link takes the
+// place of the old one.
+function keepOpenedLink(mark) {
+  const { openedLink: kind, playId, title } = mark.dataset;
+  const otherLinks = openedLinks().filter(
+    (link) => !(link.kind === kind && link.playId === playId),
+  );
+  const link = { kind, playId, title, path: window.location.pathname, openedAt: Date.now() };
+  saveOpenedLinks([link, ...otherLinks]);
+}
+
+// The most recently opened first. Texts go in as text, never as HTML.
+function listOpenedLinks(list) {
+  const links = openedLinks().toSorted((first, second) => second.openedAt - first.openedAt);
+  list.replaceChildren(
+    ...links.map((link) => {
+      const item = document.createElement('li');
+      const anchor = document.createElement('a');
+      anchor.href = link.path;
+      anchor.textContent = link.title;
+      const kind = document.createElement('span');
+      kind.textContent = ` · ${LINK_KIND_LABELS[link.kind] ?? ''} `;
+      const removeButton = document.createElement('button');
+      removeButton.textContent = 'Retirer';
+      removeButton.addEventListener('click', () => {
+        saveOpenedLinks(openedLinks().filter((other) => other.path !== link.path));
+        listOpenedLinks(list);
+      });
+      item.append(anchor, kind, removeButton);
+      return item;
+    }),
+  );
+  document.querySelector('.no-opened-link').hidden = links.length > 0;
+}
+
+// Private browsing or a full storage may refuse: the list is then empty.
+function openedLinks() {
+  try {
+    const links = JSON.parse(window.localStorage.getItem(OPENED_LINKS_KEY) ?? '[]');
+    return Array.isArray(links) ? links : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveOpenedLinks(links) {
+  try {
+    window.localStorage.setItem(OPENED_LINKS_KEY, JSON.stringify(links));
+  } catch {
+    // The list is a convenience: the play works without it.
   }
 }

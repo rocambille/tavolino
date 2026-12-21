@@ -56,6 +56,7 @@ export function renderPreparation(app: App, play: StoredPlay, teacherSecret: str
   );
   const isAllRead = readPages.length === photos.length;
   return renderPreparationPage({
+    playId: play.id,
     title: play.title,
     photos,
     pageGaps: isAllRead ? findPageGaps(readPages) : [],

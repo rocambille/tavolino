@@ -5,7 +5,7 @@ import type { Member } from '../adapters/member-store.ts';
 import { displayedSpeakerOf, speakerLabelOf } from '../core/imparato-lines.ts';
 import type { Block, PlayStructure, Scene } from '../core/play-structure.ts';
 import { renderContents } from './contents.ts';
-import { escapeHtml, renderLayout, renderLink } from './html.ts';
+import { escapeHtml, renderLayout, renderLink, renderOpenedLinkMark } from './html.ts';
 import type { NoteWriter, ShownNote } from './note-html.ts';
 import { renderNotes } from './note-html.ts';
 import {
@@ -25,7 +25,12 @@ import {
 import { renderMembersSection } from './troupe-pages.ts';
 
 // What a page shows of a play.
-export type ShownPlay = { title: string; structure: PlayStructure; cutIds: Set<number> };
+export type ShownPlay = {
+  id: number;
+  title: string;
+  structure: PlayStructure;
+  cutIds: Set<number>;
+};
 // A teacher path adds the cut forms. The notes shown are those the reader
 // may see, and a note writer may write more.
 type PlayDisplay = {
@@ -89,6 +94,7 @@ export function renderTeacherPage({
   return renderLayout(
     play.title,
     `${renderContents(play.structure, { cutIds: play.cutIds })}
+${renderOpenedLinkMark({ playId: play.id, title: play.title, kind: 'teacherLink' })}
 <h1>${escapeHtml(play.title)}</h1>
 <section class="link">
   <h2>Le lien de la troupe</h2>
@@ -151,6 +157,7 @@ ou une scène, garde une indication du professeur à sa place.</p>`;
   return renderLayout(
     play.title,
     `${renderContents(play.structure, { cutIds: play.cutIds })}
+${renderOpenedLinkMark({ playId: play.id, title: play.title, kind: 'troupeLink' })}
 <h1>${escapeHtml(play.title)}</h1>
 <p>${votesLink}</p>
 ${identityLine}
@@ -259,6 +266,21 @@ ${error === undefined ? '' : `<p class="error" role="alert">${escapeHtml(error)}
 
 function correctedTextOf(target: Scene | Block): string {
   return 'blocks' in target ? (target.title ?? '') : target.textLines.join('\n');
+}
+
+// The plays opened on this device, listed by the page's script from what it
+// kept. The server knows nothing of them.
+export function renderHomePage(): string {
+  return renderLayout(
+    'Tavolino',
+    `<h1>Tavolino</h1>
+<h2>Vos pièces</h2>
+<ul class="opened-links" data-opened-links></ul>
+<p class="no-opened-link">Les pièces que vous ouvrez sur cet appareil apparaîtront
+ici. Pour ouvrir une pièce, touchez le lien reçu sur WhatsApp.</p>
+<p class="hint">Cette liste reste sur cet appareil, dans ce navigateur. Sur un
+appareil que d’autres utilisent, retirez-en le lien du professeur.</p>`,
+  );
 }
 
 export function renderMessagePage(message: string): string {

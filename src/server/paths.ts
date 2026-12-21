@@ -1,5 +1,6 @@
 // The paths of the web app. Their words are French, like the interface.
 
+export const HOME_PATH = '/';
 export const CREATION_PATH = '/creer';
 export const TEACHER_PATH = '/professeur';
 export const TROUPE_PATH = '/troupe';

@@ -5,7 +5,7 @@
 import type { StoredPhoto } from '../adapters/photo-store.ts';
 import type { PageGap } from '../core/page-order.ts';
 import type { PageKind } from '../core/page-transcription.ts';
-import { escapeHtml, renderLayout } from './html.ts';
+import { escapeHtml, renderLayout, renderOpenedLinkMark } from './html.ts';
 import { renderTeacherLinkSection } from './pages.ts';
 import {
   CORRECT_PAGE_ACTION,
@@ -30,12 +30,14 @@ const PAGE_KIND_LABELS: Record<PageKind, string> = {
 // The play has no text yet: the teacher sends the photos, then proofreads
 // them. Photos come in page order.
 export function renderPreparationPage({
+  playId,
   title,
   photos,
   pageGaps,
   teacherPath,
   teacherLink,
 }: {
+  playId: number;
   title: string;
   photos: StoredPhoto[];
   pageGaps: PageGap[];
@@ -45,7 +47,8 @@ export function renderPreparationPage({
   const path = escapeHtml(teacherPath);
   return renderLayout(
     title,
-    `<h1>${escapeHtml(title)}</h1>
+    `${renderOpenedLinkMark({ playId, title, kind: 'teacherLink' })}
+<h1>${escapeHtml(title)}</h1>
 ${renderTeacherLinkSection(teacherPath, teacherLink)}
 <section id="${PHOTOS_ANCHOR}">
 <h2>Les photos du livre</h2>
