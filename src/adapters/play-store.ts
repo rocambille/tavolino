@@ -75,9 +75,9 @@ export function findPlayByTroupeSecret(
   return row && storedPlayOf(database, row);
 }
 
-// A play created from photos has no text until the teacher has proofread
-// them. Its text is then written once: later corrections edit it in place.
-export function publishPlay(
+// A play created from photos gets its text once the teacher has proofread
+// them. Later corrections edit it in place, keeping its ids.
+export function saveStructure(
   database: DatabaseSync,
   playId: number,
   structure: PlayStructure,

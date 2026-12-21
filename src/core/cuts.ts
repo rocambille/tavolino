@@ -3,8 +3,8 @@
 // In an exported text, a cut is struck through between parentheses, which
 // Imparato shows but doesn't read aloud (imparato-markdown, rules 24 to 26).
 
-import type { Block, PlayStructure, Scene } from './play-structure.ts';
-import { blockKindOf } from './play-structure.ts';
+import type { Block, PlayStructure } from './play-structure.ts';
+import { blockKindOf, mapScenes } from './play-structure.ts';
 
 const STRUCK_TEXT_LINE = /^\(~~(.*)~~\)$/;
 const STRUCK_TITLE = /^~~(.*)~~$/;
@@ -56,10 +56,6 @@ export function hasSceneOrBlock({ acts }: PlayStructure, id: number): boolean {
   return acts.some((act) =>
     act.scenes.some((scene) => scene.id === id || scene.blocks.some((block) => block.id === id)),
   );
-}
-
-function mapScenes({ acts }: PlayStructure, mapScene: (scene: Scene) => Scene): PlayStructure {
-  return { acts: acts.map((act) => ({ ...act, scenes: act.scenes.map(mapScene) })) };
 }
 
 function strikeTitle(title: string | undefined): string | undefined {

@@ -8,11 +8,13 @@ import type { StoredPlay } from '../adapters/play-store.ts';
 import { findPlayByTeacherSecret, findPlayByTroupeSecret } from '../adapters/play-store.ts';
 import { removeCuts, strikeCuts } from '../core/cuts.ts';
 import { formatPlay } from '../core/play-structure.ts';
+import { correctFromForm, showCorrectionForm } from './correction-routes.ts';
 import type { App, Reply, Route } from './http.ts';
 import { NOT_FOUND, SECURITY_HEADERS, sendReply } from './http.ts';
 import { renderImparatoTextPage, renderMessagePage } from './pages.ts';
 import {
   CASTING_ACTION,
+  CORRECT_ACTION,
   CORRECT_PAGE_ACTION,
   CREATION_PATH,
   CUT_ACTION,
@@ -157,6 +159,10 @@ async function replyTo(routeName: string, route: Route): Promise<Reply> {
       return showCastingPage(route);
     case `POST ${TEACHER_PATH}/${CASTING_ACTION}`:
       return saveCastingFromForm(route);
+    case `GET ${TEACHER_PATH}/${CORRECT_ACTION}`:
+      return showCorrectionForm(route);
+    case `POST ${TEACHER_PATH}/${CORRECT_ACTION}`:
+      return correctFromForm(route);
     case `POST ${TEACHER_PATH}/${PHOTOS_ACTION}`:
       return addPhotosFromForm(route);
     case `GET ${TEACHER_PATH}/${PHOTO_ACTION}`:

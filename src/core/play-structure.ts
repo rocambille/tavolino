@@ -65,6 +65,13 @@ export function formatPlay({ acts }: PlayStructure): string {
   return paragraphs.length === 0 ? '' : `${paragraphs.join('\n\n')}\n`;
 }
 
+export function mapScenes(
+  { acts }: PlayStructure,
+  mapScene: (scene: Scene) => Scene,
+): PlayStructure {
+  return { acts: acts.map((act) => ({ ...act, scenes: act.scenes.map(mapScene) })) };
+}
+
 function formatHeading(mark: string, title: string | undefined): string[] {
   return title === undefined ? [] : [mark + title];
 }
@@ -84,7 +91,9 @@ function splitIntoSections(textLines: string[]): Section[] {
   return beforeFirstHeading.textLines.every(isBlank) ? sections.slice(1) : sections;
 }
 
-function splitIntoBlocks(textLines: string[]): string[][] {
+// A block starts with a speaker line, or after a blank line, unless it is
+// plain text going on with a speech.
+export function splitIntoBlocks(textLines: string[]): string[][] {
   const blocks: string[][] = [];
   let followsBlankLine = false;
   for (const textLine of textLines) {

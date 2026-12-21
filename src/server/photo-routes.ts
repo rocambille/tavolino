@@ -14,7 +14,7 @@ import {
   retryFailedReadings,
 } from '../adapters/photo-store.ts';
 import type { StoredPlay } from '../adapters/play-store.ts';
-import { findPlayByTeacherSecret, publishPlay } from '../adapters/play-store.ts';
+import { findPlayByTeacherSecret, saveStructure } from '../adapters/play-store.ts';
 import { assemblePlay } from '../core/conversion.ts';
 import { withoutJpegMetadata } from '../core/jpeg.ts';
 import { findPageGaps, orderPhotosByPage } from '../core/page-order.ts';
@@ -178,7 +178,7 @@ export function publish({ app, secret }: Route): Reply {
   if (isInPreparation(structure)) {
     return messageReply(400, 'Aucune page ne contient le texte de la pièce.');
   }
-  publishPlay(app.database, play.id, structure);
+  saveStructure(app.database, play.id, structure);
   return redirect(`${TEACHER_PATH}/${secret}`);
 }
 

@@ -8,6 +8,7 @@ export const MEMBER_PATH = '/membre';
 export const REPLACE_TROUPE_LINK_ACTION = 'remplacer-lien-troupe';
 export const REPLACE_TEACHER_LINK_ACTION = 'remplacer-lien-professeur';
 export const CUT_ACTION = 'couper';
+export const CORRECT_ACTION = 'corriger';
 export const RESTORE_ACTION = 'retablir';
 export const IMPARATO_EXPORT = 'imparato';
 export const IMPARATO_EXPORT_WITH_CUTS = 'imparato-avec-coupes';

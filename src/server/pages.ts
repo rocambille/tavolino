@@ -10,6 +10,7 @@ import type { NoteWriter, ShownNote } from './note-html.ts';
 import { renderNotes } from './note-html.ts';
 import {
   anchorOf,
+  CORRECT_ACTION,
   CUT_ACTION,
   DELETE_PHOTOS_ACTION,
   IMPARATO_EXPORT,
@@ -36,6 +37,8 @@ type PlayDisplay = {
 
 const SHOW_CUTS_ID = 'show-cuts';
 export const MAX_NOTE_LENGTH = 2000;
+export const MAX_CORRECTED_TEXT_LENGTH = 20_000;
+export const MAX_SCENE_TITLE_LENGTH = 200;
 const IMPARATO_TEXT_ID = 'imparato-text';
 
 export function renderCreationPage({
@@ -214,6 +217,50 @@ ${error === undefined ? '' : `<p class="error" role="alert">${escapeHtml(error)}
   );
 }
 
+// Correcting is making the text faithful to the book. Changing the play is
+// cutting, which the page says too.
+export function renderCorrectionPage({
+  title,
+  target,
+  teacherPath,
+  text = correctedTextOf(target),
+  error,
+}: {
+  title: string;
+  target: Scene | Block;
+  teacherPath: string;
+  text?: string;
+  error?: string;
+}): string {
+  const field =
+    'blocks' in target
+      ? `<label>Titre de la scène
+    <input name="title" value="${escapeHtml(text)}" required maxlength="${MAX_SCENE_TITLE_LENGTH}">
+  </label>`
+      : `<label>Texte
+    <textarea name="text" rows="10" required maxlength="${MAX_CORRECTED_TEXT_LENGTH}">${escapeHtml(text)}</textarea>
+  </label>
+  <p class="hint">Le nom du personnage, précédé de « @ », est seul sur sa ligne
+  avant sa réplique : une nouvelle ligne « @… » commence une autre réplique. Les
+  didascalies sont entre parenthèses.</p>`;
+  return renderLayout(
+    `Corriger · ${title}`,
+    `<h1>Corriger</h1>
+<p>Corrigez ce qui a été mal lu, pour que le texte soit celui du livre. Pour
+retirer ce passage de la version adaptée, coupez-le plutôt.</p>
+${error === undefined ? '' : `<p class="error" role="alert">${escapeHtml(error)}</p>`}
+<form method="post">
+  ${field}
+  <button>Enregistrer la correction</button>
+</form>
+<p><a href="${escapeHtml(teacherPath)}#${anchorOf(target.id)}">Retour à la pièce</a></p>`,
+  );
+}
+
+function correctedTextOf(target: Scene | Block): string {
+  return 'blocks' in target ? (target.title ?? '') : target.textLines.join('\n');
+}
+
 export function renderMessagePage(message: string): string {
   return renderLayout('Imparator', `<p class="message">${escapeHtml(message)}</p>`);
 }
@@ -259,12 +306,13 @@ function renderScene(scene: Scene, heading: string, display: PlayDisplay): strin
   const titleHtml =
     scene.title === undefined ? '' : `<${heading}>${escapeHtml(scene.title)}</${heading}>\n`;
   const cutForm = renderCutForm({ id: scene.id, isCut, display, subject: ' la scène' });
+  const correctLink = scene.title === undefined ? '' : renderCorrectLink(scene.id, display);
   const notesHtml = renderNotes(scene.id, display.shownNotes ?? [], display.noteWriter);
   // Inside a cut scene, the scene is what is restored, not its blocks.
   const blockDisplay = isCut ? withoutCutForms(display) : display;
   const blocksHtml = scene.blocks.map((block) => renderBlock(block, blockDisplay)).join('\n');
   return `<section class="${withCutClass('scene', isCut)}" id="${anchorOf(scene.id)}">
-${titleHtml}${cutForm}${notesHtml}${blocksHtml}
+${titleHtml}${correctLink}${cutForm}${notesHtml}${blocksHtml}
 </section>`;
 }
 
@@ -277,7 +325,8 @@ function renderBlock(block: Block, display: PlayDisplay): string {
     block.kind === 'speech'
       ? renderNotes(block.id, display.shownNotes ?? [], display.noteWriter)
       : '';
-  return `<div class="${withCutClass(kindClass, isCut)}" id="${anchorOf(block.id)}">${renderBlockText(block)}${notesHtml}${cutForm}</div>`;
+  const correctLink = renderCorrectLink(block.id, display);
+  return `<div class="${withCutClass(kindClass, isCut)}" id="${anchorOf(block.id)}">${renderBlockText(block)}${notesHtml}${correctLink}${cutForm}</div>`;
 }
 
 function renderBlockText({ kind, textLines }: Block): string {
@@ -308,6 +357,13 @@ function renderCutForm({
   }
   const [action, label] = isCut ? [RESTORE_ACTION, 'Rétablir'] : [CUT_ACTION, 'Couper'];
   return `<form class="cut-form" method="post" action="${escapeHtml(display.teacherPath)}/${action}/${id}"><button>${label}${subject}</button></form>`;
+}
+
+// Only the teacher's page has correction links.
+function renderCorrectLink(id: number, display: PlayDisplay): string {
+  return display.teacherPath === undefined
+    ? ''
+    : `<a class="correct-link" href="${escapeHtml(display.teacherPath)}/${CORRECT_ACTION}/${id}">✎ Corriger</a>`;
 }
 
 function withoutCutForms({ teacherPath: _, ...display }: PlayDisplay): PlayDisplay {
