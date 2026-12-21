@@ -111,3 +111,67 @@ textarea {
   font: inherit;
   font-size: 0.9rem;
 }
+
+.members li {
+  margin-bottom: 0.75rem;
+}
+
+.members form,
+.identity form {
+  display: inline-block;
+}
+
+.members button,
+.identity button {
+  display: inline-block;
+  width: auto;
+  margin: 0.25rem 0.25rem 0 0;
+  padding: 0.4rem 0.75rem;
+}
+
+.status,
+.not-voted,
+.votes {
+  font-size: 0.9rem;
+}
+
+.vote-section {
+  margin: 1.5rem 0;
+}
+
+.vote-row {
+  margin: 0.75rem 0;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #8884;
+}
+
+.vote-row p {
+  margin: 0.25rem 0;
+}
+
+.vote-form button {
+  display: inline-block;
+  width: auto;
+  margin: 0 0.25rem 0 0;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #8888;
+  border-radius: 0.5rem;
+}
+
+.vote-form button[aria-pressed="true"] {
+  border: 2px solid currentColor;
+  font-weight: bold;
+}
+
+/* A vote inherited from the whole play, until one is given for the scene. */
+.vote-form.inherited button[aria-pressed="true"] {
+  border-style: dashed;
+}
+
+select {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.5rem;
+  font: inherit;
+}

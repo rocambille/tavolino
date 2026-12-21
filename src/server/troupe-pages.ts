@@ -1,0 +1,330 @@
+// The pages about the troupe: its members, their votes and the casting.
+
+import type { Member } from '../adapters/member-store.ts';
+import type { Casting } from '../core/casting.ts';
+import { castMemberIdOf } from '../core/casting.ts';
+import { charactersOfPlay, charactersOfScene } from '../core/characters.ts';
+import type { PlayStructure } from '../core/play-structure.ts';
+import type { Vote, VoteLevel, VoteSubject } from '../core/votes.ts';
+import { membersWithoutVote, VOTE_LEVELS, votesFor } from '../core/votes.ts';
+import { escapeHtml, renderLayout, renderLink } from './html.ts';
+import {
+  anchorOf,
+  CASTING_ACTION,
+  MEMBERS_ACTION,
+  PERSONAL_LINK_ACTION,
+  PICK_ACTION,
+  REMOVE_MEMBER_ACTION,
+  TROUPE_ANCHOR,
+  VOTE_ACTION,
+  WHOLE_PLAY_ANCHOR,
+} from './paths.ts';
+
+// The member a device belongs to.
+export type Identity = { member: Member; memberSecret: string; personalLink: string };
+
+// What the votes and casting pages show.
+type Board = {
+  title: string;
+  adaptedPlay: PlayStructure;
+  members: Member[];
+  votes: Vote[];
+  castings: Casting[];
+};
+
+// The whole play, or one scene, with the characters one can vote for there.
+type Section = {
+  anchor: string;
+  title: string;
+  sceneId: number | undefined;
+  characters: string[];
+};
+
+const VOTE_SYMBOLS: Record<VoteLevel, { symbol: string; label: string }> = {
+  love: { symbol: '❤️', label: 'J’adorerais' },
+  like: { symbol: '👍', label: 'Volontiers' },
+  unsure: { symbol: '🤏', label: 'Un peu' },
+  no: { symbol: '❌', label: 'Non merci' },
+};
+
+export function renderMembersSection({
+  members,
+  teacherPath,
+}: {
+  members: Member[];
+  teacherPath: string;
+}): string {
+  const memberList =
+    members.length === 0
+      ? '<p>Saisissez les prénoms des membres : chacun choisira le sien en ouvrant le lien de la troupe.</p>'
+      : `<ul class="members">${members.map((member) => renderMemberItem(member, teacherPath)).join('\n')}</ul>`;
+  return `<section class="troupe" id="${TROUPE_ANCHOR}">
+<h2>La troupe</h2>
+<p><a href="${escapeHtml(teacherPath)}/${CASTING_ACTION}">Votes et distribution</a></p>
+${memberList}
+<form method="post" action="${escapeHtml(teacherPath)}/${MEMBERS_ACTION}">
+  <label>Ajouter des prénoms, un par ligne
+    <textarea name="firstNames" rows="4"></textarea>
+  </label>
+  <button>Ajouter</button>
+</form>
+</section>`;
+}
+
+export function renderPersonalLinkPage({
+  firstName,
+  personalLink,
+  teacherPath,
+}: {
+  firstName: string;
+  personalLink: string;
+  teacherPath: string;
+}): string {
+  return renderLayout(
+    `Lien personnel de ${firstName}`,
+    `<h1>Lien personnel de ${escapeHtml(firstName)}</h1>
+<p>Envoyez ce lien à ${escapeHtml(firstName)} seulement : il permet de voter en son nom.
+Il ne sera plus affiché ici.</p>
+${renderLink(personalLink, 'Partager ce lien')}
+<p><a href="${escapeHtml(teacherPath)}#${TROUPE_ANCHOR}">Retour à la pièce</a></p>`,
+  );
+}
+
+export function renderVotesPage({
+  troupePath,
+  identity,
+  ...board
+}: Board & { troupePath: string; identity: Identity | undefined }): string {
+  const sections = sectionsOf(board.adaptedPlay).map((section) =>
+    renderVoteSection(section, board, identity && { member: identity.member, troupePath }),
+  );
+  return renderLayout(
+    board.title,
+    `<h1>${escapeHtml(board.title)}</h1>
+<p><a href="${escapeHtml(troupePath)}">Lire la pièce</a></p>
+${identity === undefined ? renderFirstNamePicker(board.members, troupePath) : renderIdentity(identity)}
+${renderMembersWithoutVote(board)}
+${sections.join('\n')}`,
+  );
+}
+
+export function renderCastingPage({
+  teacherPath,
+  ...board
+}: Board & { teacherPath: string }): string {
+  const content =
+    board.members.length === 0
+      ? '<p>Ajoutez d’abord les prénoms de la troupe, sur la page de la pièce.</p>'
+      : `${renderMembersWithoutVote(board)}
+${sectionsOf(board.adaptedPlay)
+  .map((section) => renderCastingSection(section, board, teacherPath))
+  .join('\n')}`;
+  return renderLayout(
+    board.title,
+    `<h1>${escapeHtml(board.title)}</h1>
+<p><a href="${escapeHtml(teacherPath)}">Retour à la pièce</a></p>
+<p>Le vote donné pour une scène l’emporte, dans cette scène, sur le vote pour
+toute la pièce. Il en va de même pour la distribution.</p>
+${content}`,
+  );
+}
+
+function renderMemberItem(member: Member, teacherPath: string): string {
+  const firstName = escapeHtml(member.firstName);
+  const status = member.hasPicked ? 'a choisi son prénom' : 'n’a pas encore choisi son prénom';
+  const linkConfirmation = member.hasPicked
+    ? ` data-confirm="Le lien personnel actuel de ${firstName} cessera de fonctionner. Continuer ?"`
+    : '';
+  return `<li><strong>${firstName}</strong> <span class="status">${status}</span>
+  <form method="post" action="${escapeHtml(teacherPath)}/${PERSONAL_LINK_ACTION}/${member.id}"${linkConfirmation}>
+    <button class="secondary">Nouveau lien personnel</button>
+  </form>
+  <form method="post" action="${escapeHtml(teacherPath)}/${REMOVE_MEMBER_ACTION}/${member.id}"
+    data-confirm="Les votes de ${firstName} et sa distribution seront effacés. Continuer ?">
+    <button class="secondary">Retirer</button>
+  </form></li>`;
+}
+
+function renderFirstNamePicker(members: Member[], troupePath: string): string {
+  if (members.length === 0) {
+    return '<p>Votre professeur n’a pas encore saisi les prénoms de la troupe.</p>';
+  }
+  const buttons = members.map(
+    (member) =>
+      `<form method="post" action="${escapeHtml(troupePath)}/${PICK_ACTION}/${member.id}"><button${member.hasPicked ? ' disabled' : ''}>${escapeHtml(member.firstName)}</button></form>`,
+  );
+  return `<section class="identity">
+<h2>Qui êtes-vous ?</h2>
+<p>Choisissez votre prénom pour voter. Sur cet appareil, vous ne le choisirez qu’une fois.</p>
+${buttons.join('\n')}
+</section>`;
+}
+
+function renderIdentity({ member, personalLink }: Identity): string {
+  return `<section class="identity">
+<p>Vous êtes <strong>${escapeHtml(member.firstName)}</strong>.</p>
+<details>
+  <summary>Voter depuis un autre appareil</summary>
+  <p>Ouvrez-y votre lien personnel. Gardez-le pour vous : il permet de voter en votre nom.</p>
+  ${renderLink(personalLink, 'M’envoyer mon lien personnel')}
+</details>
+</section>`;
+}
+
+function renderMembersWithoutVote({ members, votes }: Board): string {
+  const firstNames = membersWithoutVote(members, votes).map((member) => member.firstName);
+  return firstNames.length === 0
+    ? ''
+    : `<p class="not-voted">Pas encore voté : ${escapeHtml(firstNames.join(', '))}</p>`;
+}
+
+function sectionsOf(adaptedPlay: PlayStructure): Section[] {
+  const wholePlay: Section = {
+    anchor: WHOLE_PLAY_ANCHOR,
+    title: 'Les personnages, pour toute la pièce',
+    sceneId: undefined,
+    characters: charactersOfPlay(adaptedPlay),
+  };
+  const scenes = adaptedPlay.acts.flatMap((act) =>
+    act.scenes.map((scene) => ({
+      anchor: anchorOf(scene.id),
+      title: [act.title, scene.title].filter((title) => title !== undefined).join(' · '),
+      sceneId: scene.id,
+      characters: charactersOfScene(scene),
+    })),
+  );
+  return [wholePlay, ...scenes];
+}
+
+function renderVoteSection(
+  { anchor, title, sceneId, characters }: Section,
+  board: Board,
+  voter: { member: Member; troupePath: string } | undefined,
+): string {
+  const subjects: { label: string; subject: VoteSubject }[] = [
+    ...(sceneId === undefined
+      ? []
+      : [{ label: 'La scène', subject: { sceneId, character: undefined } }]),
+    ...characters.map((character) => ({ label: character, subject: { sceneId, character } })),
+  ];
+  const rows = subjects.map(
+    ({ label, subject }) => `<div class="vote-row">
+<p><strong>${escapeHtml(label)}</strong>${renderCastMember(subject, board)}</p>
+<p class="votes">${renderVoteSummary(votesFor(board.votes, subject), board.members)}</p>
+${voter === undefined ? '' : renderVoteForm(subject, board.votes, voter)}
+</div>`,
+  );
+  return `<section class="vote-section" id="${anchor}">
+<h2>${escapeHtml(title || 'Début de la pièce')}</h2>
+${rows.join('\n')}
+</section>`;
+}
+
+function renderCastingSection(
+  { anchor, title, sceneId, characters }: Section,
+  board: Board,
+  teacherPath: string,
+): string {
+  const sceneVotes =
+    sceneId === undefined
+      ? ''
+      : `<p><strong>La scène</strong> : ${renderVoteSummary(votesFor(board.votes, { sceneId, character: undefined }), board.members)}</p>`;
+  const rows = characters.map(
+    (character) => `<div class="vote-row">
+<input type="hidden" name="character" value="${escapeHtml(character)}">
+<label><strong>${escapeHtml(character)}</strong>
+  <select name="member">${renderMemberOptions({ sceneId, character }, board)}</select>
+</label>
+<p class="votes">${renderVoteSummary(votesFor(board.votes, { sceneId, character }), board.members)}</p>
+</div>`,
+  );
+  const form =
+    characters.length === 0
+      ? ''
+      : `<form method="post" action="${escapeHtml(teacherPath)}/${CASTING_ACTION}">
+<input type="hidden" name="scene" value="${sceneId ?? ''}">
+${rows.join('\n')}
+<button>Enregistrer</button>
+</form>`;
+  return `<section class="vote-section" id="${anchor}">
+<h2>${escapeHtml(title || 'Début de la pièce')}</h2>
+${sceneVotes}
+${form}
+</section>`;
+}
+
+// In a scene, choosing no one keeps the casting of the whole play.
+function renderMemberOptions(
+  { sceneId, character }: { sceneId: number | undefined; character: string },
+  { members, castings }: Board,
+): string {
+  const exactCasting = castings.find(
+    (casting) => casting.sceneId === sceneId && casting.character === character,
+  );
+  const wholePlayMemberId =
+    sceneId === undefined ? undefined : castMemberIdOf(castings, { sceneId: undefined, character });
+  const wholePlayMember = members.find((member) => member.id === wholePlayMemberId);
+  const noOneLabel =
+    wholePlayMember === undefined
+      ? 'Personne'
+      : `Comme pour toute la pièce : ${wholePlayMember.firstName}`;
+  const options = members.map(
+    (member) =>
+      `<option value="${member.id}"${member.id === exactCasting?.memberId ? ' selected' : ''}>${escapeHtml(member.firstName)}</option>`,
+  );
+  return `<option value="">${escapeHtml(noOneLabel)}</option>${options.join('')}`;
+}
+
+function renderCastMember(subject: VoteSubject, { castings, members }: Board): string {
+  if (subject.character === undefined) {
+    return '';
+  }
+  const memberId = castMemberIdOf(castings, { ...subject, character: subject.character });
+  const member = members.find(({ id }) => id === memberId);
+  return member === undefined ? '' : ` — joué par ${escapeHtml(member.firstName)}`;
+}
+
+function renderVoteSummary(votes: Vote[], members: Member[]): string {
+  const firstNameOf = (memberId: number) =>
+    members.find((member) => member.id === memberId)?.firstName ?? '';
+  const groups = VOTE_LEVELS.map((level) => ({
+    level,
+    firstNames: votes
+      .filter((vote) => vote.level === level)
+      .map((vote) => firstNameOf(vote.memberId)),
+  })).filter(({ firstNames }) => firstNames.length > 0);
+  if (groups.length === 0) {
+    return 'Aucun vote';
+  }
+  return groups
+    .map(
+      ({ level, firstNames }) =>
+        `${VOTE_SYMBOLS[level].symbol} ${escapeHtml(firstNames.join(', '))}`,
+    )
+    .join(' · ');
+}
+
+// A vote inherited from the whole play shows, lighter, until the member votes
+// for the scene itself.
+function renderVoteForm(
+  subject: VoteSubject,
+  votes: Vote[],
+  { member, troupePath }: { member: Member; troupePath: string },
+): string {
+  const ownVote = votesFor(votes, subject).find((vote) => vote.memberId === member.id);
+  const isForThisSubject =
+    ownVote?.sceneId === subject.sceneId && ownVote?.character === subject.character;
+  const buttons = VOTE_LEVELS.map((level) => {
+    const { symbol, label } = VOTE_SYMBOLS[level];
+    return `<button name="level" value="${level}" title="${label}" aria-label="${label}" aria-pressed="${ownVote?.level === level}">${symbol}</button>`;
+  });
+  const takeBack = isForThisSubject
+    ? '<button name="level" value="" class="secondary">Retirer</button>'
+    : '';
+  const inherited = ownVote !== undefined && !isForThisSubject ? ' inherited' : '';
+  return `<form class="vote-form${inherited}" method="post" action="${escapeHtml(troupePath)}/${VOTE_ACTION}">
+<input type="hidden" name="scene" value="${subject.sceneId ?? ''}">
+<input type="hidden" name="character" value="${escapeHtml(subject.character ?? '')}">
+${buttons.join('')}${takeBack}
+</form>`;
+}

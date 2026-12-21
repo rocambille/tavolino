@@ -61,6 +61,12 @@ export function findPlayByTeacherSecret(
   return row && storedPlayOf(database, row);
 }
 
+// For a personal link, which leads to its play without the play's secrets.
+export function findPlayById(database: DatabaseSync, playId: number): StoredPlay | undefined {
+  const row = database.prepare(`${SELECT_PLAY} WHERE id = ?`).get(playId);
+  return row && storedPlayOf(database, row);
+}
+
 export function findPlayByTroupeSecret(
   database: DatabaseSync,
   troupeSecret: string,

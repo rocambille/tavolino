@@ -1,28 +1,29 @@
 // The HTML of the web app's pages. Pure functions: everything they show comes
 // in as arguments, and every text is escaped, the play's text included.
 
+import type { Member } from '../adapters/member-store.ts';
 import { displayedSpeakerOf, speakerLabelOf } from '../core/imparato-lines.ts';
 import type { Block, PlayStructure, Scene } from '../core/play-structure.ts';
+import { escapeHtml, renderLayout, renderLink } from './html.ts';
+import {
+  anchorOf,
+  CUT_ACTION,
+  IMPARATO_EXPORT,
+  IMPARATO_EXPORT_WITH_CUTS,
+  REPLACE_TEACHER_LINK_ACTION,
+  REPLACE_TROUPE_LINK_ACTION,
+  RESTORE_ACTION,
+  VOTES_ACTION,
+} from './paths.ts';
+import { renderMembersSection } from './troupe-pages.ts';
 
 // What a page shows of a play.
 export type ShownPlay = { title: string; structure: PlayStructure; cutIds: Set<number> };
 // Without a teacher path, the play is only read.
 type PlayDisplay = { cutIds: Set<number>; teacherPath?: string };
 
-export const CUT_ACTION = 'couper';
-export const RESTORE_ACTION = 'retablir';
-export const IMPARATO_EXPORT = 'imparato';
-export const IMPARATO_EXPORT_WITH_CUTS = 'imparato-avec-coupes';
 const SHOW_CUTS_ID = 'show-cuts';
 const IMPARATO_TEXT_ID = 'imparato-text';
-
-const HTML_ESCAPES: Record<string, string> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;',
-};
 
 export function renderCreationPage({
   title = '',
@@ -49,11 +50,13 @@ ${error === undefined ? '' : `<p class="error" role="alert">${escapeHtml(error)}
 
 export function renderTeacherPage({
   play,
+  members,
   teacherPath,
   teacherLink,
   troupeLink,
 }: {
   play: ShownPlay;
+  members: Member[];
   teacherPath: string;
   teacherLink: string;
   troupeLink: string;
@@ -65,7 +68,7 @@ export function renderTeacherPage({
   <h2>Le lien de la troupe</h2>
   <p>À coller dans le groupe WhatsApp de la troupe. Il permet de lire la pièce.</p>
   ${renderLink(troupeLink, 'Partager le lien de la troupe')}
-  <form method="post" action="${escapeHtml(teacherPath)}/remplacer-lien-troupe"
+  <form method="post" action="${escapeHtml(teacherPath)}/${REPLACE_TROUPE_LINK_ACTION}"
     data-confirm="L’ancien lien de la troupe cessera de fonctionner. Continuer ?">
     <button class="secondary">Remplacer le lien de la troupe</button>
   </form>
@@ -75,11 +78,12 @@ export function renderTeacherPage({
   <p><strong>Ne le partagez pas :</strong> il permet de tout faire sur la pièce.
   Envoyez-le-vous maintenant pour ne pas le perdre.</p>
   ${renderLink(teacherLink, 'M’envoyer ce lien')}
-  <form method="post" action="${escapeHtml(teacherPath)}/remplacer-lien-professeur"
+  <form method="post" action="${escapeHtml(teacherPath)}/${REPLACE_TEACHER_LINK_ACTION}"
     data-confirm="Ce lien cessera de fonctionner, et vous devrez garder le nouveau. Continuer ?">
     <button class="secondary">Remplacer mon lien</button>
   </form>
 </section>
+${renderMembersSection({ members, teacherPath })}
 <p>« Couper » retire une scène ou une réplique de la version adaptée. Le texte
 d’origine est gardé : « Rétablir » la remet en place.</p>
 ${renderImparatoLinks(teacherPath)}
@@ -102,6 +106,7 @@ export function renderTroupePage({
   return renderLayout(
     play.title,
     `<h1>${escapeHtml(play.title)}</h1>
+<p><a href="${escapeHtml(troupePath)}/${VOTES_ACTION}">Votes et distribution</a></p>
 ${renderImparatoLinks(troupePath)}
 ${cutsSwitch}
 ${renderPlay(play.structure, { cutIds: play.cutIds })}`,
@@ -132,31 +137,6 @@ export function renderImparatoTextPage({
 
 export function renderMessagePage(message: string): string {
   return renderLayout('Imparator', `<p class="message">${escapeHtml(message)}</p>`);
-}
-
-function renderLayout(title: string, body: string): string {
-  return `<!doctype html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<title>${escapeHtml(title)}</title>
-<link rel="stylesheet" href="/app.css">
-<script src="/app.js" defer></script>
-</head>
-<body>
-<main>
-${body}
-</main>
-</body>
-</html>
-`;
-}
-
-function renderLink(link: string, shareLabel: string): string {
-  return `<input class="link-text" value="${escapeHtml(link)}" readonly aria-label="Lien">
-  <button data-share="${escapeHtml(link)}">${escapeHtml(shareLabel)}</button>`;
 }
 
 export function renderPlay({ acts }: PlayStructure, display: PlayDisplay): string {
@@ -232,10 +212,6 @@ function withCutClass(className: string, isCut: boolean): string {
   return isCut ? `${className} cut` : className;
 }
 
-export function anchorOf(id: number): string {
-  return `p${id}`;
-}
-
 function renderParagraph(textLine: string): string {
   return `<p>${renderTextLine(textLine)}</p>`;
 }
@@ -257,8 +233,4 @@ export function renderTextLine(textLine: string): string {
     }
   }
   return depth > 0 ? `${html}</i>` : html;
-}
-
-export function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (character) => HTML_ESCAPES[character] ?? character);
 }

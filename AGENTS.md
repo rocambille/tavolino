@@ -149,14 +149,14 @@ the source books.
 | `adaptedPlay`      | version adaptée     | The play without its cuts, always computed          |
 | `teacher`          | professeur          | Whoever holds the teacher link                      |
 | `troupe`           | troupe              | The members working on a play                       |
-| `member`           | membre              | Future: a person of the troupe, known by first name         |
+| `member`           | membre              | A person of the troupe, known by first name         |
 | `creationLink`     | lien de création    | The secret link a teacher needs to create a play, given by whoever runs the app |
 | `teacherLink`      | lien du professeur  | The secret link that allows everything on a play    |
 | `troupeLink`       | lien de la troupe   | The secret link to read and take part               |
-| `personalLink`     | lien personnel      | Future: the link that identifies one member on a new device |
+| `personalLink`     | lien personnel      | The link that identifies one member on a new device |
 | `secret`           | –                   | The random part of a link, which proves who may open it |
-| `vote`             | vote                | Future: how much a member wants a scene, or a character (in the whole play or in one scene) |
-| `casting`          | distribution        | Future: which member plays which character in which scene   |
+| `vote`             | vote                | How much a member wants a scene, or a character (in the whole play or in one scene) |
+| `casting`          | distribution        | Which member plays which character in which scene   |
 | `rehearsalNote`    | note de répétition  | Future: a member's note on a speech or a scene (not a `proofreadingNote`) |
 | `addition`         | ajout               | Future: content the teacher adds to the play                |
 

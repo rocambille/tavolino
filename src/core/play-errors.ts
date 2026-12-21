@@ -1,13 +1,18 @@
 // Checks a text against the validation checklist of the imparato-markdown
 // skill. Each error is { lineNumber, message }, with lines counted from 1.
 
-import { isBlank, isHeading, isSpeaker, speakerLabelOf } from './imparato-lines.ts';
+import {
+  characterNamesOf,
+  isBlank,
+  isHeading,
+  isSpeaker,
+  speakerLabelOf,
+} from './imparato-lines.ts';
 
 export type PlayError = { lineNumber: number; message: string };
 
 const VALID_HEADING = /^#{1,2} \S/;
 const UNSUPPORTED_MARKDOWN = /[*_]|^>|^- /;
-const STAGE_DIRECTION_AT_END = /\s*\(.*\)\s*$/;
 
 export function findPlayErrors(play: string): PlayError[] {
   const textLines = play.split('\n');
@@ -107,17 +112,6 @@ function findInconsistentCharacterNames(textLines: string[]): PlayError[] {
     }
   });
   return errors;
-}
-
-// "@Les deux:Armande+Henriette (enjouée)" names Armande and Henriette.
-// "@La Tête d’Orphée:Orphée" names Orphée. "@Armande" names Armande.
-function characterNamesOf(speakerLabel: string): string[] {
-  const labelWithoutStageDirection = speakerLabel.replace(STAGE_DIRECTION_AT_END, '');
-  const [displayName = '', characterList] = labelWithoutStageDirection.split(':');
-  if (characterList === undefined) {
-    return [displayName.trim()];
-  }
-  return characterList.split('+').map((characterName) => characterName.trim());
 }
 
 function comparisonKeyOf(characterName: string): string {

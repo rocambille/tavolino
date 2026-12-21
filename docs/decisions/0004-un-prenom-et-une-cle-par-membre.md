@@ -28,9 +28,12 @@ nouveau, ce qui annule l'ancien.
 - Deux membres qui ont le même prénom sont distingués par le professeur
   (« Marie L. »).
 
-## À préciser
+## Conservation de la clé
 
-La clé peut être gardée dans un cookie inaccessible aux scripts ou dans le
-stockage du navigateur. Des pages produites par le serveur orientent vers le
-cookie. À vérifier en ouvrant le lien depuis WhatsApp sur iPhone et Android,
-avant l'étape 3 de la feuille de route.
+La clé est gardée dans un cookie que les scripts ne peuvent pas lire, envoyé
+seulement depuis l'application elle-même, un par pièce. Il vaut 400 jours (le
+maximum de Chrome) et se renouvelle à chaque visite de la page des votes.
+
+Reste à vérifier, en ouvrant le lien de la troupe depuis WhatsApp sur iPhone
+et sur Android, que le cookie survit à la fermeture de WhatsApp. Sinon, le
+lien personnel reste le recours.

@@ -252,4 +252,135 @@ describe('web app', () => {
     assert.equal(adaptedText, '# Scène 1\n\n@Le baron\nNon.\n');
     assert.equal(struckExport, struckText);
   });
+
+  it('lets a member pick a first name once, then vote', async (context) => {
+    const app = await startApp(context);
+    const { teacherPath, troupePath } = await createPlayWithMembers(app, 'Marie\nPaul\n');
+    const votesPage = await (await app.open(`${troupePath}/votes`)).text();
+    const [, marieId = ''] = /choisir\/(\d+)"><button>Marie/.exec(votesPage) ?? [];
+
+    const pickReply = await app.open(`${troupePath}/choisir/${marieId}`, { method: 'POST' });
+    const cookie = cookieOf(pickReply);
+    const secondPick = await app.open(`${troupePath}/choisir/${marieId}`, { method: 'POST' });
+    const voteReply = await app.open(`${troupePath}/voter`, {
+      method: 'POST',
+      headers: { cookie },
+      body: new URLSearchParams({ scene: '', character: 'Molière', level: 'love' }),
+    });
+    const castingPage = await (await app.open(`${teacherPath}/distribution`)).text();
+
+    assert.match(cookie, /^membre-\d+=[\w-]{22}$/);
+    assert.match(pickReply.headers.get('set-cookie') ?? '', /HttpOnly; SameSite=Lax; Secure/);
+    assert.equal(secondPick.status, 409);
+    assert.equal(voteReply.status, 303);
+    assert.match(castingPage, /❤️ Marie/);
+    assert.match(castingPage, /Pas encore voté : Paul/);
+  });
+
+  it('refuses a vote from a device without a first name', async (context) => {
+    const app = await startApp(context);
+    const { troupePath } = await createPlayWithMembers(app, 'Marie\n');
+
+    const reply = await app.open(`${troupePath}/voter`, {
+      method: 'POST',
+      body: new URLSearchParams({ scene: '', character: 'Molière', level: 'love' }),
+    });
+
+    assert.equal(reply.status, 403);
+  });
+
+  it('refuses a vote for a character the play does not have', async (context) => {
+    const app = await startApp(context);
+    const { troupePath, cookie } = await createPlayWithMarie(app);
+
+    const reply = await app.open(`${troupePath}/voter`, {
+      method: 'POST',
+      headers: { cookie },
+      body: new URLSearchParams({ scene: '', character: 'Tartuffe', level: 'love' }),
+    });
+
+    assert.equal(reply.status, 404);
+  });
+
+  it('gives a member a new personal link that makes another device theirs', async (context) => {
+    const app = await startApp(context);
+    const { teacherPath, troupePath, cookie, marieId } = await createPlayWithMarie(app);
+
+    const linkPage = await (
+      await app.open(`${teacherPath}/lien-personnel/${marieId}`, { method: 'POST' })
+    ).text();
+    const [personalPath = ''] = /\/membre\/[\w-]{22}/.exec(linkPage) ?? [];
+    const openReply = await app.open(personalPath);
+    const oldDevicePage = await (
+      await app.open(`${troupePath}/votes`, { headers: { cookie } })
+    ).text();
+    const newDevicePage = await (
+      await app.open(`${troupePath}/votes`, { headers: { cookie: cookieOf(openReply) } })
+    ).text();
+
+    assert.equal(openReply.headers.get('location'), `${troupePath}/votes`);
+    assert.match(oldDevicePage, /Qui êtes-vous/);
+    assert.match(newDevicePage, /Vous êtes <strong>Marie<\/strong>/);
+  });
+
+  it('casts a character for the whole play, and recasts it in a scene', async (context) => {
+    const app = await startApp(context);
+    const { teacherPath, troupePath } = await createPlayWithMembers(app, 'Marie\nPaul\n');
+    const castingPage = await (await app.open(`${teacherPath}/distribution`)).text();
+    const [, marieId = ''] = /<option value="(\d+)">Marie/.exec(castingPage) ?? [];
+    const [, paulId = ''] = /<option value="(\d+)">Paul/.exec(castingPage) ?? [];
+    const cast = (scene: string, member: string) =>
+      app.open(`${teacherPath}/distribution`, {
+        method: 'POST',
+        body: new URLSearchParams([
+          ['scene', scene],
+          ['character', 'Molière'],
+          ['member', member],
+        ]),
+      });
+
+    await cast('', marieId);
+    await cast('1', paulId);
+    const votesPage = await (await app.open(`${troupePath}/votes`)).text();
+
+    assert.match(votesPage, /id="personnages">[\s\S]*Molière<\/strong> — joué par Marie/);
+    assert.match(votesPage, /id="p1">[\s\S]*Molière<\/strong> — joué par Paul/);
+  });
+
+  it('removes a member, and the first name with them', async (context) => {
+    const app = await startApp(context);
+    const { teacherPath, troupePath, marieId } = await createPlayWithMarie(app);
+
+    await app.open(`${teacherPath}/retirer/${marieId}`, { method: 'POST' });
+
+    assert.doesNotMatch(await (await app.open(`${troupePath}/votes`)).text(), /Marie/);
+  });
 });
+
+async function createPlayWithMembers(
+  app: Awaited<ReturnType<typeof startApp>>,
+  firstNames: string,
+) {
+  const teacherPath = await createPlayThroughForm(app);
+  await app.open(`${teacherPath}/membres`, {
+    method: 'POST',
+    body: new URLSearchParams({ firstNames }),
+  });
+  const troupePath = troupePathIn(await (await app.open(teacherPath)).text());
+  return { teacherPath, troupePath };
+}
+
+// Marie picks her first name on a device, whose cookie is returned.
+async function createPlayWithMarie(app: Awaited<ReturnType<typeof startApp>>) {
+  const paths = await createPlayWithMembers(app, 'Marie\n');
+  const votesPage = await (await app.open(`${paths.troupePath}/votes`)).text();
+  const [, marieId = ''] = /choisir\/(\d+)"><button>Marie/.exec(votesPage) ?? [];
+  const pickReply = await app.open(`${paths.troupePath}/choisir/${marieId}`, { method: 'POST' });
+  return { ...paths, marieId, cookie: cookieOf(pickReply) };
+}
+
+// The cookie a reply sets, as a browser sends it back.
+function cookieOf(reply: Response): string {
+  const [cookie = ''] = (reply.headers.get('set-cookie') ?? '').split(';');
+  return cookie;
+}

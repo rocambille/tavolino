@@ -1,0 +1,226 @@
+// What the teacher does: create a play, share its links, cut passages,
+// list the troupe and cast the characters.
+
+import { castingsOf, deleteCasting, saveCasting } from '../adapters/casting-store.ts';
+import { isCreationSecret } from '../adapters/creation-links.ts';
+import {
+  addMembers,
+  membersOf,
+  removeMember,
+  replaceMemberSecret,
+} from '../adapters/member-store.ts';
+import {
+  createPlay,
+  deleteCut,
+  findPlayByTeacherSecret,
+  replaceTeacherSecret,
+  replaceTroupeSecret,
+  saveCut,
+} from '../adapters/play-store.ts';
+import { votesOf } from '../adapters/vote-store.ts';
+import { speaksIn } from '../core/characters.ts';
+import { hasSceneOrBlock, parseStruckCuts, removeCuts } from '../core/cuts.ts';
+import { parsePlay } from '../core/play-structure.ts';
+import type { Reply, Route } from './http.ts';
+import { NOT_FOUND, parseForm, readBody, readForm, redirect, textFieldOf } from './http.ts';
+import { renderCreationPage, renderTeacherPage } from './pages.ts';
+import {
+  anchorOf,
+  CASTING_ACTION,
+  MEMBER_PATH,
+  TEACHER_PATH,
+  TROUPE_ANCHOR,
+  TROUPE_PATH,
+  WHOLE_PLAY_ANCHOR,
+} from './paths.ts';
+import { renderCastingPage, renderPersonalLinkPage } from './troupe-pages.ts';
+
+const MAX_FIRST_NAME_LENGTH = 50;
+
+const MAX_TITLE_LENGTH = 200;
+
+export function showCreationForm({ app, secret }: Route): Reply {
+  if (!isCreationSecret(app.database, secret)) {
+    return NOT_FOUND;
+  }
+  return { status: 200, html: renderCreationPage({}) };
+}
+
+export async function createPlayFromForm({ app, secret, request }: Route): Promise<Reply> {
+  if (!isCreationSecret(app.database, secret)) {
+    return NOT_FOUND;
+  }
+  const body = await readBody(request);
+  if (body === undefined) {
+    return { status: 413, html: renderCreationPage({ error: 'Ce fichier est trop gros.' }) };
+  }
+  const form = await parseForm(body, request.headers['content-type']);
+  const titleField = form?.get('title');
+  const playFile = form?.get('play');
+  const title = typeof titleField === 'string' ? titleField.trim() : '';
+  if (title === '' || title.length > MAX_TITLE_LENGTH) {
+    return formError(title, 'Donnez un titre à la pièce.');
+  }
+  if (!(playFile instanceof File)) {
+    return formError(title, 'Choisissez le fichier play.md de la pièce.');
+  }
+  const { structure, cutIds } = parseStruckCuts(parsePlay(withUnixLineEnds(await playFile.text())));
+  if (structure.acts.length === 0) {
+    return formError(title, 'Ce fichier ne contient pas de pièce.');
+  }
+  const { teacherSecret } = createPlay(app.database, { title, structure, cutIds });
+  return redirect(`${TEACHER_PATH}/${teacherSecret}`);
+}
+
+export function showTeacherPage({ app, secret }: Route): Reply {
+  const play = findPlayByTeacherSecret(app.database, secret);
+  if (play === undefined) {
+    return NOT_FOUND;
+  }
+  const html = renderTeacherPage({
+    play,
+    members: membersOf(app.database, play.id),
+    teacherPath: `${TEACHER_PATH}/${secret}`,
+    teacherLink: `${app.publicUrl}${TEACHER_PATH}/${secret}`,
+    troupeLink: `${app.publicUrl}${TROUPE_PATH}/${play.troupeSecret}`,
+  });
+  return { status: 200, html };
+}
+
+export function replaceTroupeLink({ app, secret }: Route): Reply {
+  const play = findPlayByTeacherSecret(app.database, secret);
+  if (play === undefined) {
+    return NOT_FOUND;
+  }
+  replaceTroupeSecret(app.database, play.id);
+  return redirect(`${TEACHER_PATH}/${secret}`);
+}
+
+export function replaceTeacherLink({ app, secret }: Route): Reply {
+  const play = findPlayByTeacherSecret(app.database, secret);
+  if (play === undefined) {
+    return NOT_FOUND;
+  }
+  const newSecret = replaceTeacherSecret(app.database, play.id);
+  return redirect(`${TEACHER_PATH}/${newSecret}`);
+}
+
+export function cut({ app, secret, id }: Route): Reply {
+  const play = findPlayByTeacherSecret(app.database, secret);
+  if (play === undefined || !hasSceneOrBlock(play.structure, id)) {
+    return NOT_FOUND;
+  }
+  saveCut(app.database, play.id, id);
+  return backToPassage(secret, id);
+}
+
+export function restore({ app, secret, id }: Route): Reply {
+  const play = findPlayByTeacherSecret(app.database, secret);
+  if (play === undefined || !hasSceneOrBlock(play.structure, id)) {
+    return NOT_FOUND;
+  }
+  deleteCut(app.database, play.id, id);
+  return backToPassage(secret, id);
+}
+
+// Back on the teacher's page, where the passage was.
+function backToPassage(teacherSecret: string, id: number): Reply {
+  return redirect(`${TEACHER_PATH}/${teacherSecret}#${anchorOf(id)}`);
+}
+
+function formError(title: string, error: string): Reply {
+  return { status: 400, html: renderCreationPage({ title, error }) };
+}
+
+// A play.md written on Windows ends its lines with "\r\n".
+function withUnixLineEnds(text: string): string {
+  return text.replace(/\r\n?/g, '\n');
+}
+
+// One first name per line.
+export async function addMembersFromForm({ app, secret, request }: Route): Promise<Reply> {
+  const play = findPlayByTeacherSecret(app.database, secret);
+  if (play === undefined) {
+    return NOT_FOUND;
+  }
+  const firstNames = (textFieldOf(await readForm(request), 'firstNames') ?? '')
+    .split('\n')
+    .map((firstName) => firstName.trim().slice(0, MAX_FIRST_NAME_LENGTH))
+    .filter((firstName) => firstName !== '');
+  addMembers(app.database, play.id, firstNames);
+  return redirect(`${TEACHER_PATH}/${secret}#${TROUPE_ANCHOR}`);
+}
+
+// The link is shown once: only its hash is kept.
+export function showNewPersonalLink({ app, secret, id }: Route): Reply {
+  const play = findPlayByTeacherSecret(app.database, secret);
+  const member = play && membersOf(app.database, play.id).find((member) => member.id === id);
+  const memberSecret = member && play && replaceMemberSecret(app.database, play.id, member.id);
+  if (memberSecret === undefined || member === undefined) {
+    return NOT_FOUND;
+  }
+  const html = renderPersonalLinkPage({
+    firstName: member.firstName,
+    personalLink: `${app.publicUrl}${MEMBER_PATH}/${memberSecret}`,
+    teacherPath: `${TEACHER_PATH}/${secret}`,
+  });
+  return { status: 200, html };
+}
+
+export function removeMemberOfTroupe({ app, secret, id }: Route): Reply {
+  const play = findPlayByTeacherSecret(app.database, secret);
+  if (play === undefined) {
+    return NOT_FOUND;
+  }
+  removeMember(app.database, play.id, id);
+  return redirect(`${TEACHER_PATH}/${secret}#${TROUPE_ANCHOR}`);
+}
+
+export function showCastingPage({ app, secret }: Route): Reply {
+  const play = findPlayByTeacherSecret(app.database, secret);
+  if (play === undefined) {
+    return NOT_FOUND;
+  }
+  const html = renderCastingPage({
+    title: play.title,
+    adaptedPlay: removeCuts(play.structure, play.cutIds),
+    members: membersOf(app.database, play.id),
+    votes: votesOf(app.database, play.id),
+    castings: castingsOf(app.database, play.id),
+    teacherPath: `${TEACHER_PATH}/${secret}`,
+  });
+  return { status: 200, html };
+}
+
+// The form casts the characters of one scene, or of the whole play when its
+// scene is empty: "character" and "member" fields come in pairs. An empty
+// member removes the casting.
+export async function saveCastingFromForm({ app, secret, request }: Route): Promise<Reply> {
+  const play = findPlayByTeacherSecret(app.database, secret);
+  const form = await readForm(request);
+  if (play === undefined || form === undefined) {
+    return NOT_FOUND;
+  }
+  const adaptedPlay = removeCuts(play.structure, play.cutIds);
+  const sceneField = textFieldOf(form, 'scene') ?? '';
+  const sceneId = sceneField === '' ? undefined : Number(sceneField);
+  const memberIds = new Set(membersOf(app.database, play.id).map((member) => member.id));
+  const memberFields = form.getAll('member');
+  const castings = form.getAll('character').map((character, index) => ({
+    character: typeof character === 'string' ? character : '',
+    memberField: memberFields[index],
+  }));
+  if (!castings.every(({ character }) => speaksIn(adaptedPlay, sceneId, character))) {
+    return NOT_FOUND;
+  }
+  for (const { character, memberField } of castings) {
+    const memberId = Number(memberField);
+    if (memberField === '') {
+      deleteCasting(app.database, play.id, { sceneId, character });
+    } else if (memberIds.has(memberId)) {
+      saveCasting(app.database, play.id, { sceneId, character, memberId });
+    }
+  }
+  const anchor = sceneId === undefined ? WHOLE_PLAY_ANCHOR : anchorOf(sceneId);
+  return redirect(`${TEACHER_PATH}/${secret}/${CASTING_ACTION}#${anchor}`);
+}

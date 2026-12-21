@@ -3,6 +3,7 @@
 const HEADING_MARK = '#';
 const SPEAKER_MARK = '@';
 const STAGE_DIRECTION_LINE = /^\(.*\)$/;
+const STAGE_DIRECTION_AT_END = /\s*\(.*\)\s*$/;
 
 export function isHeading(textLine: string): boolean {
   return textLine.startsWith(HEADING_MARK);
@@ -34,4 +35,15 @@ export function displayedSpeakerOf(speakerLabel: string): {
 } {
   const [, name = '', stageDirection = ''] = SPEAKER_LABEL.exec(speakerLabel) ?? [];
   return { name: name.trim(), stageDirection: stageDirection.trim() };
+}
+
+// "@Les deux:Armande+Henriette (enjouée)" names Armande and Henriette.
+// "@La Tête d’Orphée:Orphée" names Orphée. "@Armande" names Armande.
+export function characterNamesOf(speakerLabel: string): string[] {
+  const labelWithoutStageDirection = speakerLabel.replace(STAGE_DIRECTION_AT_END, '');
+  const [displayName = '', characterList] = labelWithoutStageDirection.split(':');
+  if (characterList === undefined) {
+    return [displayName.trim()];
+  }
+  return characterList.split('+').map((characterName) => characterName.trim());
 }
