@@ -18,6 +18,9 @@ export const CASTING_ACTION = 'distribution';
 export const VOTES_ACTION = 'votes';
 export const PICK_ACTION = 'choisir';
 export const VOTE_ACTION = 'voter';
+export const NOTE_ACTION = 'noter';
+export const SHARE_NOTE_ACTION = 'partager-note';
+export const DELETE_NOTE_ACTION = 'supprimer-note';
 
 // Anchors on the pages, to come back where the teacher or the member was.
 export const TROUPE_ANCHOR = 'troupe';

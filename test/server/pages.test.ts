@@ -70,16 +70,21 @@ describe('renderPlay', () => {
   });
 });
 
+// Someone with the troupe link who hasn't picked a first name.
+const reader = {
+  troupePath: '/troupe/s',
+  shownNotes: [],
+  noteWriter: undefined,
+  firstName: undefined,
+};
+
 describe('renderTroupePage', () => {
   it('lets the troupe show cut passages only when there are some', () => {
     const shownPlay = { title: 'Titre', structure: play, cutIds: new Set<number>() };
 
-    assert.doesNotMatch(
-      renderTroupePage({ play: shownPlay, troupePath: '/troupe/s' }),
-      /show-cuts/,
-    );
+    assert.doesNotMatch(renderTroupePage({ ...reader, play: shownPlay }), /show-cuts/);
     assert.match(
-      renderTroupePage({ play: { ...shownPlay, cutIds: new Set([2]) }, troupePath: '/troupe/s' }),
+      renderTroupePage({ ...reader, play: { ...shownPlay, cutIds: new Set([2]) } }),
       /Afficher les passages coupés/,
     );
   });

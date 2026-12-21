@@ -48,6 +48,14 @@ const SCHEMA = `
     member_id INTEGER NOT NULL REFERENCES members (id) ON DELETE CASCADE,
     PRIMARY KEY (play_id, scene_id, character)
   ) STRICT;
+
+  CREATE TABLE IF NOT EXISTS rehearsal_notes (
+    id INTEGER PRIMARY KEY,
+    member_id INTEGER NOT NULL REFERENCES members (id) ON DELETE CASCADE,
+    scene_or_block_id INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    is_shared INTEGER NOT NULL DEFAULT 0
+  ) STRICT;
 `;
 
 export function openDatabase(path: string): DatabaseSync {

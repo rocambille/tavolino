@@ -157,7 +157,7 @@ the source books.
 | `secret`           | –                   | The random part of a link, which proves who may open it |
 | `vote`             | vote                | How much a member wants a scene, or a character (in the whole play or in one scene) |
 | `casting`          | distribution        | Which member plays which character in which scene   |
-| `rehearsalNote`    | note de répétition  | Future: a member's note on a speech or a scene (not a `proofreadingNote`) |
+| `rehearsalNote`    | note de répétition  | A member's note on a speech or a scene (not a `proofreadingNote`) |
 | `addition`         | ajout               | Future: content the teacher adds to the play                |
 
 If a new concept appears, add it here before naming it in code.

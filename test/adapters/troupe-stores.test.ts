@@ -12,6 +12,12 @@ import {
   replaceMemberSecret,
 } from '../../src/adapters/member-store.ts';
 import { createPlay } from '../../src/adapters/play-store.ts';
+import {
+  deleteRehearsalNote,
+  rehearsalNotesOf,
+  saveRehearsalNote,
+  shareRehearsalNote,
+} from '../../src/adapters/rehearsal-note-store.ts';
 import { deleteVote, saveVote, votesOf } from '../../src/adapters/vote-store.ts';
 import { parsePlay } from '../../src/core/play-structure.ts';
 
@@ -136,5 +142,61 @@ describe('casting store', () => {
     deleteCasting(database, playId, { sceneId: 1, character: 'Molière' });
 
     assert.deepEqual(castingsOf(database, playId), []);
+  });
+});
+
+describe('rehearsal note store', () => {
+  it('keeps notes private until their author shares them', () => {
+    const { database, playId, marie } = startPlay();
+    saveRehearsalNote(database, {
+      memberId: marie.id,
+      sceneOrBlockId: 2,
+      text: 'Plus fort',
+      isShared: false,
+    });
+    const [note] = rehearsalNotesOf(database, playId);
+
+    const isShared = shareRehearsalNote(database, {
+      noteId: note?.id ?? 0,
+      memberId: marie.id,
+      isShared: true,
+    });
+
+    assert.equal(note?.isShared, false);
+    assert.equal(isShared, true);
+    assert.equal(rehearsalNotesOf(database, playId)[0]?.isShared, true);
+  });
+
+  it('lets only the author share or delete a note', () => {
+    const { database, playId, marie, paul } = startPlay();
+    saveRehearsalNote(database, {
+      memberId: marie.id,
+      sceneOrBlockId: 2,
+      text: 'Plus fort',
+      isShared: false,
+    });
+    const noteId = rehearsalNotesOf(database, playId)[0]?.id ?? 0;
+
+    assert.equal(
+      shareRehearsalNote(database, { noteId, memberId: paul.id, isShared: true }),
+      false,
+    );
+    assert.equal(deleteRehearsalNote(database, { noteId, memberId: paul.id }), false);
+    assert.equal(deleteRehearsalNote(database, { noteId, memberId: marie.id }), true);
+    assert.deepEqual(rehearsalNotesOf(database, playId), []);
+  });
+
+  it('removes the notes of a removed member', () => {
+    const { database, playId, marie } = startPlay();
+    saveRehearsalNote(database, {
+      memberId: marie.id,
+      sceneOrBlockId: 2,
+      text: 'Plus fort',
+      isShared: true,
+    });
+
+    removeMember(database, playId, marie.id);
+
+    assert.deepEqual(rehearsalNotesOf(database, playId), []);
   });
 });

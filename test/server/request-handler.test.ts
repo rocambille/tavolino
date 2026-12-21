@@ -381,6 +381,111 @@ describe('web app', () => {
 
     assert.doesNotMatch(await (await app.open(`${troupePath}/votes`)).text(), /Marie/);
   });
+
+  it('keeps a note between its author and the teacher until it is shared', async (context) => {
+    const app = await startApp(context);
+    const { teacherPath, troupePath } = await createPlayWithMembers(app, 'Marie\nPaul\n');
+    const marie = await pickFirstNameOn(app, troupePath, 'Marie');
+    const paul = await pickFirstNameOn(app, troupePath, 'Paul');
+    const formPage = await app.open(`${troupePath}/noter/2`, { headers: { cookie: marie } });
+
+    const saveReply = await app.open(`${troupePath}/noter/2`, {
+      method: 'POST',
+      headers: { cookie: marie },
+      body: new URLSearchParams({ text: 'Plus fort <b>ici</b>' }),
+    });
+    const pageFor = async (cookie: string) =>
+      (await app.open(troupePath, { headers: { cookie } })).text();
+    const [, noteId = ''] = /partager-note\/(\d+)/.exec(await pageFor(marie)) ?? [];
+
+    assert.match(await formPage.text(), /visible que par vous et par le professeur/);
+    assert.equal(saveReply.headers.get('location'), `${troupePath}#p2`);
+    assert.match(await pageFor(marie), /Plus fort &lt;b&gt;ici&lt;\/b&gt;/);
+    assert.match(
+      await (await app.open(teacherPath)).text(),
+      /<strong>Marie<\/strong> <span class="visibility">[^<]*<\/span>\n<p>Plus fort/,
+    );
+    assert.doesNotMatch(await pageFor(paul), /Plus fort/);
+    assert.doesNotMatch(await pageFor(''), /Plus fort/);
+
+    await app.open(`${troupePath}/partager-note/${noteId}`, {
+      method: 'POST',
+      headers: { cookie: marie },
+      body: new URLSearchParams({ isShared: '1' }),
+    });
+
+    assert.match(
+      await pageFor(paul),
+      /Plus fort[\s\S]*partagée avec la troupe|partagée avec la troupe[\s\S]*Plus fort/,
+    );
+    assert.match(await pageFor(''), /Plus fort/);
+  });
+
+  it('lets only its author delete a note', async (context) => {
+    const app = await startApp(context);
+    const { troupePath } = await createPlayWithMembers(app, 'Marie\nPaul\n');
+    const marie = await pickFirstNameOn(app, troupePath, 'Marie');
+    const paul = await pickFirstNameOn(app, troupePath, 'Paul');
+    await app.open(`${troupePath}/noter/1`, {
+      method: 'POST',
+      headers: { cookie: marie },
+      body: new URLSearchParams({ text: 'Entrer côté jardin', isShared: '1' }),
+    });
+    const [, noteId = ''] =
+      /partager-note\/(\d+)/.exec(
+        await (await app.open(troupePath, { headers: { cookie: marie } })).text(),
+      ) ?? [];
+
+    const paulsReply = await app.open(`${troupePath}/supprimer-note/${noteId}`, {
+      method: 'POST',
+      headers: { cookie: paul },
+    });
+    await app.open(`${troupePath}/supprimer-note/${noteId}`, {
+      method: 'POST',
+      headers: { cookie: marie },
+    });
+
+    assert.equal(paulsReply.status, 404);
+    assert.doesNotMatch(await (await app.open(troupePath)).text(), /côté jardin/);
+  });
+
+  it('asks for a first name before a note, and a note before saving', async (context) => {
+    const app = await startApp(context);
+    const { troupePath } = await createPlayWithMembers(app, 'Marie\n');
+    const marie = await pickFirstNameOn(app, troupePath, 'Marie');
+
+    const withoutFirstName = await app.open(`${troupePath}/noter/2`);
+    const emptyNote = await app.open(`${troupePath}/noter/2`, {
+      method: 'POST',
+      headers: { cookie: marie },
+      body: new URLSearchParams({ text: '  ' }),
+    });
+
+    assert.equal(withoutFirstName.status, 403);
+    assert.equal(emptyNote.status, 400);
+  });
+
+  it('takes notes on scenes and speeches only', async (context) => {
+    const app = await startApp(context);
+    const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
+    const reply = await app.open(`/creer/${creationSecret}`, {
+      method: 'POST',
+      body: playForm('Titre', '# Scène 1\n\n(Nuit.)\n\n@Molière\nOui.\n'),
+    });
+    const teacherPath = reply.headers.get('location') ?? '';
+    await app.open(`${teacherPath}/membres`, {
+      method: 'POST',
+      body: new URLSearchParams({ firstNames: 'Marie' }),
+    });
+    const troupePath = troupePathIn(await (await app.open(teacherPath)).text());
+    const marie = await pickFirstNameOn(app, troupePath, 'Marie');
+
+    const onStageDirection = await app.open(`${troupePath}/noter/2`, {
+      headers: { cookie: marie },
+    });
+
+    assert.equal(onStageDirection.status, 404);
+  });
 });
 
 async function createPlayWithMembers(
@@ -409,4 +514,16 @@ async function createPlayWithMarie(app: Awaited<ReturnType<typeof startApp>>) {
 function cookieOf(reply: Response): string {
   const [cookie = ''] = (reply.headers.get('set-cookie') ?? '').split(';');
   return cookie;
+}
+
+// A device picks a first name; returns its cookie.
+async function pickFirstNameOn(
+  app: Awaited<ReturnType<typeof startApp>>,
+  troupePath: string,
+  firstName: string,
+) {
+  const votesPage = await (await app.open(`${troupePath}/votes`)).text();
+  const [, memberId = ''] =
+    new RegExp(`choisir/(\\d+)"><button>${firstName}<`).exec(votesPage) ?? [];
+  return cookieOf(await app.open(`${troupePath}/choisir/${memberId}`, { method: 'POST' }));
 }

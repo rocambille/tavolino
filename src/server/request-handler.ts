@@ -15,16 +15,19 @@ import {
   CASTING_ACTION,
   CREATION_PATH,
   CUT_ACTION,
+  DELETE_NOTE_ACTION,
   IMPARATO_EXPORT,
   IMPARATO_EXPORT_WITH_CUTS,
   MEMBER_PATH,
   MEMBERS_ACTION,
+  NOTE_ACTION,
   PERSONAL_LINK_ACTION,
   PICK_ACTION,
   REMOVE_MEMBER_ACTION,
   REPLACE_TEACHER_LINK_ACTION,
   REPLACE_TROUPE_LINK_ACTION,
   RESTORE_ACTION,
+  SHARE_NOTE_ACTION,
   TEACHER_PATH,
   TROUPE_PATH,
   VOTE_ACTION,
@@ -45,8 +48,12 @@ import {
   showTeacherPage,
 } from './teacher-routes.ts';
 import {
+  deleteNote,
   openPersonalLink,
   pickFirstName,
+  saveNoteFromForm,
+  shareNoteFromForm,
+  showNoteForm,
   showTroupePage,
   showVotesPage,
   voteFromForm,
@@ -145,6 +152,14 @@ async function replyTo(routeName: string, route: Route): Promise<Reply> {
       return pickFirstName(route);
     case `POST ${TROUPE_PATH}/${VOTE_ACTION}`:
       return voteFromForm(route);
+    case `GET ${TROUPE_PATH}/${NOTE_ACTION}`:
+      return showNoteForm(route);
+    case `POST ${TROUPE_PATH}/${NOTE_ACTION}`:
+      return saveNoteFromForm(route);
+    case `POST ${TROUPE_PATH}/${SHARE_NOTE_ACTION}`:
+      return shareNoteFromForm(route);
+    case `POST ${TROUPE_PATH}/${DELETE_NOTE_ACTION}`:
+      return deleteNote(route);
     case `GET ${TROUPE_PATH}/${IMPARATO_EXPORT}`:
     case `GET ${TROUPE_PATH}/${IMPARATO_EXPORT_WITH_CUTS}`:
       return showImparatoText(

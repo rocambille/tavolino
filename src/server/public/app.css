@@ -215,3 +215,43 @@ select {
 .saved {
   font-weight: bold;
 }
+
+.notes {
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  list-style: none;
+  border-left: 3px solid #d4a017;
+  font-size: 0.9rem;
+}
+
+.note p {
+  margin: 0.25rem 0;
+  white-space: pre-line;
+}
+
+.note form {
+  display: inline-block;
+}
+
+.note button,
+.note-link {
+  display: inline-block;
+  width: auto;
+  margin: 0.25rem 0.5rem 0 0;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8rem;
+}
+
+.visibility {
+  color: GrayText;
+}
+
+.note-target {
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid #8888;
+}
+
+.checkbox input {
+  display: inline;
+  width: auto;
+}

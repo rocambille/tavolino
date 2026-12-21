@@ -6,6 +6,8 @@ import { displayedSpeakerOf, speakerLabelOf } from '../core/imparato-lines.ts';
 import type { Block, PlayStructure, Scene } from '../core/play-structure.ts';
 import { renderContents } from './contents.ts';
 import { escapeHtml, renderLayout, renderLink } from './html.ts';
+import type { NoteWriter, ShownNote } from './note-html.ts';
+import { renderNotes } from './note-html.ts';
 import {
   anchorOf,
   CUT_ACTION,
@@ -20,10 +22,17 @@ import { renderMembersSection } from './troupe-pages.ts';
 
 // What a page shows of a play.
 export type ShownPlay = { title: string; structure: PlayStructure; cutIds: Set<number> };
-// Without a teacher path, the play is only read.
-type PlayDisplay = { cutIds: Set<number>; teacherPath?: string };
+// A teacher path adds the cut forms. The notes shown are those the reader
+// may see, and a note writer may write more.
+type PlayDisplay = {
+  cutIds: Set<number>;
+  teacherPath?: string;
+  shownNotes?: ShownNote[];
+  noteWriter?: NoteWriter;
+};
 
 const SHOW_CUTS_ID = 'show-cuts';
+export const MAX_NOTE_LENGTH = 2000;
 const IMPARATO_TEXT_ID = 'imparato-text';
 
 export function renderCreationPage({
@@ -52,12 +61,14 @@ ${error === undefined ? '' : `<p class="error" role="alert">${escapeHtml(error)}
 export function renderTeacherPage({
   play,
   members,
+  shownNotes,
   teacherPath,
   teacherLink,
   troupeLink,
 }: {
   play: ShownPlay;
   members: Member[];
+  shownNotes: ShownNote[];
   teacherPath: string;
   teacherLink: string;
   troupeLink: string;
@@ -89,17 +100,31 @@ ${renderMembersSection({ members, teacherPath })}
 <p>« Couper » retire une scène ou une réplique de la version adaptée. Le texte
 d’origine est gardé : « Rétablir » la remet en place.</p>
 ${renderImparatoLinks(teacherPath)}
-${renderPlay(play.structure, { cutIds: play.cutIds, teacherPath })}`,
+${renderPlay(play.structure, { cutIds: play.cutIds, teacherPath, shownNotes })}`,
   );
 }
 
+// A member who picked a first name can write notes; anyone else reads the
+// shared ones.
 export function renderTroupePage({
   play,
   troupePath,
+  shownNotes,
+  noteWriter,
+  firstName,
 }: {
   play: ShownPlay;
   troupePath: string;
+  shownNotes: ShownNote[];
+  noteWriter: NoteWriter | undefined;
+  firstName: string | undefined;
 }): string {
+  const votesLink = `<a href="${escapeHtml(troupePath)}/${VOTES_ACTION}">Votes et distribution</a>`;
+  const identityLine =
+    firstName === undefined
+      ? `<p>Pour prendre des notes, choisissez votre prénom sur la page ${votesLink}.</p>`
+      : `<p>Vous êtes <strong>${escapeHtml(firstName)}</strong>. « ✎ Noter », sous une réplique
+ou une scène, garde une indication du professeur à sa place.</p>`;
   const cutsSwitch =
     play.cutIds.size === 0
       ? ''
@@ -109,10 +134,11 @@ export function renderTroupePage({
     play.title,
     `${renderContents(play.structure, { cutIds: play.cutIds })}
 <h1>${escapeHtml(play.title)}</h1>
-<p><a href="${escapeHtml(troupePath)}/${VOTES_ACTION}">Votes et distribution</a></p>
+<p>${votesLink}</p>
+${identityLine}
 ${renderImparatoLinks(troupePath)}
 ${cutsSwitch}
-${renderPlay(play.structure, { cutIds: play.cutIds })}`,
+${renderPlay(play.structure, { cutIds: play.cutIds, shownNotes, noteWriter })}`,
   );
 }
 
@@ -135,6 +161,41 @@ export function renderImparatoTextPage({
 <button data-copy="${IMPARATO_TEXT_ID}">Copier le texte</button>
 <textarea id="${IMPARATO_TEXT_ID}" readonly rows="20">${escapeHtml(text)}</textarea>
 <p><a href="${escapeHtml(playPath)}">Retour à la pièce</a></p>`,
+  );
+}
+
+// The screen says clearly who will see the note.
+export function renderNoteFormPage({
+  title,
+  target,
+  troupePath,
+  error,
+}: {
+  title: string;
+  target: Scene | Block;
+  troupePath: string;
+  error?: string;
+}): string {
+  const targetHtml =
+    'blocks' in target
+      ? `<p><strong>${escapeHtml(target.title ?? 'Début de la scène')}</strong></p>`
+      : renderBlockText(target);
+  return renderLayout(
+    `Noter · ${title}`,
+    `<h1>Noter</h1>
+<div class="note-target">${targetHtml}</div>
+${error === undefined ? '' : `<p class="error" role="alert">${escapeHtml(error)}</p>`}
+<form method="post">
+  <label>Votre note
+    <textarea name="text" rows="5" maxlength="${MAX_NOTE_LENGTH}" required></textarea>
+  </label>
+  <p>Votre note n’est visible que par vous et par le professeur, sauf si vous
+  la partagez avec toute la troupe.</p>
+  <label class="checkbox"><input type="checkbox" name="isShared" value="1">
+    Partager avec toute la troupe</label>
+  <button>Enregistrer la note</button>
+</form>
+<p><a href="${escapeHtml(troupePath)}#${anchorOf(target.id)}">Retour à la pièce</a></p>`,
   );
 }
 
@@ -166,11 +227,12 @@ function renderScene(scene: Scene, heading: string, display: PlayDisplay): strin
   const titleHtml =
     scene.title === undefined ? '' : `<${heading}>${escapeHtml(scene.title)}</${heading}>\n`;
   const cutForm = renderCutForm({ id: scene.id, isCut, display, subject: ' la scène' });
+  const notesHtml = renderNotes(scene.id, display.shownNotes ?? [], display.noteWriter);
   // Inside a cut scene, the scene is what is restored, not its blocks.
-  const blockDisplay = isCut ? { cutIds: display.cutIds } : display;
+  const blockDisplay = isCut ? withoutCutForms(display) : display;
   const blocksHtml = scene.blocks.map((block) => renderBlock(block, blockDisplay)).join('\n');
   return `<section class="${withCutClass('scene', isCut)}" id="${anchorOf(scene.id)}">
-${titleHtml}${cutForm}${blocksHtml}
+${titleHtml}${cutForm}${notesHtml}${blocksHtml}
 </section>`;
 }
 
@@ -178,7 +240,12 @@ function renderBlock(block: Block, display: PlayDisplay): string {
   const isCut = display.cutIds.has(block.id);
   const kindClass = block.kind === 'speech' ? 'speech' : 'direction';
   const cutForm = renderCutForm({ id: block.id, isCut, display, subject: '' });
-  return `<div class="${withCutClass(kindClass, isCut)}" id="${anchorOf(block.id)}">${renderBlockText(block)}${cutForm}</div>`;
+  // Notes are on speeches, not on stage directions.
+  const notesHtml =
+    block.kind === 'speech'
+      ? renderNotes(block.id, display.shownNotes ?? [], display.noteWriter)
+      : '';
+  return `<div class="${withCutClass(kindClass, isCut)}" id="${anchorOf(block.id)}">${renderBlockText(block)}${notesHtml}${cutForm}</div>`;
 }
 
 function renderBlockText({ kind, textLines }: Block): string {
@@ -209,6 +276,10 @@ function renderCutForm({
   }
   const [action, label] = isCut ? [RESTORE_ACTION, 'Rétablir'] : [CUT_ACTION, 'Couper'];
   return `<form class="cut-form" method="post" action="${escapeHtml(display.teacherPath)}/${action}/${id}"><button>${label}${subject}</button></form>`;
+}
+
+function withoutCutForms({ teacherPath: _, ...display }: PlayDisplay): PlayDisplay {
+  return display;
 }
 
 function withCutClass(className: string, isCut: boolean): string {

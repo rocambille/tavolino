@@ -11,9 +11,16 @@ import {
 } from '../adapters/member-store.ts';
 import type { StoredPlay } from '../adapters/play-store.ts';
 import { findPlayById, findPlayByTroupeSecret } from '../adapters/play-store.ts';
+import {
+  deleteRehearsalNote,
+  rehearsalNotesOf,
+  saveRehearsalNote,
+  shareRehearsalNote,
+} from '../adapters/rehearsal-note-store.ts';
 import { deleteVote, saveVote, votesOf } from '../adapters/vote-store.ts';
 import { scenesOf, speaksIn } from '../core/characters.ts';
 import { removeCuts } from '../core/cuts.ts';
+import { noteTargetOf, rehearsalNotesSeenBy } from '../core/rehearsal-notes.ts';
 import type { VoteSubject } from '../core/votes.ts';
 import { isVoteLevel } from '../core/votes.ts';
 import type { App, Reply, Route } from './http.ts';
@@ -25,17 +32,43 @@ import {
   redirect,
   textFieldOf,
 } from './http.ts';
-import { renderMessagePage, renderTroupePage } from './pages.ts';
+import { withFirstNames } from './note-html.ts';
+import {
+  MAX_NOTE_LENGTH,
+  renderMessagePage,
+  renderNoteFormPage,
+  renderTroupePage,
+} from './pages.ts';
 import { anchorOf, MEMBER_PATH, TROUPE_PATH, VOTES_ACTION, WHOLE_PLAY_ANCHOR } from './paths.ts';
 import type { Identity } from './troupe-pages.ts';
 import { renderVotesPage } from './troupe-pages.ts';
 
-export function showTroupePage({ app, secret }: Route): Reply {
+// Reading the play renews the device's cookie, like the votes page does.
+const NOT_IDENTIFIED: Reply = {
+  status: 403,
+  html: renderMessagePage('Choisissez d’abord votre prénom, sur la page des votes.'),
+};
+
+export function showTroupePage({ app, secret, request }: Route): Reply {
   const play = findPlayByTroupeSecret(app.database, secret);
   if (play === undefined) {
     return NOT_FOUND;
   }
-  return { status: 200, html: renderTroupePage({ play, troupePath: `${TROUPE_PATH}/${secret}` }) };
+  const troupePath = `${TROUPE_PATH}/${secret}`;
+  const identity = identityOf(app, play, request);
+  const members = membersOf(app.database, play.id);
+  const rehearsalNotes = rehearsalNotesOf(app.database, play.id);
+  const html = renderTroupePage({
+    play,
+    troupePath,
+    shownNotes: withFirstNames(rehearsalNotesSeenBy(rehearsalNotes, identity?.member.id), members),
+    noteWriter: identity && { memberId: identity.member.id, troupePath },
+    firstName: identity?.member.firstName,
+  });
+  if (identity === undefined) {
+    return { status: 200, html };
+  }
+  return { status: 200, html, cookie: memberCookieOf(app, play.id, identity.memberSecret) };
 }
 
 // Seeing the votes renews the device's cookie, so that it doesn't expire
@@ -82,10 +115,7 @@ export async function voteFromForm({ app, secret, request }: Route): Promise<Rep
   const play = findPlayByTroupeSecret(app.database, secret);
   const member = play && identityOf(app, play, request)?.member;
   if (play === undefined || member === undefined) {
-    return {
-      status: 403,
-      html: renderMessagePage('Choisissez d’abord votre prénom, sur la page des votes.'),
-    };
+    return NOT_IDENTIFIED;
   }
   const form = await readForm(request);
   const subject = voteSubjectOf(play, textFieldOf(form, 'scene'), textFieldOf(form, 'character'));
@@ -144,4 +174,76 @@ function voteSubjectOf(
 
 function votesPathOf(play: StoredPlay): string {
   return `${TROUPE_PATH}/${play.troupeSecret}/${VOTES_ACTION}`;
+}
+
+export function showNoteForm({ app, secret, id, request }: Route): Reply {
+  const play = findPlayByTroupeSecret(app.database, secret);
+  const target = play && noteTargetOf(play.structure, id);
+  if (play === undefined || target === undefined) {
+    return NOT_FOUND;
+  }
+  if (identityOf(app, play, request) === undefined) {
+    return NOT_IDENTIFIED;
+  }
+  const html = renderNoteFormPage({
+    title: play.title,
+    target,
+    troupePath: `${TROUPE_PATH}/${secret}`,
+  });
+  return { status: 200, html };
+}
+
+// The form gives the note's text, and "isShared" when its author shares it
+// from the start.
+export async function saveNoteFromForm({ app, secret, id, request }: Route): Promise<Reply> {
+  const play = findPlayByTroupeSecret(app.database, secret);
+  const target = play && noteTargetOf(play.structure, id);
+  if (play === undefined || target === undefined) {
+    return NOT_FOUND;
+  }
+  const member = identityOf(app, play, request)?.member;
+  if (member === undefined) {
+    return NOT_IDENTIFIED;
+  }
+  const form = await readForm(request);
+  const text = textFieldOf(form, 'text')?.trim() ?? '';
+  const troupePath = `${TROUPE_PATH}/${secret}`;
+  if (text === '' || text.length > MAX_NOTE_LENGTH) {
+    const error = 'Écrivez une note, en 2000 caractères au plus.';
+    return {
+      status: 400,
+      html: renderNoteFormPage({ title: play.title, target, troupePath, error }),
+    };
+  }
+  const isShared = textFieldOf(form, 'isShared') === '1';
+  saveRehearsalNote(app.database, { memberId: member.id, sceneOrBlockId: id, text, isShared });
+  return redirect(`${troupePath}#${anchorOf(id)}`);
+}
+
+// The form's "isShared" is "1" to share the note, "0" to stop sharing it.
+export async function shareNoteFromForm(route: Route): Promise<Reply> {
+  const isShared = textFieldOf(await readForm(route.request), 'isShared') === '1';
+  return changeOwnNote(route, (noteId, memberId) =>
+    shareRehearsalNote(route.app.database, { noteId, memberId, isShared }),
+  );
+}
+
+export function deleteNote(route: Route): Reply {
+  return changeOwnNote(route, (noteId, memberId) =>
+    deleteRehearsalNote(route.app.database, { noteId, memberId }),
+  );
+}
+
+// Only its author changes a note. Back to where the note was.
+function changeOwnNote(
+  { app, secret, id, request }: Route,
+  change: (noteId: number, memberId: number) => boolean,
+): Reply {
+  const play = findPlayByTroupeSecret(app.database, secret);
+  const member = play && identityOf(app, play, request)?.member;
+  const note = play && rehearsalNotesOf(app.database, play.id).find((note) => note.id === id);
+  if (member === undefined || note === undefined || !change(note.id, member.id)) {
+    return NOT_FOUND;
+  }
+  return redirect(`${TROUPE_PATH}/${secret}#${anchorOf(note.sceneOrBlockId)}`);
 }

@@ -18,12 +18,14 @@ import {
   replaceTroupeSecret,
   saveCut,
 } from '../adapters/play-store.ts';
+import { rehearsalNotesOf } from '../adapters/rehearsal-note-store.ts';
 import { votesOf } from '../adapters/vote-store.ts';
 import { speaksIn } from '../core/characters.ts';
 import { hasSceneOrBlock, parseStruckCuts, removeCuts } from '../core/cuts.ts';
 import { parsePlay } from '../core/play-structure.ts';
 import type { Reply, Route } from './http.ts';
 import { NOT_FOUND, parseForm, readBody, readForm, redirect, textFieldOf } from './http.ts';
+import { withFirstNames } from './note-html.ts';
 import { renderCreationPage, renderTeacherPage } from './pages.ts';
 import {
   anchorOf,
@@ -79,9 +81,12 @@ export function showTeacherPage({ app, secret }: Route): Reply {
   if (play === undefined) {
     return NOT_FOUND;
   }
+  const members = membersOf(app.database, play.id);
   const html = renderTeacherPage({
     play,
-    members: membersOf(app.database, play.id),
+    members,
+    // The teacher sees every note, shared or not.
+    shownNotes: withFirstNames(rehearsalNotesOf(app.database, play.id), members),
     teacherPath: `${TEACHER_PATH}/${secret}`,
     teacherLink: `${app.publicUrl}${TEACHER_PATH}/${secret}`,
     troupeLink: `${app.publicUrl}${TROUPE_PATH}/${play.troupeSecret}`,
