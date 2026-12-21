@@ -7,6 +7,7 @@
 
 import { setHeadingLevels } from './heading-levels.ts';
 import { mergePages } from './page-merge.ts';
+import type { PageGap } from './page-order.ts';
 import { findPageGaps, orderPages } from './page-order.ts';
 import type { Page, TranscribedPage } from './page-transcription.ts';
 import type { PlayError } from './play-errors.ts';
@@ -18,6 +19,14 @@ import { buildReport } from './report.ts';
 type NamedPhoto = { name: string };
 type TranscribePhoto<Photo> = (photo: Photo) => Promise<TranscribedPage>;
 type Conversion = { play: string; notes: string; report: string };
+// What the pages give once put together, and what the teacher must check.
+export type AssembledPlay = {
+  orderedPages: Page[];
+  pageGaps: PageGap[];
+  play: string;
+  notes: string;
+  playErrors: PlayError[];
+};
 
 const PHOTOS_TRANSCRIBED_AT_ONCE = 4;
 
@@ -25,34 +34,42 @@ export async function convertPlay<Photo extends NamedPhoto>(
   photos: Photo[],
   transcribePhoto: TranscribePhoto<Photo>,
 ): Promise<Conversion> {
-  const orderedPages = await transcribeInPageOrder(photos, transcribePhoto);
+  const assembledPlay = assemblePlay(await transcribePhotos(photos, transcribePhoto));
+  const { play, notes } = assembledPlay;
+  return { play, notes, report: buildReport(assembledPlay) };
+}
+
+// For pages already read, as the web app keeps them.
+export function assemblePlay(pages: Page[]): AssembledPlay {
+  const orderedPages = orderPages(pages);
   const { play: mergedPlay, notes } = mergePages(orderedPages);
   const play = setHeadingLevels(mergedPlay);
-  return { play, notes, report: reportOn(orderedPages, findPlayErrors(play)) };
+  const pageGaps = findPageGaps(orderedPages);
+  return { orderedPages, pageGaps, play, notes, playErrors: findPlayErrors(play) };
 }
 
 export async function convertExcerpt<Photo extends NamedPhoto>(
   photos: Photo[],
   transcribePhoto: TranscribePhoto<Photo>,
 ): Promise<Conversion> {
-  const orderedPages = await transcribeInPageOrder(photos, transcribePhoto);
+  const orderedPages = orderPages(await transcribePhotos(photos, transcribePhoto));
   const { play, notes } = mergePages(orderedPages);
-  return { play, notes, report: reportOn(orderedPages, findExcerptErrors(play)) };
+  const pageGaps = findPageGaps(orderedPages);
+  return {
+    play,
+    notes,
+    report: buildReport({ orderedPages, pageGaps, playErrors: findExcerptErrors(play) }),
+  };
 }
 
-async function transcribeInPageOrder<Photo extends NamedPhoto>(
+async function transcribePhotos<Photo extends NamedPhoto>(
   photos: Photo[],
   transcribePhoto: TranscribePhoto<Photo>,
 ): Promise<Page[]> {
-  const pages = await mapInBatches(photos, PHOTOS_TRANSCRIBED_AT_ONCE, async (photo) => ({
+  return mapInBatches(photos, PHOTOS_TRANSCRIBED_AT_ONCE, async (photo) => ({
     photoName: photo.name,
     ...(await transcribePhoto(photo)),
   }));
-  return orderPages(pages);
-}
-
-function reportOn(orderedPages: Page[], playErrors: PlayError[]): string {
-  return buildReport({ orderedPages, pageGaps: findPageGaps(orderedPages), playErrors });
 }
 
 async function mapInBatches<Item, Result>(

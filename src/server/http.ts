@@ -3,9 +3,10 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { DatabaseSync } from 'node:sqlite';
+import type { PhotoReader } from '../adapters/photo-reader.ts';
 import { renderMessagePage } from './pages.ts';
 
-export type App = { database: DatabaseSync; publicUrl: string };
+export type App = { database: DatabaseSync; publicUrl: string; photoReader: PhotoReader };
 
 // The id is the scene, block or member an action is about.
 export type Route = {
@@ -18,12 +19,16 @@ export type Route = {
 
 export type Reply = (
   | { status: number; html: string }
+  | { status: 200; jpeg: Uint8Array }
   // 303 turns a POST into a GET, so reloading the page sends nothing again.
   | { status: 303; location: string }
 ) & { cookie?: string };
 
 // The longest book converted so far gives a play.md of about 130 kB.
 const MAX_BODY_BYTES = 2_000_000;
+// Phones send photos of 3 to 8 MB. The page shrinks them before sending them
+// one by one; without its script, a few go at once.
+export const MAX_PHOTOS_BODY_BYTES = 60_000_000;
 // Chrome keeps a cookie 400 days at most.
 const MEMBER_COOKIE_SECONDS = 400 * 24 * 60 * 60;
 
@@ -37,7 +42,7 @@ export const NOT_FOUND: Reply = {
 // Links stay out of other sites (no referrer) and out of search engines.
 export const SECURITY_HEADERS = {
   'Content-Security-Policy':
-    "default-src 'none'; script-src 'self'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
   'X-Robots-Tag': 'noindex, nofollow',
@@ -48,8 +53,11 @@ export function redirect(location: string, cookie?: string): Reply {
   return cookie === undefined ? { status: 303, location } : { status: 303, location, cookie };
 }
 
-// Returns undefined once the body is larger than any play.
-export async function readBody(request: IncomingMessage): Promise<Buffer | undefined> {
+// Returns undefined once the body is larger than any play, or than maxBytes.
+export async function readBody(
+  request: IncomingMessage,
+  maxBytes = MAX_BODY_BYTES,
+): Promise<Buffer | undefined> {
   const chunks: Buffer[] = [];
   let byteCount = 0;
   for await (const chunk of request) {
@@ -57,7 +65,7 @@ export async function readBody(request: IncomingMessage): Promise<Buffer | undef
       throw new Error('A request body chunk is not a Buffer.');
     }
     byteCount += chunk.length;
-    if (byteCount > MAX_BODY_BYTES) {
+    if (byteCount > maxBytes) {
       return undefined;
     }
     chunks.push(chunk);
@@ -116,6 +124,9 @@ export function sendReply(response: ServerResponse, reply: Reply): void {
   if ('location' in reply) {
     response.writeHead(reply.status, { ...headers, Location: reply.location });
     response.end();
+  } else if ('jpeg' in reply) {
+    response.writeHead(reply.status, { ...headers, 'Content-Type': 'image/jpeg' });
+    response.end(reply.jpeg);
   } else {
     response.writeHead(reply.status, { ...headers, 'Content-Type': 'text/html; charset=utf-8' });
     response.end(reply.html);

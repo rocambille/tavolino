@@ -1,28 +1,10 @@
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
 import { describe, it } from 'node:test';
 import { createCreationLink } from '../../src/adapters/creation-links.ts';
-import { openDatabase } from '../../src/adapters/database.ts';
-import { createRequestHandler } from '../../src/server/request-handler.ts';
+import type { TestApp } from './test-app.ts';
+import { startApp } from './test-app.ts';
 
 const PLAY_TEXT = '# Scène 1\n\n@Molière\nMerci, mes masques… <script>alert(1)</script>\n';
-
-async function startApp(context: { after: (cleanUp: () => void) => void }) {
-  const database = openDatabase(':memory:');
-  const server = createServer(
-    createRequestHandler({ database, publicUrl: 'https://imparator.example' }),
-  );
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  context.after(() => server.close());
-  const address = server.address();
-  if (address === null || typeof address === 'string') {
-    throw new Error('The test server has no port.');
-  }
-  const origin = `http://127.0.0.1:${address.port}`;
-  const open = (path: string, init: RequestInit = {}) =>
-    fetch(origin + path, { redirect: 'manual', ...init });
-  return { database, open };
-}
 
 function playForm(title: string, playText: string): FormData {
   const form = new FormData();
@@ -32,7 +14,7 @@ function playForm(title: string, playText: string): FormData {
 }
 
 // Creates a play the way a teacher does and returns the teacher's path.
-async function createPlayThroughForm(app: Awaited<ReturnType<typeof startApp>>) {
+async function createPlayThroughForm(app: TestApp) {
   const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
   const reply = await app.open(`/creer/${creationSecret}`, {
     method: 'POST',
@@ -51,7 +33,7 @@ const HTML_ENTITIES: Record<string, string> = {
 };
 
 // The text to paste into Imparato, as the page shows it to copy.
-async function imparatoTextAt(app: Awaited<ReturnType<typeof startApp>>, path: string) {
+async function imparatoTextAt(app: TestApp, path: string) {
   const page = await (await app.open(path)).text();
   const [, escapedText = ''] = /<textarea[^>]*>([\s\S]*)<\/textarea>/.exec(page) ?? [];
   return escapedText.replace(/&[a-z#0-9]+;/g, (entity) => HTML_ENTITIES[entity] ?? entity);
@@ -488,10 +470,7 @@ describe('web app', () => {
   });
 });
 
-async function createPlayWithMembers(
-  app: Awaited<ReturnType<typeof startApp>>,
-  firstNames: string,
-) {
+async function createPlayWithMembers(app: TestApp, firstNames: string) {
   const teacherPath = await createPlayThroughForm(app);
   await app.open(`${teacherPath}/membres`, {
     method: 'POST',
@@ -502,7 +481,7 @@ async function createPlayWithMembers(
 }
 
 // Marie picks her first name on a device, whose cookie is returned.
-async function createPlayWithMarie(app: Awaited<ReturnType<typeof startApp>>) {
+async function createPlayWithMarie(app: TestApp) {
   const paths = await createPlayWithMembers(app, 'Marie\n');
   const votesPage = await (await app.open(`${paths.troupePath}/votes`)).text();
   const [, marieId = ''] = /choisir\/(\d+)"><button>Marie/.exec(votesPage) ?? [];
@@ -517,11 +496,7 @@ function cookieOf(reply: Response): string {
 }
 
 // A device picks a first name; returns its cookie.
-async function pickFirstNameOn(
-  app: Awaited<ReturnType<typeof startApp>>,
-  troupePath: string,
-  firstName: string,
-) {
+async function pickFirstNameOn(app: TestApp, troupePath: string, firstName: string) {
   const votesPage = await (await app.open(`${troupePath}/votes`)).text();
   const [, memberId = ''] =
     new RegExp(`choisir/(\\d+)"><button>${firstName}<`).exec(votesPage) ?? [];

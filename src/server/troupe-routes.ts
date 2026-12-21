@@ -40,6 +40,7 @@ import {
   renderTroupePage,
 } from './pages.ts';
 import { anchorOf, MEMBER_PATH, TROUPE_PATH, VOTES_ACTION, WHOLE_PLAY_ANCHOR } from './paths.ts';
+import { isInPreparation } from './photo-routes.ts';
 import type { Identity } from './troupe-pages.ts';
 import { renderVotesPage } from './troupe-pages.ts';
 
@@ -53,6 +54,10 @@ export function showTroupePage({ app, secret, request }: Route): Reply {
   const play = findPlayByTroupeSecret(app.database, secret);
   if (play === undefined) {
     return NOT_FOUND;
+  }
+  if (isInPreparation(play.structure)) {
+    const message = 'La pièce n’est pas encore prête : votre professeur relit son texte.';
+    return { status: 200, html: renderMessagePage(message) };
   }
   const troupePath = `${TROUPE_PATH}/${secret}`;
   const identity = identityOf(app, play, request);

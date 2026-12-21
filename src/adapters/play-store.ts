@@ -75,6 +75,18 @@ export function findPlayByTroupeSecret(
   return row && storedPlayOf(database, row);
 }
 
+// A play created from photos has no text until the teacher has proofread
+// them. Its text is then written once: later corrections edit it in place.
+export function publishPlay(
+  database: DatabaseSync,
+  playId: number,
+  structure: PlayStructure,
+): void {
+  database
+    .prepare('UPDATE plays SET structure = ? WHERE id = ?')
+    .run(JSON.stringify(structure), playId);
+}
+
 // The old link stops working at once.
 export function replaceTeacherSecret(database: DatabaseSync, playId: number): string {
   const teacherSecret = createSecret();

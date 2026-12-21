@@ -59,7 +59,8 @@ Return one JSON object describing the page in focus:
   - For "other": an empty string.
 - proofreadingNotes: uncertain readings (with the alternatives), and content
   left out such as footnotes. An empty list if there is nothing to say. Never
-  comment on heading levels.
+  comment on heading levels. Write them in the language of the play: the
+  teacher who proofreads the page reads them.
 
 The rules below come from the project's skills. Follow them exactly.
 
@@ -96,7 +97,7 @@ function isPageNumber(value: unknown): value is number | null {
   return value === null || Number.isInteger(value);
 }
 
-function isPageKind(value: unknown): value is PageKind {
+export function isPageKind(value: unknown): value is PageKind {
   return PAGE_KINDS.some((pageKind) => pageKind === value);
 }
 

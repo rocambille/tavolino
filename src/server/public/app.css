@@ -255,3 +255,46 @@ select {
   display: inline;
   width: auto;
 }
+
+/* Photos of the book, for the teacher. */
+img.photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 1rem 0;
+  border: 1px solid #8888;
+}
+
+.photo-navigation {
+  display: flex;
+  justify-content: space-between;
+  margin: 1rem 0;
+}
+
+.photo-navigation span {
+  opacity: 0.5;
+}
+
+.photos li {
+  margin-bottom: 0.5rem;
+}
+
+.warnings li {
+  margin-bottom: 0.5rem;
+  color: #b35900;
+}
+
+.hint,
+.upload-status {
+  font-size: 0.9rem;
+}
+
+button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.text-import summary {
+  cursor: pointer;
+  margin-bottom: 1rem;
+}

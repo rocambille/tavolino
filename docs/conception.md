@@ -45,8 +45,10 @@ L'application s'ajoute à WhatsApp, elle ne le remplace pas.
    L'application l'invite à s'envoyer le sien, pour ne pas le perdre.
 3. Il envoie les photos à l'application depuis son téléphone. Leur conversion
    en texte prend du temps : il peut fermer la page et revenir plus tard.
-4. Il relit le texte en s'aidant des signalements (lecture incertaine, page
-   manquante) et corrige les erreurs de lecture.
+4. Il relit chaque page à côté de sa photo, en s'aidant des signalements
+   (lecture incertaine, page manquante), et corrige les erreurs de lecture. Il
+   remplace une mauvaise photo, puis publie la pièce
+   ([décision 0005](decisions/0005-relire-avant-de-publier.md)).
 5. Il saisit les prénoms des membres.
 6. Il colle le lien de la troupe dans WhatsApp.
 
@@ -140,7 +142,7 @@ les saisit.
 - Une photo déjà lue n'est pas payée deux fois.
 - Dans l'application, seul le professeur voit les photos. Elles lui servent à
   relire le texte. Il peut remplacer une mauvaise photo, ce qui relance la
-  lecture de cette page seulement.
+  lecture de cette page seulement, tant que la pièce n'est pas publiée.
 - Il peut aussi supprimer les photos ; le texte reste.
 - Les informations cachées dans une photo, comme le lieu de prise de vue, sont
   effacées à l'envoi.

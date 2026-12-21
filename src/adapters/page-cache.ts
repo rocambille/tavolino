@@ -27,6 +27,6 @@ export function withPageCache(
   };
 }
 
-export function contentHashOf(bytes: Buffer): string {
+export function contentHashOf(bytes: Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex');
 }

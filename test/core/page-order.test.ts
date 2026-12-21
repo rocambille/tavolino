@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { findPageGaps, orderPages } from '../../src/core/page-order.ts';
+import { findPageGaps, orderPages, orderPhotosByPage } from '../../src/core/page-order.ts';
 import type { Page } from '../../src/core/page-transcription.ts';
 
 const pageNumbered = (pageNumber: number | null, text = `page ${pageNumber}`): Page => ({
@@ -88,5 +88,21 @@ describe('findPageGaps', () => {
     const pages = [unnumberedPhoto('cover.jpeg'), pageNumbered(9), pageNumbered(10)];
 
     assert.deepEqual(findPageGaps(pages), []);
+  });
+});
+
+describe('orderPhotosByPage', () => {
+  it('orders photos by page number, and by name those not read yet', () => {
+    const photos = [
+      { name: 'IMG_3.jpg', page: { pageNumber: 9 } },
+      { name: 'IMG_4.jpg', page: undefined },
+      { name: 'IMG_1.jpg', page: { pageNumber: 11 } },
+      { name: 'IMG_2.jpg', page: { pageNumber: 10 } },
+    ];
+
+    assert.deepEqual(
+      orderPhotosByPage(photos).map(({ name }) => name),
+      ['IMG_3.jpg', 'IMG_4.jpg', 'IMG_2.jpg', 'IMG_1.jpg'],
+    );
   });
 });

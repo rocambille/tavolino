@@ -1,4 +1,5 @@
 import type { Page } from './page-transcription.ts';
+import { orderPhotos } from './photo-order.ts';
 
 export type PageGap = {
   firstPageNumber: number;
@@ -10,8 +11,12 @@ export type PageGap = {
 // misplaced: the printed page numbers decide. A page with no printed number
 // (a title page, a blurry one) stays right after the page it followed.
 
-export function orderPages(pages: Page[]): Page[] {
-  const pageGroups: Page[][] = [];
+// Anything with a page number can be ordered this way, such as photos not
+// read yet, which have none.
+export function orderPages<NumberedPage extends { pageNumber: number | null }>(
+  pages: NumberedPage[],
+): NumberedPage[] {
+  const pageGroups: NumberedPage[][] = [];
   for (const page of pages) {
     const previousPageGroup = pageGroups.at(-1);
     if (page.pageNumber === null && previousPageGroup !== undefined) {
@@ -21,6 +26,18 @@ export function orderPages(pages: Page[]): Page[] {
     }
   }
   return pageGroups.toSorted((first, second) => sortKeyOf(first) - sortKeyOf(second)).flat();
+}
+
+// Photos being read, in the order of their pages. A photo not read yet has no
+// page number: it stays after the photo its name puts it after.
+export function orderPhotosByPage<
+  Photo extends { name: string; page: { pageNumber: number | null } | undefined },
+>(photos: Photo[]): Photo[] {
+  const numberedPhotos = orderPhotos(photos).map((photo) => ({
+    photo,
+    pageNumber: photo.page?.pageNumber ?? null,
+  }));
+  return orderPages(numberedPhotos).map(({ photo }) => photo);
 }
 
 // A gap is a run of page numbers no page carries. The unnumbered photos found
@@ -49,6 +66,6 @@ export function findPageGaps(orderedPages: Page[]): PageGap[] {
 }
 
 // Leading unnumbered pages (title page, cast list) come first.
-function sortKeyOf(pageGroup: Page[]): number {
+function sortKeyOf(pageGroup: { pageNumber: number | null }[]): number {
   return pageGroup[0]?.pageNumber ?? -Infinity;
 }

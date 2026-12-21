@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { convertExcerpt, convertPlay } from '../../src/core/conversion.ts';
+import { assemblePlay, convertExcerpt, convertPlay } from '../../src/core/conversion.ts';
 import type { TranscribedPage } from '../../src/core/page-transcription.ts';
 
 type Transcriptions = Record<string, TranscribedPage>;
@@ -90,5 +90,25 @@ describe('convertExcerpt', () => {
 
     assert.equal(play, '@Molière\nOui.\n\n## Scène 2\n\n@Le baron\nDe quoi ?\n');
     assert.match(report, /## Syntax errors in play.md\n\nNone\./);
+  });
+});
+
+describe('assemblePlay', () => {
+  it('puts pages already read in order, and finds the missing ones', () => {
+    const pages = [
+      { ...p10, photoName: 'p10.jpeg', pageNumber: 12 },
+      { ...p10, photoName: 'p9.jpeg', pageNumber: 9, text: '# Acte I\n\n@Molière\nOui.' },
+    ];
+
+    const { orderedPages, pageGaps, play } = assemblePlay(pages);
+
+    assert.deepEqual(
+      orderedPages.map(({ photoName }) => photoName),
+      ['p9.jpeg', 'p10.jpeg'],
+    );
+    assert.deepEqual(pageGaps, [
+      { firstPageNumber: 10, lastPageNumber: 11, unnumberedPhotoNames: [] },
+    ]);
+    assert.equal(play, '# Acte I\n\n@Molière\nOui.\n\n@Le baron\nDe quoi ?\n');
   });
 });

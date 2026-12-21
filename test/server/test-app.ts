@@ -1,0 +1,34 @@
+// Starts the web app on a free port, with an empty database in memory. Photos
+// are read by a fake transcriber: tests never call the model.
+
+import { createServer } from 'node:http';
+import { openDatabase } from '../../src/adapters/database.ts';
+import type { Photo } from '../../src/adapters/local-files.ts';
+import { createPhotoReader } from '../../src/adapters/photo-reader.ts';
+import type { TranscribedPage } from '../../src/core/page-transcription.ts';
+import { createRequestHandler } from '../../src/server/request-handler.ts';
+
+export type TestApp = Awaited<ReturnType<typeof startApp>>;
+
+export async function startApp(
+  context: { after: (cleanUp: () => void) => void },
+  transcribePhoto: (photo: Photo) => Promise<TranscribedPage> = async () => {
+    throw new Error('This test reads no photo.');
+  },
+) {
+  const database = openDatabase(':memory:');
+  const photoReader = createPhotoReader(database, transcribePhoto);
+  const server = createServer(
+    createRequestHandler({ database, publicUrl: 'https://imparator.example', photoReader }),
+  );
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  context.after(() => server.close());
+  const address = server.address();
+  if (address === null || typeof address === 'string') {
+    throw new Error('The test server has no port.');
+  }
+  const origin = `http://127.0.0.1:${address.port}`;
+  const open = (path: string, init: RequestInit = {}) =>
+    fetch(origin + path, { redirect: 'manual', ...init });
+  return { database, open, photoReader };
+}

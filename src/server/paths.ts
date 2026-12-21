@@ -21,10 +21,20 @@ export const VOTE_ACTION = 'voter';
 export const NOTE_ACTION = 'noter';
 export const SHARE_NOTE_ACTION = 'partager-note';
 export const DELETE_NOTE_ACTION = 'supprimer-note';
+export const PHOTOS_ACTION = 'photos';
+export const PHOTO_ACTION = 'photo';
+export const IMAGE_ACTION = 'image';
+export const CORRECT_PAGE_ACTION = 'corriger-page';
+export const REPLACE_PHOTO_ACTION = 'remplacer-photo';
+export const REMOVE_PHOTO_ACTION = 'retirer-photo';
+export const RETRY_READING_ACTION = 'relancer-lecture';
+export const PUBLISH_ACTION = 'publier';
+export const DELETE_PHOTOS_ACTION = 'supprimer-photos';
 
 // Anchors on the pages, to come back where the teacher or the member was.
 export const TROUPE_ANCHOR = 'troupe';
 export const WHOLE_PLAY_ANCHOR = 'personnages';
+export const PHOTOS_ANCHOR = 'photos';
 
 export function anchorOf(id: number): string {
   return `p${id}`;

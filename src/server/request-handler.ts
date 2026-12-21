@@ -13,26 +13,46 @@ import { NOT_FOUND, SECURITY_HEADERS, sendReply } from './http.ts';
 import { renderImparatoTextPage, renderMessagePage } from './pages.ts';
 import {
   CASTING_ACTION,
+  CORRECT_PAGE_ACTION,
   CREATION_PATH,
   CUT_ACTION,
   DELETE_NOTE_ACTION,
+  DELETE_PHOTOS_ACTION,
+  IMAGE_ACTION,
   IMPARATO_EXPORT,
   IMPARATO_EXPORT_WITH_CUTS,
   MEMBER_PATH,
   MEMBERS_ACTION,
   NOTE_ACTION,
   PERSONAL_LINK_ACTION,
+  PHOTO_ACTION,
+  PHOTOS_ACTION,
   PICK_ACTION,
+  PUBLISH_ACTION,
   REMOVE_MEMBER_ACTION,
+  REMOVE_PHOTO_ACTION,
+  REPLACE_PHOTO_ACTION,
   REPLACE_TEACHER_LINK_ACTION,
   REPLACE_TROUPE_LINK_ACTION,
   RESTORE_ACTION,
+  RETRY_READING_ACTION,
   SHARE_NOTE_ACTION,
   TEACHER_PATH,
   TROUPE_PATH,
   VOTE_ACTION,
   VOTES_ACTION,
 } from './paths.ts';
+import {
+  addPhotosFromForm,
+  correctPageFromForm,
+  deletePhotosOfPlay,
+  publish,
+  removePhotoOfPlay,
+  replacePhotoFromForm,
+  retryReading,
+  showPhotoImage,
+  showPhotoPage,
+} from './photo-routes.ts';
 import {
   addMembersFromForm,
   createPlayFromForm,
@@ -137,6 +157,24 @@ async function replyTo(routeName: string, route: Route): Promise<Reply> {
       return showCastingPage(route);
     case `POST ${TEACHER_PATH}/${CASTING_ACTION}`:
       return saveCastingFromForm(route);
+    case `POST ${TEACHER_PATH}/${PHOTOS_ACTION}`:
+      return addPhotosFromForm(route);
+    case `GET ${TEACHER_PATH}/${PHOTO_ACTION}`:
+      return showPhotoPage(route);
+    case `GET ${TEACHER_PATH}/${IMAGE_ACTION}`:
+      return showPhotoImage(route);
+    case `POST ${TEACHER_PATH}/${CORRECT_PAGE_ACTION}`:
+      return correctPageFromForm(route);
+    case `POST ${TEACHER_PATH}/${REPLACE_PHOTO_ACTION}`:
+      return replacePhotoFromForm(route);
+    case `POST ${TEACHER_PATH}/${REMOVE_PHOTO_ACTION}`:
+      return removePhotoOfPlay(route);
+    case `POST ${TEACHER_PATH}/${RETRY_READING_ACTION}`:
+      return retryReading(route);
+    case `POST ${TEACHER_PATH}/${PUBLISH_ACTION}`:
+      return publish(route);
+    case `POST ${TEACHER_PATH}/${DELETE_PHOTOS_ACTION}`:
+      return deletePhotosOfPlay(route);
     case `GET ${TEACHER_PATH}/${IMPARATO_EXPORT}`:
     case `GET ${TEACHER_PATH}/${IMPARATO_EXPORT_WITH_CUTS}`:
       return showImparatoText(

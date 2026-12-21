@@ -5,8 +5,14 @@
 const WHATSAPP_PHOTO_NAME = /^WhatsApp Image (.+) at ([\d.]+)(?: \((\d+)\))?\.\w+$/;
 
 export function orderPhotoNames(photoNames: string[]): string[] {
-  return photoNames.toSorted((first, second) =>
-    sortKeyOf(first).localeCompare(sortKeyOf(second), 'en', { numeric: true }),
+  return orderPhotos(photoNames.map((name) => ({ name }))).map(({ name }) => name);
+}
+
+// Photos with the same name (some phones name every photo "image.jpg") keep
+// the order they came in.
+export function orderPhotos<Photo extends { name: string }>(photos: Photo[]): Photo[] {
+  return photos.toSorted((first, second) =>
+    sortKeyOf(first.name).localeCompare(sortKeyOf(second.name), 'en', { numeric: true }),
   );
 }
 

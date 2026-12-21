@@ -32,7 +32,9 @@ tests do.
   after changing the skills.
 - `npm start`: run the web app (`PORT`, default 3000; `PUBLIC_URL`, the
   address people open, used to write full links; `DATABASE_PATH`, default
-  `data/imparator.sqlite`).
+  `data/imparator.sqlite`). It reads the photos teachers send with Claude,
+  which **costs money** for each photo not read before; without credentials,
+  the readings fail and can be started again.
 - `npm run creation-link -- "<who it is for>"`: print a new creation link to
   give to a teacher. Free.
 - `npm run evaluate`: convert every fixture and compare with its proofread

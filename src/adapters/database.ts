@@ -56,6 +56,24 @@ const SCHEMA = `
     text TEXT NOT NULL,
     is_shared INTEGER NOT NULL DEFAULT 0
   ) STRICT;
+
+  -- page is what was read from the photo, as JSON, and stays NULL until then.
+  CREATE TABLE IF NOT EXISTS photos (
+    id INTEGER PRIMARY KEY,
+    play_id INTEGER NOT NULL REFERENCES plays (id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    bytes BLOB NOT NULL,
+    content_hash TEXT NOT NULL,
+    page TEXT,
+    has_failed INTEGER NOT NULL DEFAULT 0
+  ) STRICT;
+
+  -- Every page the model read, found by its photo's content, whatever play
+  -- it was sent for: a photo is never paid for twice.
+  CREATE TABLE IF NOT EXISTS read_pages (
+    content_hash TEXT PRIMARY KEY,
+    page TEXT NOT NULL
+  ) STRICT;
 `;
 
 export function openDatabase(path: string): DatabaseSync {

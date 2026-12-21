@@ -31,10 +31,12 @@ import {
   anchorOf,
   CASTING_ACTION,
   MEMBER_PATH,
+  PHOTOS_ANCHOR,
   TEACHER_PATH,
   TROUPE_ANCHOR,
   TROUPE_PATH,
 } from './paths.ts';
+import { isInPreparation, photoIdsOf, renderPreparation } from './photo-routes.ts';
 import { renderCastingPage, renderPersonalLinkPage } from './troupe-pages.ts';
 
 const MAX_FIRST_NAME_LENGTH = 50;
@@ -65,8 +67,14 @@ export async function createPlayFromForm({ app, secret, request }: Route): Promi
   if (title === '' || title.length > MAX_TITLE_LENGTH) {
     return formError(title, 'Donnez un titre à la pièce.');
   }
-  if (!(playFile instanceof File)) {
-    return formError(title, 'Choisissez le fichier play.md de la pièce.');
+  // Without a play.md, the play is read from photos, sent next.
+  if (!(playFile instanceof File) || playFile.size === 0) {
+    const { teacherSecret } = createPlay(app.database, {
+      title,
+      structure: { acts: [] },
+      cutIds: new Set(),
+    });
+    return redirect(`${TEACHER_PATH}/${teacherSecret}#${PHOTOS_ANCHOR}`);
   }
   const { structure, cutIds } = parseStruckCuts(parsePlay(withUnixLineEnds(await playFile.text())));
   if (structure.acts.length === 0) {
@@ -81,12 +89,16 @@ export function showTeacherPage({ app, secret }: Route): Reply {
   if (play === undefined) {
     return NOT_FOUND;
   }
+  if (isInPreparation(play.structure)) {
+    return { status: 200, html: renderPreparation(app, play, secret) };
+  }
   const members = membersOf(app.database, play.id);
   const html = renderTeacherPage({
     play,
     members,
     // The teacher sees every note, shared or not.
     shownNotes: withFirstNames(rehearsalNotesOf(app.database, play.id), members),
+    photoIds: photoIdsOf(app, play),
     teacherPath: `${TEACHER_PATH}/${secret}`,
     teacherLink: `${app.publicUrl}${TEACHER_PATH}/${secret}`,
     troupeLink: `${app.publicUrl}${TROUPE_PATH}/${play.troupeSecret}`,

@@ -11,8 +11,11 @@ import { renderNotes } from './note-html.ts';
 import {
   anchorOf,
   CUT_ACTION,
+  DELETE_PHOTOS_ACTION,
   IMPARATO_EXPORT,
   IMPARATO_EXPORT_WITH_CUTS,
+  PHOTO_ACTION,
+  PHOTOS_ANCHOR,
   REPLACE_TEACHER_LINK_ACTION,
   REPLACE_TROUPE_LINK_ACTION,
   RESTORE_ACTION,
@@ -50,18 +53,24 @@ ${error === undefined ? '' : `<p class="error" role="alert">${escapeHtml(error)}
   <label>Titre de la pièce
     <input name="title" value="${escapeHtml(title)}" required maxlength="200">
   </label>
-  <label>Texte de la pièce (fichier play.md)
-    <input name="play" type="file" accept=".md,text/markdown,text/plain" required>
-  </label>
+  <p>Vous enverrez ensuite les photos du livre.</p>
+  <details class="text-import">
+    <summary>J’ai déjà le texte de la pièce</summary>
+    <label>Texte de la pièce (fichier play.md)
+      <input name="play" type="file" accept=".md,text/markdown,text/plain">
+    </label>
+  </details>
   <button>Créer la pièce</button>
 </form>`,
   );
 }
 
+// The photo ids, in page order, lead to the photos the play was read from.
 export function renderTeacherPage({
   play,
   members,
   shownNotes,
+  photoIds,
   teacherPath,
   teacherLink,
   troupeLink,
@@ -69,6 +78,7 @@ export function renderTeacherPage({
   play: ShownPlay;
   members: Member[];
   shownNotes: ShownNote[];
+  photoIds: number[];
   teacherPath: string;
   teacherLink: string;
   troupeLink: string;
@@ -86,7 +96,18 @@ export function renderTeacherPage({
     <button class="secondary">Remplacer le lien de la troupe</button>
   </form>
 </section>
-<section class="link warning">
+${renderTeacherLinkSection(teacherPath, teacherLink)}
+${renderMembersSection({ members, teacherPath })}
+${renderPhotosSection(teacherPath, photoIds)}
+<p>« Couper » retire une scène ou une réplique de la version adaptée. Le texte
+d’origine est gardé : « Rétablir » la remet en place.</p>
+${renderImparatoLinks(teacherPath)}
+${renderPlay(play.structure, { cutIds: play.cutIds, teacherPath, shownNotes })}`,
+  );
+}
+
+export function renderTeacherLinkSection(teacherPath: string, teacherLink: string): string {
+  return `<section class="link warning">
   <h2>Votre lien de professeur</h2>
   <p><strong>Ne le partagez pas :</strong> il permet de tout faire sur la pièce.
   Envoyez-le-vous maintenant pour ne pas le perdre.</p>
@@ -95,13 +116,7 @@ export function renderTeacherPage({
     data-confirm="Ce lien cessera de fonctionner, et vous devrez garder le nouveau. Continuer ?">
     <button class="secondary">Remplacer mon lien</button>
   </form>
-</section>
-${renderMembersSection({ members, teacherPath })}
-<p>« Couper » retire une scène ou une réplique de la version adaptée. Le texte
-d’origine est gardé : « Rétablir » la remet en place.</p>
-${renderImparatoLinks(teacherPath)}
-${renderPlay(play.structure, { cutIds: play.cutIds, teacherPath, shownNotes })}`,
-  );
+</section>`;
 }
 
 // A member who picked a first name can write notes; anyone else reads the
@@ -214,6 +229,23 @@ ${acts
   ])
   .join('\n')}
 </article>`;
+}
+
+function renderPhotosSection(teacherPath: string, photoIds: number[]): string {
+  const [firstPhotoId] = photoIds;
+  if (firstPhotoId === undefined) {
+    return '';
+  }
+  const path = escapeHtml(teacherPath);
+  return `<section id="${PHOTOS_ANCHOR}">
+<h2>Les photos du livre</h2>
+<p><a href="${path}/${PHOTO_ACTION}/${firstPhotoId}">Revoir les ${photoIds.length} photos</a>.
+Vous seul les voyez.</p>
+<form method="post" action="${path}/${DELETE_PHOTOS_ACTION}"
+  data-confirm="Les photos seront supprimées. Le texte de la pièce reste. Continuer ?">
+  <button class="secondary">Supprimer les photos</button>
+</form>
+</section>`;
 }
 
 function renderImparatoLinks(path: string): string {
