@@ -168,6 +168,25 @@ describe('web app', () => {
     assert.match(reply.headers.get('content-security-policy') ?? '', /default-src 'none'/);
   });
 
+  it('compresses pages in the best way the browser takes', async (context) => {
+    const app = await startApp(context);
+    const teacherPath = await createPlayThroughForm(app);
+    const pageWith = (acceptEncoding: string) =>
+      app.open(teacherPath, { headers: { 'Accept-Encoding': acceptEncoding } });
+
+    const brotliReply = await pageWith('gzip, deflate, br');
+    const gzipReply = await pageWith('gzip, deflate');
+    const plainReply = await pageWith('br;q=0, identity');
+    const brotliPage = await brotliReply.text();
+
+    assert.equal(brotliReply.headers.get('content-encoding'), 'br');
+    assert.equal(gzipReply.headers.get('content-encoding'), 'gzip');
+    assert.equal(plainReply.headers.get('content-encoding'), null);
+    assert.equal(brotliReply.headers.get('vary'), 'Accept-Encoding');
+    assert.equal(brotliPage, await gzipReply.text());
+    assert.equal(brotliPage, await plainReply.text());
+  });
+
   it('serves its script and style sheet', async (context) => {
     const app = await startApp(context);
 

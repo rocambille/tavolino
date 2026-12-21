@@ -10,7 +10,7 @@ import { removeCuts, strikeCuts } from '../core/cuts.ts';
 import { formatPlay } from '../core/play-structure.ts';
 import { correctFromForm, showCorrectionForm } from './correction-routes.ts';
 import type { App, Reply, Route } from './http.ts';
-import { NOT_FOUND, SECURITY_HEADERS, sendReply } from './http.ts';
+import { NOT_FOUND, SECURITY_HEADERS, sendReply, sendText } from './http.ts';
 import { renderImparatoTextPage, renderMessagePage } from './pages.ts';
 import {
   CASTING_ACTION,
@@ -90,7 +90,7 @@ const ASSETS = new Map(
   [
     ['/app.css', 'text/css; charset=utf-8'],
     ['/app.js', 'text/javascript; charset=utf-8'],
-  ].map(([path = '', contentType]) => [
+  ].map(([path = '', contentType = '']) => [
     path,
     { contentType, content: readFileSync(new URL(`./public${path}`, import.meta.url)) },
   ]),
@@ -105,7 +105,7 @@ export function createRequestHandler(app: App) {
       console.error(error);
       if (!response.headersSent) {
         const html = renderMessagePage('Une erreur est survenue. Réessayez plus tard.');
-        sendReply(response, { status: 500, html });
+        sendReply(request, response, { status: 500, html });
       }
     }
   };
@@ -120,12 +120,16 @@ async function handleRequest(
   const isRead = request.method === 'GET' || request.method === 'HEAD';
   const asset = ASSETS.get(pathname);
   if (asset !== undefined && isRead) {
-    response.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': asset.contentType });
-    response.end(asset.content);
+    sendText(request, response, {
+      status: 200,
+      headers: { ...SECURITY_HEADERS, 'Content-Type': asset.contentType },
+      text: asset.content,
+    });
   } else {
     const [, space, secret = '', action = '', id = ''] = ROUTE.exec(pathname) ?? [];
     const route = { app, secret, action, id: Number(id), request };
     sendReply(
+      request,
       response,
       await replyTo(`${isRead ? 'GET' : request.method} ${space}${action}`, route),
     );

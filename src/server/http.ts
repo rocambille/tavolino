@@ -3,6 +3,7 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { DatabaseSync } from 'node:sqlite';
+import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import type { PhotoReader } from '../adapters/photo-reader.ts';
 import { renderMessagePage } from './pages.ts';
 
@@ -29,6 +30,12 @@ const MAX_BODY_BYTES = 2_000_000;
 // Phones send photos of 3 to 8 MB. The page shrinks them before sending them
 // one by one; without its script, a few go at once.
 export const MAX_PHOTOS_BODY_BYTES = 60_000_000;
+const MIN_COMPRESSED_BYTES = 1024;
+// Quality 5 compresses a whole play in a few milliseconds, close to the
+// best size; the highest quality takes a hundred times longer.
+const BROTLI_QUALITY = 5;
+// In order of preference.
+const COMPRESSIONS = ['br', 'gzip'] as const;
 // Chrome keeps a cookie 400 days at most.
 const MEMBER_COOKIE_SECONDS = 400 * 24 * 60 * 60;
 
@@ -116,7 +123,7 @@ export function memberSecretOf(request: IncomingMessage, playId: number): string
   return undefined;
 }
 
-export function sendReply(response: ServerResponse, reply: Reply): void {
+export function sendReply(request: IncomingMessage, response: ServerResponse, reply: Reply): void {
   const headers = {
     ...SECURITY_HEADERS,
     ...(reply.cookie === undefined ? {} : { 'Set-Cookie': reply.cookie }),
@@ -125,12 +132,63 @@ export function sendReply(response: ServerResponse, reply: Reply): void {
     response.writeHead(reply.status, { ...headers, Location: reply.location });
     response.end();
   } else if ('jpeg' in reply) {
+    // A JPEG is compressed already.
     response.writeHead(reply.status, { ...headers, 'Content-Type': 'image/jpeg' });
     response.end(reply.jpeg);
   } else {
-    response.writeHead(reply.status, { ...headers, 'Content-Type': 'text/html; charset=utf-8' });
-    response.end(reply.html);
+    sendText(request, response, {
+      status: reply.status,
+      headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' },
+      text: reply.html,
+    });
   }
+}
+
+// The page of a whole play weighs a few hundred kB, mostly markup repeated
+// for each speech: compressed, it weighs about ten times less. Browsers ask
+// for Brotli over HTTPS only, and for gzip everywhere.
+export function sendText(
+  request: IncomingMessage,
+  response: ServerResponse,
+  {
+    status,
+    headers,
+    text,
+  }: { status: number; headers: Record<string, string>; text: string | Buffer },
+): void {
+  const encoding = encodingFor(request.headers['accept-encoding'], Buffer.byteLength(text));
+  const compressedHeaders = { ...headers, Vary: 'Accept-Encoding' };
+  if (encoding === 'br') {
+    const body = brotliCompressSync(text, {
+      params: { [constants.BROTLI_PARAM_QUALITY]: BROTLI_QUALITY },
+    });
+    response.writeHead(status, { ...compressedHeaders, 'Content-Encoding': 'br' });
+    response.end(body);
+  } else if (encoding === 'gzip') {
+    response.writeHead(status, { ...compressedHeaders, 'Content-Encoding': 'gzip' });
+    response.end(gzipSync(text));
+  } else {
+    response.writeHead(status, compressedHeaders);
+    response.end(text);
+  }
+}
+
+// Small texts are sent as they are: compressing them saves almost nothing.
+function encodingFor(
+  acceptEncoding: string | undefined,
+  byteCount: number,
+): 'br' | 'gzip' | undefined {
+  if (byteCount < MIN_COMPRESSED_BYTES) {
+    return undefined;
+  }
+  // "gzip, deflate, br", or "br;q=1.0, gzip;q=0.8": an encoding with q=0 is
+  // refused.
+  const accepted = (acceptEncoding ?? '')
+    .split(',')
+    .map((entry) => entry.trim().split(/\s*;\s*/))
+    .filter(([, quality]) => quality === undefined || Number(quality.replace('q=', '')) > 0)
+    .map(([encoding]) => encoding);
+  return COMPRESSIONS.find((encoding) => accepted.includes(encoding));
 }
 
 function memberCookieName(playId: number): string {
