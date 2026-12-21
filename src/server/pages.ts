@@ -262,7 +262,7 @@ function correctedTextOf(target: Scene | Block): string {
 }
 
 export function renderMessagePage(message: string): string {
-  return renderLayout('Imparator', `<p class="message">${escapeHtml(message)}</p>`);
+  return renderLayout('Tavolino', `<p class="message">${escapeHtml(message)}</p>`);
 }
 
 export function renderPlay({ acts }: PlayStructure, display: PlayDisplay): string {

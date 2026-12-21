@@ -29,6 +29,6 @@ const server = createServer(
   createRequestHandler({ database, publicUrl: settings.publicUrl, photoReader }),
 );
 server.listen(settings.port, () => {
-  console.log(`Imparator listens on ${settings.publicUrl}`);
+  console.log(`Tavolino listens on ${settings.publicUrl}`);
 });
 void photoReader.wake();

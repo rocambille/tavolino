@@ -3,7 +3,7 @@ name: clean-code
 description: Coding and review rules for this repository (Clean Code, KISS first, Ottinger's naming rules, TypeScript conventions). Use whenever writing, refactoring or reviewing TypeScript in this project.
 ---
 
-# Clean code for Imparator
+# Clean code for Tavolino
 
 When two rules conflict, the one listed first wins.
 
@@ -50,7 +50,7 @@ Names follow the glossary in `AGENTS.md`.
     enclosing object (`scene.number`), not through prefixes
     (`sceneNumber` inside the scene module).
 14. **Don't add gratuitous context.** Don't prefix everything with the
-    project name (`imparatorParse`).
+    project name (`tavolinoParse`).
 
 ## 3. Types
 

@@ -71,8 +71,8 @@ describe('web app', () => {
     const teacherPage = await (await app.open(teacherPath)).text();
 
     assert.match(teacherPath, /^\/professeur\/[\w-]{22}$/);
-    assert.ok(teacherPage.includes(`https://imparator.example${teacherPath}`));
-    assert.match(teacherPage, /https:\/\/imparator\.example\/troupe\/[\w-]{22}/);
+    assert.ok(teacherPage.includes(`https://tavolino.example${teacherPath}`));
+    assert.match(teacherPage, /https:\/\/tavolino\.example\/troupe\/[\w-]{22}/);
   });
 
   it('lets the troupe read the play, its text escaped', async (context) => {

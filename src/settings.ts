@@ -8,5 +8,5 @@ export const settings = {
   port,
   // The address people open, used to write full links.
   publicUrl: process.env.PUBLIC_URL ?? `http://localhost:${port}`,
-  databasePath: process.env.DATABASE_PATH ?? 'data/imparator.sqlite',
+  databasePath: process.env.DATABASE_PATH ?? 'data/tavolino.sqlite',
 };

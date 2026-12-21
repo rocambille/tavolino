@@ -19,7 +19,7 @@ export async function startApp(
   const database = openDatabase(':memory:');
   const photoReader = createPhotoReader(database, transcribePhoto);
   const server = createServer(
-    createRequestHandler({ database, publicUrl: 'https://imparator.example', photoReader }),
+    createRequestHandler({ database, publicUrl: 'https://tavolino.example', photoReader }),
   );
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   context.after(() => server.close());
