@@ -235,8 +235,8 @@ function renderReadPage(photo: StoredPhoto, teacherPath: string, canProofread: b
   <label>Texte
     <textarea name="text" rows="20" maxlength="${MAX_PAGE_TEXT_LENGTH}">${escapeHtml(page.text)}</textarea>
   </label>
-  <p class="hint">Un acte commence par « # », une scène par « ## ». Le nom du
-  personnage, précédé de « @ », est seul sur sa ligne avant sa réplique. Les
+  <p class="hint">Un acte commence par «&nbsp;#&nbsp;», une scène par «&nbsp;##&nbsp;». Le nom du
+  personnage, précédé de «&nbsp;@&nbsp;», est seul sur sa ligne avant sa réplique. Les
   didascalies sont entre parenthèses.</p>
   <button>Enregistrer la page</button>
 </form>`;

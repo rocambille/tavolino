@@ -78,8 +78,8 @@ describe('aliases', () => {
     assert.match(text, /^@Dupont et Dupont:Dupont\+Et Dupont$/m);
     assert.match(text, /^@Attale:Célie \(à part\)$/m);
     const casting = await (await app.open(`${teacherPath}/casting`)).text();
-    assert.match(casting, /« Attale » désigne Célie/);
-    assert.match(casting, /« Dupont et Dupont » désigne Dupont et Et Dupont/);
+    assert.match(casting, /«&nbsp;Attale&nbsp;» désigne Célie/);
+    assert.match(casting, /«&nbsp;Dupont et Dupont&nbsp;» désigne Dupont et Et Dupont/);
   });
 
   it('casts the characters an alias stands for, not the alias', async (context) => {

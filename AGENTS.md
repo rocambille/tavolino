@@ -103,7 +103,8 @@ The rules below keep the conversion reusable in a browser later:
   request handler that wires them to the adapters. Every text in a page is
   escaped, and a GET request never changes anything (WhatsApp opens links to
   preview them). French text in pages keeps guillemets with their words,
-  `«&nbsp;…&nbsp;»`: a « once ended a line on its own.
+  `«&nbsp;…&nbsp;»`, or `«\u00a0…\u00a0»` in text that gets escaped: a «
+  once ended a line on its own.
 
 Create these folders when the first piece of code needs them, not before.
 

@@ -371,7 +371,7 @@ function renderAliasSection(
   const path = escapeHtml(teacherPath);
   const items = aliases.map(
     ({ id, name, characters: aliasCharacters }) =>
-      `<li>« ${escapeHtml(name)} » désigne ${escapeHtml(NAME_LIST.format(aliasCharacters))}
+      `<li>«&nbsp;${escapeHtml(name)}&nbsp;» désigne ${escapeHtml(NAME_LIST.format(aliasCharacters))}
   <form method="post" action="${path}/${ALIASES}/${id}/${DELETION}"><button>Annuler</button></form></li>`,
   );
   const aliasCharacters = new Set(aliases.flatMap((alias) => alias.characters));
@@ -388,8 +388,8 @@ function renderAliasSection(
   const typedCharacter = sentCharacters.find((character) => !characters.includes(character)) ?? '';
   return `<section id="${ALIASES_ANCHOR}">
 <h2>Noms qui désignent d’autres personnages</h2>
-<p>Quand le livre donne un nom à plusieurs personnages (« Dupont et Dupont »),
-ou un autre nom à l’un d’eux (Célie déguisée en « Attale »), dites qui parle :
+<p>Quand le livre donne un nom à plusieurs personnages («&nbsp;Dupont et Dupont&nbsp;»),
+ou un autre nom à l’un d’eux (Célie déguisée en «&nbsp;Attale&nbsp;»), dites qui parle :
 dans toute la pièce, ses répliques sont les leurs, pour les votes, la
 distribution et le texte pour Imparato. Le texte garde le nom du livre.</p>
 ${

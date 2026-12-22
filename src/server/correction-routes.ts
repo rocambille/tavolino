@@ -48,7 +48,7 @@ export async function correctFromForm({ app, secret, id, request }: Route): Prom
   if (corrected === undefined) {
     const error = isScene
       ? 'Donnez un titre à la scène, sur une seule ligne.'
-      : 'Le texte ne peut être ni vide, ni commencer un acte ou une scène (une ligne « # »).';
+      : 'Le texte ne peut être ni vide, ni commencer un acte ou une scène (une ligne «\u00a0#\u00a0»).';
     const teacherPath = `${TEACHER_PATH}/${secret}`;
     const html = renderCorrectionPage({ title: play.title, target, teacherPath, text, error });
     return { status: 400, html };

@@ -492,7 +492,7 @@ describe('web app', () => {
       votesAfter,
       /Vous jouez :<\/p>\n<ul class="roles">\n<li><a href="\/troupe\/[\w-]+#p1">Scène 1<\/a> : Molière<\/li>\n<\/ul>/,
     );
-    assert.match(playPage, /Vos répliques sont signalées par « · vous »/);
+    assert.match(playPage, /Vos répliques sont signalées par «&nbsp;· vous&nbsp;»/);
     assert.match(playPage, /<div class="speech own" id="p2">/);
     assert.match(playPage, /<div class="speech" id="p4">/);
     assert.doesNotMatch(anonymousPage, /speech own/);

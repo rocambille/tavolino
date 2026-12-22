@@ -123,8 +123,8 @@ ${renderChangesMark(teacherPath)}
 ${renderTeacherLinkSection(teacherPath, teacherLink)}
 ${renderMembersSection({ members, teacherPath })}
 ${renderPhotosSection(teacherPath, photoIds)}
-<p>« Couper » retire une scène ou une réplique de la version adaptée. Le texte
-d’origine est gardé : « Rétablir » la remet en place.</p>
+<p>«&nbsp;Couper&nbsp;» retire une scène ou une réplique de la version adaptée. Le texte
+d’origine est gardé : «&nbsp;Rétablir&nbsp;» la remet en place.</p>
 ${renderImparatoLinks(teacherPath)}
 ${renderPlay(play.structure, { cutIds: play.cutIds, teacherPath, shownNotes })}`,
     renderContents(play.structure, { cutIds: play.cutIds }),
@@ -167,8 +167,8 @@ export function renderTroupePage({
   const identityLine =
     firstName === undefined
       ? `<p>Pour prendre des notes, choisissez votre prénom sur la page ${votesLink}.</p>`
-      : `<p>Vous êtes <strong>${escapeHtml(firstName)}</strong>. « ✎ Noter », sous une réplique
-ou une scène, garde une indication du professeur à sa place.${roles.length === 0 ? '' : ` Vos répliques sont signalées par « ${OWN_SPEECH_MARK} ».`}</p>`;
+      : `<p>Vous êtes <strong>${escapeHtml(firstName)}</strong>. «&nbsp;✎ Noter&nbsp;», sous une réplique
+ou une scène, garde une indication du professeur à sa place.${roles.length === 0 ? '' : ` Vos répliques sont signalées par «&nbsp;${OWN_SPEECH_MARK}&nbsp;».`}</p>`;
   return renderLayout(
     play.title,
     `${renderOpenedLinkMark({ playId: play.id, title: play.title, kind: 'troupeLink' })}
@@ -287,8 +287,8 @@ export function renderCorrectionPage({
       : `<label>Texte
     <textarea name="text" rows="10" required maxlength="${MAX_CORRECTED_TEXT_LENGTH}"${invalidFieldAttributes(error)}>${escapeHtml(text)}</textarea>
   </label>
-  <p class="hint">Le nom du personnage, précédé de « @ », est seul sur sa ligne
-  avant sa réplique : une nouvelle ligne « @… » commence une autre réplique. Les
+  <p class="hint">Le nom du personnage, précédé de «&nbsp;@&nbsp;», est seul sur sa ligne
+  avant sa réplique : une nouvelle ligne «&nbsp;@…&nbsp;» commence une autre réplique. Les
   didascalies sont entre parenthèses.</p>`;
   return renderLayout(
     `Corriger · ${title}`,

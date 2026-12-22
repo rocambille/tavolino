@@ -237,10 +237,10 @@ async function readSentPhotos(request: IncomingMessage): Promise<SentPhoto[] | R
   for (const file of files) {
     const bytes = withoutJpegMetadata(new Uint8Array(await file.arrayBuffer()));
     if (bytes === undefined) {
-      return messageReply(415, `« ${file.name} » n’est pas une photo au format JPEG.`);
+      return messageReply(415, `«\u00a0${file.name}\u00a0» n’est pas une photo au format JPEG.`);
     }
     if (bytes.length > MAX_PHOTO_BYTES) {
-      return messageReply(413, `« ${file.name} » est trop lourde.`);
+      return messageReply(413, `«\u00a0${file.name}\u00a0» est trop lourde.`);
     }
     sentPhotos.push({ name: file.name.slice(0, MAX_PHOTO_NAME_LENGTH), bytes });
   }
