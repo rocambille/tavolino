@@ -9,7 +9,15 @@ const HTML_ESCAPES: Record<string, string> = {
   "'": '&#39;',
 };
 
-export function renderLayout(title: string, body: string): string {
+// A page with a navigation, such as the list of scenes, puts it before its
+// main content, with a link to skip it that shows on keyboard focus.
+export function renderLayout(title: string, body: string, navigation = ''): string {
+  const navigationHtml =
+    navigation === ''
+      ? ''
+      : `<a class="skip-link" href="#main">Aller au contenu</a>
+${navigation}
+`;
   return `<!doctype html>
 <html lang="fr">
 <head>
@@ -21,7 +29,7 @@ export function renderLayout(title: string, body: string): string {
 <script src="/app.js" defer></script>
 </head>
 <body>
-<main>
+${navigationHtml}<main id="main">
 ${body}
 </main>
 </body>

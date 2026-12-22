@@ -21,6 +21,10 @@ describe('renderContents', () => {
     );
   });
 
+  it('is a navigation landmark of its own', () => {
+    assert.match(renderContents(play), /^<nav class="contents" aria-label="Scènes">\n<details>/);
+  });
+
   it('marks cut scenes', () => {
     assert.match(renderContents(play, { cutIds: new Set([3]) }), /<li class="cut"><a href="#p3"/);
   });

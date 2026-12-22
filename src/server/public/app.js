@@ -74,6 +74,7 @@ async function shareLink(button) {
   } else if (navigator.clipboard) {
     await navigator.clipboard.writeText(url);
     button.textContent = 'Lien copié';
+    announce('Lien copié');
   } else {
     button.previousElementSibling.select();
   }
@@ -90,6 +91,21 @@ async function copyText(button) {
     document.execCommand('copy');
   }
   button.textContent = 'Texte copié';
+  announce('Texte copié');
+}
+
+// A button that changes its own text is not always read out: a status line
+// is.
+function announce(message) {
+  let status = document.getElementById('announcement');
+  if (!status) {
+    status = document.createElement('p');
+    status.id = 'announcement';
+    status.className = 'visually-hidden';
+    status.setAttribute('role', 'status');
+    document.body.append(status);
+  }
+  status.textContent = message;
 }
 
 // One request per photo: a phone on a weak network sends a whole book this
@@ -196,10 +212,11 @@ function saveOpenedLinks(links) {
 // the list's summary, which stays in sight while reading. Cut scenes the
 // page hides are skipped.
 function followReading(contents) {
+  const details = contents.querySelector('details');
   const links = [...contents.querySelectorAll('a[data-place]')];
   const summaryPlace = document.createElement('span');
   summaryPlace.className = 'current-place';
-  contents.querySelector('summary').append(summaryPlace);
+  details.querySelector('summary').append(summaryPlace);
   let currentLink;
   let isUpdatePending = false;
 
@@ -235,8 +252,8 @@ function followReading(contents) {
   addEventListener('resize', requestUpdate);
   // Showing the cut scenes moves the others.
   addEventListener('change', requestUpdate);
-  contents.addEventListener('toggle', () => {
-    if (contents.open && currentLink !== undefined) {
+  details.addEventListener('toggle', () => {
+    if (details.open && currentLink !== undefined) {
       contents.scrollTop = currentLink.offsetTop - contents.clientHeight / 2;
     }
   });

@@ -1,7 +1,6 @@
 # Feuille de route
 
-Chaque étape donne quelque chose d'utilisable. Les neuf premières sont
-construites.
+Chaque étape donne quelque chose d'utilisable. Les dix sont construites.
 
 1. **Lire.** Créer une pièce avec le lien de création et un `play.md`, obtenir
    les deux liens, lire la pièce sur un téléphone.
@@ -23,9 +22,11 @@ construites.
 9. **Se repérer.** Le menu des scènes montre la scène en cours de lecture.
 10. **Accessibilité.** Vérifier toute l'application selon le RGAA (et les
     WCAG), et corriger. En dernier, pour couvrir les écrans des étapes
-    précédentes.
+    précédentes ([audit](accessibilite.md)).
 
 À faire aussi : **essayer l'application avec la troupe.** L'héberger, puis
 vérifier sur des téléphones, iPhone et Android, ce qu'aucun essai sur
 ordinateur ne montre : l'affichage, l'envoi des photos, et si le navigateur
-intégré à WhatsApp garde le prénom choisi et la liste des pièces.
+intégré à WhatsApp garde le prénom choisi et la liste des pièces. Y faire
+aussi les essais d'accessibilité qu'un outil ne remplace pas, avec VoiceOver
+et TalkBack.

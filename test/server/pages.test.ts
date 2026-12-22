@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { parsePlay } from '../../src/core/play-structure.ts';
-import { renderPlay, renderTextLine, renderTroupePage } from '../../src/server/pages.ts';
+import {
+  renderMessagePage,
+  renderNoteFormPage,
+  renderPlay,
+  renderTextLine,
+  renderTroupePage,
+} from '../../src/server/pages.ts';
 
 describe('renderTextLine', () => {
   it('puts stage directions in italics', () => {
@@ -105,6 +111,50 @@ describe('renderTroupePage', () => {
     assert.match(
       renderTroupePage({ ...reader, play: { ...shownPlay, cutIds: new Set([2]) } }),
       /Afficher les passages coupés/,
+    );
+  });
+});
+
+describe('accessibility', () => {
+  it('says in words that a passage is cut, for screen readers', () => {
+    const html = renderPlay(play, { cutIds: new Set([3]) });
+
+    assert.match(
+      html,
+      /<div class="speech cut" id="p3"><span class="visually-hidden">Passage coupé.<\/span>/,
+    );
+    assert.doesNotMatch(html, /id="p2"><span class="visually-hidden">/);
+  });
+
+  it('puts the scene menu before the main content, with a link to skip it', () => {
+    const shownPlay = { id: 1, title: 'Titre', structure: play, cutIds: new Set<number>() };
+
+    assert.match(
+      renderTroupePage({ ...reader, play: shownPlay }),
+      /<body>\n<a class="skip-link" href="#main">Aller au contenu<\/a>\n<nav class="contents"[\s\S]*<\/nav>\n<main id="main">/,
+    );
+    assert.doesNotMatch(renderMessagePage('Non.'), /skip-link/);
+  });
+
+  it('gives every message page a heading', () => {
+    assert.match(renderMessagePage('Ce lien ne fonctionne pas.'), /<h1>Tavolino<\/h1>/);
+  });
+
+  it('ties a form error to its field', () => {
+    const [speech] = play.acts[0]?.scenes[0]?.blocks.slice(1) ?? [];
+    const html =
+      speech &&
+      renderNoteFormPage({
+        title: 'Titre',
+        target: speech,
+        troupePath: '/troupe/s',
+        error: 'Non.',
+      });
+
+    assert.match(html ?? '', /<p class="error" id="form-error" role="alert">Non.<\/p>/);
+    assert.match(
+      html ?? '',
+      /<textarea name="text"[^>]* aria-invalid="true" aria-describedby="form-error">/,
     );
   });
 });

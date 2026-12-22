@@ -14,6 +14,8 @@ casts it. The app is designed in `docs/` (in French):
   relies on them.
 - `docs/decisions/`: one short record per structuring choice, with its status.
 - `docs/feuille-de-route.md`: the order of construction.
+- `docs/accessibilite.md`: the accessibility audit (RGAA), and what only a
+  person can check.
 
 These documents never describe tables, routes or folders: the code and the
 tests do.

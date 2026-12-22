@@ -36,7 +36,7 @@ export function renderPreparationPage({
 }): string {
   const path = escapeHtml(teacherPath);
   return renderLayout(
-    title,
+    `Photos · ${title}`,
     `${renderOpenedLinkMark({ playId, title, kind: 'teacherLink' })}
 <h1>${escapeHtml(title)}</h1>
 ${renderTeacherLinkSection(teacherPath, teacherLink)}
@@ -77,18 +77,18 @@ export function renderPhotoPage({
     throw new Error(`The photo ${photoId} is not one of the photos shown.`);
   }
   const path = escapeHtml(teacherPath);
-  const navigation = renderPhotoNavigation(photos, position, teacherPath);
+  const navigation = (label: string) => renderPhotoNavigation(photos, position, teacherPath, label);
   return renderLayout(
     `${pageLabelOf(photo)} · ${title}`,
     `<p><a href="${path}#${PHOTOS_ANCHOR}">← Toutes les photos</a></p>
 <h1>${escapeHtml(pageLabelOf(photo))}</h1>
 <p>Photo ${position + 1} sur ${photos.length} · ${escapeHtml(photo.name)}</p>
-${navigation}
+${navigation('Photos voisines')}
 ${message === undefined ? '' : `<p class="message" role="status">${escapeHtml(message)}</p>`}
 <img class="photo" src="${path}/${PHOTOS}/${photo.id}/${IMAGE}" alt="La photo de cette page">
 ${renderReadPage(photo, teacherPath, canProofread)}
 ${canProofread ? renderPhotoChanges(photo, teacherPath) : ''}
-${navigation}`,
+${navigation('Photos voisines, bas de page')}`,
   );
 }
 
@@ -193,12 +193,13 @@ function renderPhotoNavigation(
   photos: StoredPhoto[],
   position: number,
   teacherPath: string,
+  label: string,
 ): string {
   const linkTo = (photo: StoredPhoto | undefined, label: string) =>
     photo === undefined
       ? `<span>${label}</span>`
       : `<a href="${escapeHtml(teacherPath)}/${PHOTOS}/${photo.id}">${label}</a>`;
-  return `<nav class="photo-navigation">${linkTo(photos[position - 1], '← Précédente')}${linkTo(photos[position + 1], 'Suivante →')}</nav>`;
+  return `<nav class="photo-navigation" aria-label="${label}">${linkTo(photos[position - 1], '← Précédente')}${linkTo(photos[position + 1], 'Suivante →')}</nav>`;
 }
 
 function renderReadPage(photo: StoredPhoto, teacherPath: string, canProofread: boolean): string {

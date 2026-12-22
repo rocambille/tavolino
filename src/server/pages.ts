@@ -45,6 +45,7 @@ type PlayDisplay = {
 };
 
 const SHOW_CUTS_ID = 'show-cuts';
+const FORM_ERROR_ID = 'form-error';
 // After the speaker's name, so that the mark does not rely on color alone.
 const OWN_SPEECH_MARK = '· vous';
 export const MAX_NOTE_LENGTH = 2000;
@@ -64,7 +65,7 @@ export function renderCreationPage({
   return renderLayout(
     'Nouvelle pièce',
     `<h1>Nouvelle pièce</h1>
-${error === undefined ? '' : `<p class="error" role="alert">${escapeHtml(error)}</p>`}
+${renderFormError(error)}
 <form method="post" action="${escapeHtml(creationPath)}/${PLAYS}" enctype="multipart/form-data">
   <label>Titre de la pièce
     <input name="title" value="${escapeHtml(title)}" required maxlength="200">
@@ -100,9 +101,8 @@ export function renderTeacherPage({
   troupeLink: string;
 }): string {
   return renderLayout(
-    play.title,
-    `${renderContents(play.structure, { cutIds: play.cutIds })}
-${renderOpenedLinkMark({ playId: play.id, title: play.title, kind: 'teacherLink' })}
+    `Professeur · ${play.title}`,
+    `${renderOpenedLinkMark({ playId: play.id, title: play.title, kind: 'teacherLink' })}
 <h1>${escapeHtml(play.title)}</h1>
 <section class="link">
   <h2>Le lien de la troupe</h2>
@@ -120,6 +120,7 @@ ${renderPhotosSection(teacherPath, photoIds)}
 d’origine est gardé : « Rétablir » la remet en place.</p>
 ${renderImparatoLinks(teacherPath)}
 ${renderPlay(play.structure, { cutIds: play.cutIds, teacherPath, shownNotes })}`,
+    renderContents(play.structure, { cutIds: play.cutIds }),
   );
 }
 
@@ -169,14 +170,14 @@ ou une scène, garde une indication du professeur à sa place.${roles.length ===
 <label for="${SHOW_CUTS_ID}">Afficher les passages coupés</label>`;
   return renderLayout(
     play.title,
-    `${renderContents(play.structure, { cutIds: play.cutIds })}
-${renderOpenedLinkMark({ playId: play.id, title: play.title, kind: 'troupeLink' })}
+    `${renderOpenedLinkMark({ playId: play.id, title: play.title, kind: 'troupeLink' })}
 <h1>${escapeHtml(play.title)}</h1>
 <p>${votesLink}</p>
 ${identityLine}
 ${renderImparatoLinks(troupePath)}
 ${cutsSwitch}
 ${renderPlay(play.structure, { cutIds: play.cutIds, shownNotes, noteWriter, roles })}`,
+    renderContents(play.structure, { cutIds: play.cutIds }),
   );
 }
 
@@ -193,11 +194,11 @@ export function renderImparatoTextPage({
   playPath: string;
 }): string {
   return renderLayout(
-    title,
+    `Texte pour Imparato · ${title}`,
     `<h1>${escapeHtml(title)}</h1>
 <p>${escapeHtml(version)}, à coller dans l’éditeur de texte d’Imparato.</p>
 <button data-copy="${IMPARATO_TEXT_ID}">Copier le texte</button>
-<textarea id="${IMPARATO_TEXT_ID}" readonly rows="20">${escapeHtml(text)}</textarea>
+<textarea id="${IMPARATO_TEXT_ID}" readonly rows="20" aria-label="Le texte pour Imparato">${escapeHtml(text)}</textarea>
 <p><a href="${escapeHtml(playPath)}">Retour à la pièce</a></p>`,
   );
 }
@@ -222,10 +223,10 @@ export function renderNoteFormPage({
     `Noter · ${title}`,
     `<h1>Noter</h1>
 <div class="note-target">${targetHtml}</div>
-${error === undefined ? '' : `<p class="error" role="alert">${escapeHtml(error)}</p>`}
+${renderFormError(error)}
 <form method="post">
   <label>Votre note
-    <textarea name="text" rows="5" maxlength="${MAX_NOTE_LENGTH}" required></textarea>
+    <textarea name="text" rows="5" maxlength="${MAX_NOTE_LENGTH}" required${invalidFieldAttributes(error)}></textarea>
   </label>
   <p>Votre note n’est visible que par vous et par le professeur, sauf si vous
   la partagez avec toute la troupe.</p>
@@ -255,10 +256,10 @@ export function renderCorrectionPage({
   const field =
     'blocks' in target
       ? `<label>Titre de la scène
-    <input name="title" value="${escapeHtml(text)}" required maxlength="${MAX_SCENE_TITLE_LENGTH}">
+    <input name="title" value="${escapeHtml(text)}" required maxlength="${MAX_SCENE_TITLE_LENGTH}"${invalidFieldAttributes(error)}>
   </label>`
       : `<label>Texte
-    <textarea name="text" rows="10" required maxlength="${MAX_CORRECTED_TEXT_LENGTH}">${escapeHtml(text)}</textarea>
+    <textarea name="text" rows="10" required maxlength="${MAX_CORRECTED_TEXT_LENGTH}"${invalidFieldAttributes(error)}>${escapeHtml(text)}</textarea>
   </label>
   <p class="hint">Le nom du personnage, précédé de « @ », est seul sur sa ligne
   avant sa réplique : une nouvelle ligne « @… » commence une autre réplique. Les
@@ -268,7 +269,7 @@ export function renderCorrectionPage({
     `<h1>Corriger</h1>
 <p>Corrigez ce qui a été mal lu, pour que le texte soit celui du livre. Pour
 retirer ce passage de la version adaptée, coupez-le plutôt.</p>
-${error === undefined ? '' : `<p class="error" role="alert">${escapeHtml(error)}</p>`}
+${renderFormError(error)}
 <form method="post">
   ${field}
   <button>Enregistrer la correction</button>
@@ -297,7 +298,11 @@ appareil que d’autres utilisent, retirez-en le lien du professeur.</p>`,
 }
 
 export function renderMessagePage(message: string): string {
-  return renderLayout('Tavolino', `<p class="message">${escapeHtml(message)}</p>`);
+  return renderLayout(
+    'Tavolino',
+    `<h1>Tavolino</h1>
+<p class="message">${escapeHtml(message)}</p>`,
+  );
 }
 
 export function renderPlay({ acts }: PlayStructure, display: PlayDisplay): string {
@@ -350,7 +355,7 @@ function renderScene(scene: Scene, heading: string, display: PlayDisplay): strin
     .map((block) => renderBlock(block, blockDisplay, ownCharacters ?? []))
     .join('\n');
   return `<section class="${withCutClass('scene', isCut)}" id="${anchorOf(scene.id)}">
-${titleHtml}${correctLink}${cutForm}${notesHtml}${blocksHtml}
+${renderCutLabel(isCut)}${titleHtml}${correctLink}${cutForm}${notesHtml}${blocksHtml}
 </section>`;
 }
 
@@ -365,7 +370,7 @@ function renderBlock(block: Block, display: PlayDisplay, ownCharacters: string[]
       ? renderNotes(block.id, display.shownNotes ?? [], display.noteWriter)
       : '';
   const correctLink = renderCorrectLink(block.id, display);
-  return `<div class="${withCutClass(kindClass, isCut)}" id="${anchorOf(block.id)}">${renderBlockText(block, isOwn)}${notesHtml}${correctLink}${cutForm}</div>`;
+  return `<div class="${withCutClass(kindClass, isCut)}" id="${anchorOf(block.id)}">${renderCutLabel(isCut)}${renderBlockText(block, isOwn)}${notesHtml}${correctLink}${cutForm}</div>`;
 }
 
 function renderBlockText({ kind, textLines }: Block, isOwn = false): string {
@@ -412,6 +417,22 @@ function withoutCutForms({ teacherPath: _, ...display }: PlayDisplay): PlayDispl
 
 function withCutClass(className: string, isCut: boolean): string {
   return isCut ? `${className} cut` : className;
+}
+
+// Struck text says nothing to a screen reader: the words say it.
+function renderCutLabel(isCut: boolean): string {
+  return isCut ? '<span class="visually-hidden">Passage coupé.</span>' : '';
+}
+
+// The message is tied to the field it is about.
+function renderFormError(error: string | undefined): string {
+  return error === undefined
+    ? ''
+    : `<p class="error" id="${FORM_ERROR_ID}" role="alert">${escapeHtml(error)}</p>`;
+}
+
+function invalidFieldAttributes(error: string | undefined): string {
+  return error === undefined ? '' : ` aria-invalid="true" aria-describedby="${FORM_ERROR_ID}"`;
 }
 
 function renderParagraph(textLine: string): string {

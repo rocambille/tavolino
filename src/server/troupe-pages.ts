@@ -117,11 +117,11 @@ ${sections.map((section) => renderCastSection(section, board)).join('\n')}`
 ${renderMembersWithoutVote(board)}
 ${sections.map((section) => renderVoteSection(section, board, voter)).join('\n')}`;
   return renderLayout(
-    board.title,
-    `${renderBoardContents(board)}
-<h1>${escapeHtml(board.title)}</h1>
+    `${board.areVotesClosed ? 'Distribution' : 'Votes'} · ${board.title}`,
+    `<h1>${escapeHtml(board.title)}</h1>
 <p><a href="${escapeHtml(troupePath)}">Lire la pièce</a></p>
 ${content}`,
+    renderBoardContents(board),
   );
 }
 
@@ -142,15 +142,15 @@ ${sectionsOf(board.adaptedPlay)
 <button class="save">Enregistrer la distribution</button>
 </form>`;
   return renderLayout(
-    board.title,
-    `${renderBoardContents(board)}
-<h1>${escapeHtml(board.title)}</h1>
+    `Votes et distribution · ${board.title}`,
+    `<h1>${escapeHtml(board.title)}</h1>
 <p><a href="${escapeHtml(teacherPath)}">Retour à la pièce</a></p>
 ${message === undefined ? '' : `<p class="saved" role="status">${escapeHtml(message)}</p>`}
 ${renderVoteClosingForm(teacherPath, board.areVotesClosed)}
 <p>Le vote donné pour une scène l’emporte, dans cette scène, sur le vote pour
 toute la pièce. Il en va de même pour la distribution.</p>
 ${content}`,
+    renderBoardContents(board),
   );
 }
 
@@ -378,7 +378,7 @@ function renderVoteSummary(votes: Vote[], members: Member[]): string {
   return groups
     .map(
       ({ level, firstNames }) =>
-        `${VOTE_SYMBOLS[level].symbol} ${escapeHtml(firstNames.join(', '))}`,
+        `<span role="img" aria-label="${VOTE_SYMBOLS[level].label} :">${VOTE_SYMBOLS[level].symbol}</span> ${escapeHtml(firstNames.join(', '))}`,
     )
     .join(' · ');
 }

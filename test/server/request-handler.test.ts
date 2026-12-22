@@ -301,7 +301,7 @@ describe('web app', () => {
     assert.match(pickReply.headers.get('set-cookie') ?? '', /HttpOnly; SameSite=Lax; Secure/);
     assert.equal(secondPick.status, 409);
     assert.equal(voteReply.status, 303);
-    assert.match(castingPage, /❤️ Marie/);
+    assert.match(castingPage, /<span role="img" aria-label="J’adorerais :">❤️<\/span> Marie/);
     assert.match(castingPage, /Pas encore voté : Paul/);
   });
 

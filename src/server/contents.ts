@@ -30,10 +30,12 @@ export function renderContents(
       ? `<li>${sceneList}</li>`
       : `<li>${escapeHtml(act.title)}${sceneList}</li>`;
   });
-  return `<details class="contents">
+  return `<nav class="contents" aria-label="Scènes">
+<details>
 <summary>Aller à une scène</summary>
 <ol>${[topItem, ...entryItems, ...actItems].join('\n')}</ol>
-</details>`;
+</details>
+</nav>`;
 }
 
 function renderLink(anchor: string, title: string, place: string): string {
