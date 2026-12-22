@@ -161,6 +161,37 @@ try {
 - To see a page reconnect, call `restart.sh` from the script, then change
   the play.
 
+## Compare versions of a screen
+
+To choose between versions of a screen, put each in the page the app really
+draws, and measure them side by side, without changing the app:
+
+```bash
+V=<scratch folder>/versions; mkdir -p "$V"
+curl -s -H "Cookie: $C" "$TR" > "$V/page.html"   # the page as the app draws it
+cp src/server/public/app.css src/server/public/app.js "$V/"
+# Write each version as $V/<name>.html: page.html with its part replaced.
+coproc versions { exec node .agents/skills/run-app/audit-server.js "$V" 3998; }
+read -r -t 10 _ <&"${versions[0]}"   # waits until it listens
+node <scratch folder>/measure.mjs "$V"; kill $versions_PID
+```
+
+```js
+// measure.mjs: each version gets a folder of its own, and a screenshot.
+const [folder] = process.argv.slice(2);
+const { openPage } = await import(`${process.cwd()}/.agents/skills/run-app/browser.js`);
+for (const name of ['a', 'b']) {
+  const page = await openPage(`http://localhost:3998/${name}.html`, `${folder}/${name}`);
+  console.log(name, await page.evaluate(`[...document.querySelectorAll('nav button')]
+    .map((button) => { const { width, height } = button.getBoundingClientRect();
+      return Math.round(width) + '×' + Math.round(height); }).join(' ')`));
+  await page.screenshot(`${folder}/${name}.png`);
+  await page.close();
+}
+```
+
+Implausible sizes (21 px buttons) mean the style sheet did not load.
+
 ## Audit accessibility
 
 After a change to a page or the style sheet, audit every screen against

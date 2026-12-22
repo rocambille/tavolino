@@ -10,7 +10,11 @@ const [folder = '.', port = '3991'] = process.argv.slice(2);
 
 createServer(async (request, response) => {
   const path = normalize(join(folder, new URL(request.url ?? '/', 'http://localhost').pathname));
-  const contentType = path.endsWith('.js') ? 'text/javascript' : 'text/html; charset=utf-8';
+  const contentType = path.endsWith('.js')
+    ? 'text/javascript'
+    : path.endsWith('.css')
+      ? 'text/css'
+      : 'text/html; charset=utf-8';
   try {
     if (!path.startsWith(normalize(folder))) {
       throw new Error('Outside the folder.');
