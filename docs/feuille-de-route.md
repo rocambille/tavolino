@@ -1,7 +1,7 @@
 # Feuille de route
 
-Chaque étape donne quelque chose d'utilisable. La conversion en ligne de
-commande existe déjà : elle fournit les textes en attendant l'étape 5.
+Chaque étape donne quelque chose d'utilisable. Les cinq premières sont
+construites.
 
 1. **Lire.** Créer une pièce avec le lien de création et un `play.md`, obtenir
    les deux liens, lire la pièce sur un téléphone.
@@ -13,4 +13,7 @@ commande existe déjà : elle fournit les textes en attendant l'étape 5.
 5. **Photographier.** Envoyer les photos depuis l'application, suivre la
    lecture, remplacer une mauvaise photo, relire et corriger le texte.
 
-Essayer l'application avec la troupe dès la fin de l'étape 1.
+Prochaine étape : **essayer l'application avec la troupe.** L'héberger, puis
+vérifier sur des téléphones, iPhone et Android, ce qu'aucun essai sur
+ordinateur ne montre : l'affichage, l'envoi des photos, et si le navigateur
+intégré à WhatsApp garde le prénom choisi et la liste des pièces.

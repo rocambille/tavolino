@@ -4,9 +4,10 @@ Convert smartphone photos of a printed play into text written in the markdown
 flavor of the **Imparato** application (`play.md`), plus a standard markdown
 notes file with the cast list (`notes.md`).
 
-The conversion is to become part of a web app that helps the teacher of an
-amateur theater troupe share a play with the troupe and adapt it. Today the
-project only converts. The app is designed in `docs/` (in French):
+It is also a web app where the teacher of an amateur theater troupe sends
+those photos, proofreads the text, and shares the play with the troupe, who
+read it, vote, and take rehearsal notes while the teacher adapts the play and
+casts it. The app is designed in `docs/` (in French):
 
 - `docs/conception.md`: users, journeys and business rules. Points tagged
   **[à valider]** and open questions need the user's answer before any code
