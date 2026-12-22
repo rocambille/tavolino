@@ -1,6 +1,6 @@
 # Feuille de route
 
-Chaque étape donne quelque chose d'utilisable. Les huit premières sont
+Chaque étape donne quelque chose d'utilisable. Les neuf premières sont
 construites.
 
 1. **Lire.** Créer une pièce avec le lien de création et un `play.md`, obtenir

@@ -13,13 +13,23 @@ describe('renderContents', () => {
 
     assert.match(
       html,
-      /<li>Acte I<ol><li><a href="#p1">Début<\/a><\/li><li><a href="#p3">Scène 1<\/a>/,
+      /<li>Acte I<ol><li><a href="#p1" data-place="Acte I · Début">Début<\/a><\/li><li><a href="#p3" data-place="Acte I · Scène 1">Scène 1<\/a>/,
     );
-    assert.match(html, /<li>Acte II<ol><li><a href="#p6">Scène 1<\/a><\/li><\/ol><\/li>/);
+    assert.match(
+      html,
+      /<li>Acte II<ol><li><a href="#p6" data-place="Acte II · Scène 1">Scène 1<\/a><\/li><\/ol><\/li>/,
+    );
   });
 
   it('marks cut scenes', () => {
-    assert.match(renderContents(play, { cutIds: new Set([3]) }), /<li class="cut"><a href="#p3">/);
+    assert.match(renderContents(play, { cutIds: new Set([3]) }), /<li class="cut"><a href="#p3"/);
+  });
+
+  it('names a scene without an act by its title alone', () => {
+    assert.match(
+      renderContents(parsePlay('# Scène 1\n\n@Molière\nOui.\n')),
+      /<a href="#p1" data-place="Scène 1">Scène 1<\/a>/,
+    );
   });
 
   it('starts with the top of the page, then other entries, then the scenes', () => {
@@ -29,7 +39,7 @@ describe('renderContents', () => {
 
     assert.match(
       html,
-      /<ol><li><a href="#top">↑ Haut de la page<\/a><\/li>\n<li><a href="#personnages">Personnages<\/a><\/li>\n<li>Acte I/,
+      /<ol><li><a href="#top">↑ Haut de la page<\/a><\/li>\n<li><a href="#personnages" data-place="Personnages">Personnages<\/a><\/li>\n<li>Acte I/,
     );
   });
 });

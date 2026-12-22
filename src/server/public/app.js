@@ -1,6 +1,7 @@
 // Shares a link through the phone's share menu (WhatsApp included), or copies
 // it where there is no such menu; copies the text for Imparato; asks before
-// replacing a link; and sends photos one at a time, made smaller.
+// replacing a link; sends photos one at a time, made smaller; and shows in
+// the list of scenes the one being read.
 
 // The plays opened on this device, for the home page. They stay in the
 // browser: the server never gets the list.
@@ -25,6 +26,11 @@ for (const button of document.querySelectorAll('[data-copy]')) {
 // The list of scenes closes once a scene is chosen, to show it.
 for (const link of document.querySelectorAll('.contents a')) {
   link.addEventListener('click', () => link.closest('details').removeAttribute('open'));
+}
+
+const contents = document.querySelector('.contents');
+if (contents) {
+  followReading(contents);
 }
 
 const openedLinkMark = document.querySelector('[data-opened-link]');
@@ -183,4 +189,56 @@ function saveOpenedLinks(links) {
   } catch {
     // The list is a convenience: the play works without it.
   }
+}
+
+// The scene being read is the last one whose top has passed the upper third
+// of the screen. Its link is marked in the list, and its place is named in
+// the list's summary, which stays in sight while reading. Cut scenes the
+// page hides are skipped.
+function followReading(contents) {
+  const links = [...contents.querySelectorAll('a[data-place]')];
+  const summaryPlace = document.createElement('span');
+  summaryPlace.className = 'current-place';
+  contents.querySelector('summary').append(summaryPlace);
+  let currentLink;
+  let isUpdatePending = false;
+
+  const update = () => {
+    isUpdatePending = false;
+    const readingLine = innerHeight / 3;
+    const passedLinks = links.filter((link) => {
+      const target = document.getElementById(link.hash.slice(1));
+      return (
+        target !== null &&
+        target.getClientRects().length > 0 &&
+        target.getBoundingClientRect().top <= readingLine
+      );
+    });
+    const link = passedLinks.pop();
+    if (link === currentLink) {
+      return;
+    }
+    currentLink?.removeAttribute('aria-current');
+    link?.setAttribute('aria-current', 'location');
+    summaryPlace.textContent = link === undefined ? '' : ` · ${link.dataset.place}`;
+    currentLink = link;
+  };
+
+  // One update per frame, however fast the reader scrolls.
+  const requestUpdate = () => {
+    if (!isUpdatePending) {
+      isUpdatePending = true;
+      requestAnimationFrame(update);
+    }
+  };
+  addEventListener('scroll', requestUpdate, { passive: true });
+  addEventListener('resize', requestUpdate);
+  // Showing the cut scenes moves the others.
+  addEventListener('change', requestUpdate);
+  contents.addEventListener('toggle', () => {
+    if (contents.open && currentLink !== undefined) {
+      contents.scrollTop = currentLink.offsetTop - contents.clientHeight / 2;
+    }
+  });
+  update();
 }

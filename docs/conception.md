@@ -90,6 +90,8 @@ les saisit.
 - Corriger, couper ou rétablir un passage ne fait perdre ni note, ni vote, ni
   distribution.
 - La troupe lit la version adaptée et peut afficher les passages coupés, barrés.
+- Le menu des scènes reste en haut de l'écran et nomme la scène en cours de
+  lecture ; ouvert, il la signale dans la liste.
 - La version adaptée s'exporte pour Imparato sans les passages coupés, ou avec,
   barrés entre parenthèses : Imparato les affiche alors comme des didascalies
   et ne les lit pas à voix haute. Le texte se copie d'un geste, pour être collé
