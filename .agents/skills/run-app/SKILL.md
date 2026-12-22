@@ -144,11 +144,15 @@ WCAG 2.2 A and AA (what RGAA 4.1 checks), free:
 - `audit.sh` runs axe-core 4.14.1 (fetched once with `npm pack` into the
   folder, never added to the project) on each screen, in light and dark
   mode. A zoom lays each page out as on a screen 320 px wide, where it also
-  fails a page that scrolls sideways. On a page with the scene menu, it
-  shows the update notice (the menu at its tallest), then fails a scene
-  chosen in the menu whose title lands under it, and a focus on the menu's
-  summary that scrolls the page: axe checks neither, and both slipped
-  through once.
+  fails a page that scrolls sideways. On a page with the scene menu,
+  `menu-check.js` then shows the update notice (the menu at its tallest),
+  and fails a scene chosen in the menu whose title lands under it, and a
+  focus on the menu's summary that scrolls the page: axe checks neither,
+  and both slipped through once.
+- In the page, wait on events, never on a delay: `--dump-dom` draws frames
+  only now and then (a second resize was seen in one run of three), so a
+  check that needs the page drawn again runs through `browser.js`, where a
+  ResizeObserver or a `hashchange` says when it is done.
 - Before trusting a clean result, look at a page it saved
   (`<folder>/audit/pages/`): an address with a wrong id audits a 404 page.
   A dark-mode contrast failure against `#ffffff` means the page lost its

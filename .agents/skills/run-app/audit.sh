@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Audits every screen listed in <folder>/screens.txt (written by states.sh)
-# with axe-core, in light and dark mode, laid out as on a screen 320 px wide.
+# with axe-core, in light and dark mode, laid out as on a screen 320 px wide,
+# and checks what the scene menu may hide (menu-check.js).
 # Free: axe-core is fetched once from npm into the folder. Exits with 1 when
 # a screen fails.
 # Usage: .agents/skills/run-app/audit.sh <app folder>
@@ -48,6 +49,12 @@ while IFS='|' read -r name url cookie curl_options; do
       --dump-dom "http://127.0.0.1:$port/pages/$name.html" 2>/dev/null \
       | node "$skill/audit-report.js" "$name ($scheme)" || failed=$((failed + 1))
   done
+  # What the scene menu may hide, in a browser that draws every frame.
+  if grep -q 'class="contents"' "$audit/pages/$name.html"; then
+    total=$((total + 1))
+    node "$skill/menu-check.js" "http://127.0.0.1:$port/pages/$name.html" "$audit" "$name" \
+      || failed=$((failed + 1))
+  fi
 done <"$folder/screens.txt"
 echo "$((total - failed)) of $total screens pass."
 [ "$failed" -eq 0 ]
