@@ -59,7 +59,15 @@ cp test/fixtures/act-change/page-01.jpeg "$altered"
 printf 'x' | dd of="$altered" bs=1 seek=$(($(stat -c%s "$altered") - 10)) conv=notrunc 2>/dev/null
 curl -s -o /dev/null -F 'photos=@test/fixtures/act-change/page-01.jpeg' \
   -F 'photos=@test/fixtures/act-change/page-02.jpeg' -F "photos=@$altered" "$P/photos"
-sleep 2
+# Readings send no live update: ask until none is waiting, 10 s at most.
+for _ in $(seq 100); do
+  curl -s "$P" | grep -q 'en attente' || break
+  sleep 0.1
+done
+if curl -s "$P" | grep -q 'en attente'; then
+  echo "The photos were still being read after 10 s: see $folder/server.log." >&2
+  exit 1
+fi
 PH=$PUBLIC_URL$(curl -s "$P" | grep -o '/teacher/[A-Za-z0-9_-]*/photos/[0-9]*' | head -1)
 
 cat >"$folder/screens.txt" <<SCREENS

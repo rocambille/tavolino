@@ -20,10 +20,14 @@ fi
 cp "$skill/audit-page.js" "$audit/"
 
 port=$((${PUBLIC_URL##*:} + 1))
-node "$skill/audit-server.js" "$audit" "$port" &
-server=$!
-trap 'kill $server' EXIT
-sleep 0.5
+# Waits for the server to say it listens, or to stop (a port already taken).
+coproc server { exec node "$skill/audit-server.js" "$audit" "$port"; }
+server_pid=$server_PID # bash forgets server_PID once the server stops
+trap 'kill $server_pid 2>/dev/null' EXIT
+if ! read -r -t 10 _ <&"${server[0]}"; then
+  echo "The audit server did not start on port $port." >&2
+  exit 1
+fi
 
 # Headless Chromium never makes its window narrower than 500 px: a zoom of
 # 500/320 lays the page out as on a screen 320 px wide (WCAG 1.4.10).

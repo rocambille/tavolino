@@ -42,7 +42,12 @@ TR=$(curl -s "$T" | grep -o "$PUBLIC_URL/troupe/[A-Za-z0-9_-]*" | head -1)
 # A play from photos: no play file, then photos sent as "photos" fields
 P=$(curl -s -o /dev/null -w '%{redirect_url}' --form-string "title=Photos" "$CREATION_LINK/plays" | sed 's/#.*//')
 curl -s -o /dev/null -F "photos=@test/fixtures/act-change/page-01.jpeg" "$P/photos"
-sleep 1; curl -s "$P" | grep -o 'class="progress">[^<]*'
+# Readings send no live update: ask until none is waiting, 10 s at most
+for _ in $(seq 100); do
+  progress=$(curl -s "$P" | grep -o 'class="progress">[^<]*')
+  [[ $progress != *'en attente'* ]] && break
+  sleep 0.1
+done; echo "$progress"
 
 # A member, and the cookie that makes this "device" theirs
 curl -s -o /dev/null --data-urlencode $'firstNames=Marie\nPaul' "$T/members"
@@ -138,10 +143,15 @@ try {
   reader 1,330 px off only showed this way.
 - `evaluate` takes any expression, awaited; a thrown error comes back as an
   error. An expression whose value is a promise waits for it: to set a wait
-  up for later, end the expression with another value (`'watching'` above). Measure positions with `getBoundingClientRect()`.
+  up for later, end the expression with another value (`'watching'` above).
+  Measure positions with `getBoundingClientRect()`.
 - `navigateBy(expression)` runs an expression that leads to another page
   (`form.requestSubmit()`, a link clicked) and waits until it has loaded:
   that is how a refused form shows what its reply really looks like.
+- Pick a form by its `action` (`form[action$="/aliases"]`), never by its
+  position: a script that took the first form of the aliases section
+  pressed "Annuler" and undid the alias. After a submission that may have
+  succeeded, check what it changed, and undo it before measuring anything.
 - To see a page reconnect, call `restart.sh` from the script, then change
   the play.
 
