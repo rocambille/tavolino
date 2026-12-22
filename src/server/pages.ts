@@ -178,9 +178,34 @@ ${renderChangesMark(troupePath)}
 <p>${votesLink}</p>
 ${identityLine}
 ${renderImparatoLinks(troupePath)}
-${renderPlay(play.structure, { cutIds: play.cutIds, shownNotes, noteWriter, roles })}`,
+${renderPlay(play.structure, { cutIds: play.cutIds, shownNotes, noteWriter, roles })}
+${renderSpeechNavigation(firstName, roles, `${troupePath}/${VOTES}`)}`,
     renderContents(play.structure, { cutIds: play.cutIds, hasCutsSwitch: true }),
   );
+}
+
+// At the bottom of the screen, under the thumb during a rehearsal: the
+// reader's speech before or after what is at the top of the screen. After
+// the play, so that the play drawn again draws it too. Short enough for one
+// line on a phone; a screen reader hears where each button goes.
+function renderSpeechNavigation(
+  firstName: string | undefined,
+  roles: SceneRoles[],
+  votesPath: string,
+): string {
+  if (firstName === undefined) {
+    return `<nav class="speech-navigation" aria-label="Mes répliques">
+<p><a href="${escapeHtml(votesPath)}">Choisissez votre prénom</a> pour aller d’une de vos répliques à l’autre.</p>
+</nav>`;
+  }
+  if (roles.length === 0) {
+    return '';
+  }
+  return `<nav class="speech-navigation" aria-label="Mes répliques">
+<p class="speech-navigation-status" role="status"></p>
+<button type="button" data-speech-step="previous" aria-label="Ma réplique d’avant">↑ Ma réplique</button>
+<button type="button" data-speech-step="next" aria-label="Ma réplique suivante">Ma réplique ↓</button>
+</nav>`;
 }
 
 // Members paste the text into Imparato's editor.

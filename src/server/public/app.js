@@ -53,6 +53,26 @@ for (const placeSwitch of document.querySelectorAll('#show-cuts, #hide-cast')) {
   keepPlaceOnSwitch(placeSwitch);
 }
 
+// On the document: the play drawn again draws the buttons again.
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-speech-step]');
+  if (button) {
+    goToOwnSpeech(button.dataset.speechStep, button.closest('nav'));
+  }
+});
+// "No speech after" is about where the reader was: scrolling away clears it.
+// Only away: the scroll of the jump before can be told after the message.
+addEventListener(
+  'scroll',
+  () => {
+    const status = document.querySelector('.speech-navigation-status');
+    if (status && status.dataset.scrollY !== String(scrollY)) {
+      status.replaceChildren();
+    }
+  },
+  { passive: true },
+);
+
 const changesMark = document.querySelector('[data-changes]');
 if (changesMark && window.EventSource) {
   followChanges(changesMark.dataset.changes);
@@ -379,6 +399,46 @@ function keepPlaceOnSwitch(placeSwitch) {
       keepInPlace(main, readPassage);
     }
   });
+}
+
+const OWN_SPEECH_ENDS = {
+  next: 'Vous n’avez plus de réplique après.',
+  previous: 'Vous n’avez pas de réplique avant.',
+};
+
+// The speech the buttons last brought to the top of the screen, by its id,
+// which stays when the play is drawn again.
+let reachedSpeechId;
+
+// The reader's speech after, or before, the one last reached while it is on
+// screen, or else the top of the screen: brought to the top, as far as the
+// page can scroll. Focused, so that a screen reader reads it; said when
+// there is none.
+function goToOwnSpeech(step, navigation) {
+  const top = readingTop();
+  const topOf = (speech) => speech.getBoundingClientRect().top;
+  const speeches = [...document.querySelectorAll('.speech.own')].filter(isShown);
+  const reached = speeches.findIndex(({ id }) => id === reachedSpeechId);
+  const isReachedOnScreen =
+    reached !== -1 &&
+    speeches[reached].getBoundingClientRect().bottom > top &&
+    topOf(speeches[reached]) < navigation.getBoundingClientRect().top;
+  const speech = isReachedOnScreen
+    ? speeches[step === 'next' ? reached + 1 : reached - 1]
+    : step === 'next'
+      ? speeches.find((own) => topOf(own) > top + 2)
+      : speeches.findLast((own) => topOf(own) < top - 2);
+  const status = navigation.querySelector('[role="status"]');
+  if (!speech) {
+    status.textContent = OWN_SPEECH_ENDS[step];
+    status.dataset.scrollY = String(scrollY);
+    return;
+  }
+  status.replaceChildren();
+  reachedSpeechId = speech.id;
+  speech.tabIndex = -1;
+  speech.scrollIntoView();
+  speech.focus({ preventScroll: true });
 }
 
 // Passages are scenes and blocks, whose ids are "p" and a number.

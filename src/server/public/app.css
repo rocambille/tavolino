@@ -20,7 +20,8 @@
 
 /* Said, so that every checker and browser draws the same. A scene reached
    from the menu, or a field reached with the keyboard, scrolls clear of the
-   scene menu and the casting's save button, which stay on screen. The
+   scene menu, and of the casting's save button or the buttons to the
+   reader's speeches, which stay on screen. The
    page's script gives the menu's height, which the notice and the switch
    for cut passages make taller. */
 html {
@@ -299,6 +300,35 @@ select {
   margin: 0.25rem 0 0;
   font-size: 0.9rem;
   color: var(--muted);
+}
+
+/* The reader's speech before or after, from anywhere in the play, at the
+   bottom of the screen: under the thumb during a rehearsal. */
+.speech-navigation {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem -1rem 0;
+  padding: 0.5rem 1rem;
+  background: Canvas;
+  border-top: 1px solid #8888;
+}
+
+.speech-navigation p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.speech-navigation-status:empty {
+  display: none;
+}
+
+.speech-navigation button {
+  flex: 1;
+  margin: 0;
+  padding: 0.5rem;
 }
 
 /* On the casting page, one button saves every scene, from anywhere. */

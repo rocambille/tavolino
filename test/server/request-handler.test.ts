@@ -435,7 +435,7 @@ describe('web app', () => {
     assert.match(allCastPage, /<p class="all-cast">Tous les rôles sont distribués.<\/p>/);
   });
 
-  it('shows members what they play, scene by scene, and marks their speeches', async (context) => {
+  it('shows members what they play, scene by scene, marks their speeches, and goes from one to the next', async (context) => {
     const app = await startApp(context);
     const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
     // Scene 1 and its speech 2, scene 3 and its speech 4.
@@ -453,6 +453,7 @@ describe('web app', () => {
     const votesBefore = await (
       await app.open(`${troupePath}/votes`, { headers: { cookie: marie } })
     ).text();
+    const playBefore = await (await app.open(troupePath, { headers: { cookie: marie } })).text();
     const castingPage = await (await app.open(`${teacherPath}/casting`)).text();
     const [, marieId = ''] = /<option value="(\d+)">Marie/.exec(castingPage) ?? [];
     const [, paulId = ''] = /<option value="(\d+)">Paul/.exec(castingPage) ?? [];
@@ -483,6 +484,15 @@ describe('web app', () => {
     assert.match(playPage, /<div class="speech own" id="p2">/);
     assert.match(playPage, /<div class="speech" id="p4">/);
     assert.doesNotMatch(anonymousPage, /speech own/);
+    assert.doesNotMatch(playBefore, /speech-navigation/);
+    assert.match(
+      playPage,
+      /<nav class="speech-navigation" aria-label="Mes répliques">\n<p class="speech-navigation-status" role="status"><\/p>\n<button type="button" data-speech-step="previous" aria-label="Ma réplique d’avant">↑ Ma réplique<\/button>\n<button type="button" data-speech-step="next" aria-label="Ma réplique suivante">Ma réplique ↓<\/button>\n<\/nav>\n<\/main>/,
+    );
+    assert.match(
+      anonymousPage,
+      /<nav class="speech-navigation" aria-label="Mes répliques">\n<p><a href="\/troupe\/[\w-]+\/votes">Choisissez votre prénom<\/a> pour aller d’une de vos répliques à l’autre.<\/p>/,
+    );
   });
 
   it('closes the votes, then shows the troupe only the casting, until they reopen', async (context) => {

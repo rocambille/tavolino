@@ -139,7 +139,10 @@ les saisit.
   choisir reste affiché jusqu'à l'enregistrement, et le masquage reste après.
 - Un membre voit ce qu'il joue, scène par scène, sur la page des votes. Dans
   le texte, ses répliques sont signalées par un trait de couleur et
-  « · vous » après le nom du personnage.
+  « · vous » après le nom du personnage. Deux boutons, en bas de l'écran, le
+  mènent à sa réplique d'avant ou à la suivante, à partir de ce qu'il lit ;
+  une réplique coupée n'en est une que si les passages coupés sont affichés.
+  Sans prénom choisi sur l'appareil, un lien l'invite à le choisir.
 
 ### Notes de répétition
 
