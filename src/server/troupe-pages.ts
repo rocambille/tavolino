@@ -26,6 +26,7 @@ import {
   CASTING_FORM_ID,
   DELETION,
   IDENTITY,
+  IDENTITY_ANCHOR,
   MEMBERS,
   PERSONAL_LINK,
   TROUPE_ANCHOR,
@@ -104,8 +105,8 @@ export function renderPersonalLinkPage({
   return renderLayout(
     `Lien personnel de ${firstName}`,
     `<h1>Lien personnel de ${escapeHtml(firstName)}</h1>
-<p>Envoyez ce lien à ${escapeHtml(firstName)} seulement : il permet de voter en son nom.
-Il ne sera plus affiché ici.</p>
+<p>Envoyez ce lien à ${escapeHtml(firstName)} seulement : il permet de voter et de
+prendre des notes en son nom. Il ne sera plus affiché ici.</p>
 ${renderLink(personalLink, 'Partager ce lien')}
 <p><a href="${escapeHtml(teacherPath)}#${TROUPE_ANCHOR}">Retour à la pièce</a></p>`,
   );
@@ -121,24 +122,22 @@ export function votesLabelOf(areVotesClosed: boolean): string {
 export function renderTakenFirstNamePage({
   title,
   firstName,
-  votesPath,
-  areVotesClosed,
+  playPath,
 }: {
   title: string;
   firstName: string;
-  votesPath: string;
-  areVotesClosed: boolean;
+  playPath: string;
 }): string {
   return renderLayout(
     `Prénom déjà choisi · ${title}`,
     `<h1>${escapeHtml(title)}</h1>
 <p><strong>${escapeHtml(firstName)}</strong> est déjà choisi sur un autre appareil.</p>
-<p>Si c’est vous, sur cet appareil-là, ouvrez «&nbsp;${votesLabelOf(areVotesClosed)}&nbsp;»,
-puis «&nbsp;Voter depuis un autre appareil&nbsp;» et «&nbsp;M’envoyer mon lien personnel&nbsp;».
+<p>Si c’est vous, sur cet appareil-là, ouvrez la pièce, puis
+«&nbsp;Utiliser un autre appareil&nbsp;» et «&nbsp;M’envoyer mon lien personnel&nbsp;».
 Ouvrez ensuite ce lien ici : cet appareil sera aussi le vôtre.</p>
 <p>Si vous n’avez plus cet appareil, demandez un nouveau lien personnel à votre
 professeur.</p>
-<p><a href="${escapeHtml(votesPath)}">Retour</a></p>`,
+<p><a href="${escapeHtml(playPath)}#${IDENTITY_ANCHOR}">Retour</a></p>`,
   );
 }
 
@@ -151,7 +150,7 @@ export function renderVotesPage({
   const voter = identity && { member: identity.member, troupePath };
   const identityHtml =
     identity === undefined
-      ? renderFirstNamePicker(board.members, troupePath)
+      ? `<p>Pour voter, choisissez d’abord votre prénom sur <a href="${escapeHtml(troupePath)}#${IDENTITY_ANCHOR}">la pièce</a>.</p>`
       : renderIdentity(identity, renderRoles(identity.member, board, sections, troupePath));
   const content = board.areVotesClosed
     ? `<p class="status">Les votes sont clos : voici la distribution.</p>
@@ -242,7 +241,8 @@ function renderMemberItem(member: Member, teacherPath: string): string {
   </form></li>`;
 }
 
-function renderFirstNamePicker(members: Member[], troupePath: string): string {
+// On the play, which every member of the troupe opens first.
+export function renderFirstNamePicker(members: Member[], troupePath: string): string {
   if (members.length === 0) {
     return '<p>Votre professeur n’a pas encore saisi les prénoms de la troupe.</p>';
   }
@@ -251,23 +251,29 @@ function renderFirstNamePicker(members: Member[], troupePath: string): string {
     (member) =>
       `<form method="post" action="${escapeHtml(troupePath)}/${MEMBERS}/${member.id}/${IDENTITY}"><button>${escapeHtml(member.firstName)}${member.hasPicked ? ' <span class="status">· déjà choisi</span>' : ''}</button></form>`,
   );
-  return `<section class="identity">
+  return `<section class="identity" id="${IDENTITY_ANCHOR}">
 <h2>Qui êtes-vous ?</h2>
-<p>Choisissez votre prénom. Sur cet appareil, vous ne le choisirez qu’une fois.</p>
+<p>Choisissez votre prénom pour voter, prendre des notes et aller d’une de vos
+répliques à l’autre. Sur cet appareil, vous ne le choisirez qu’une fois.</p>
 ${buttons.join('\n')}
 </section>`;
 }
 
-function renderIdentity({ member, personalLink }: Identity, rolesHtml: string): string {
+function renderIdentity({ member }: Identity, rolesHtml: string): string {
   return `<section class="identity">
 <p>Vous êtes <strong>${escapeHtml(member.firstName)}</strong>.</p>
 ${rolesHtml}
-<details>
-  <summary>Voter depuis un autre appareil</summary>
-  <p>Ouvrez-y votre lien personnel. Gardez-le pour vous : il permet de voter en votre nom.</p>
-  ${renderLink(personalLink, 'M’envoyer mon lien personnel')}
-</details>
 </section>`;
+}
+
+// Next to the reader's first name on the play, which every member opens.
+export function renderOtherDevice(personalLink: string): string {
+  return `<details>
+  <summary>Utiliser un autre appareil</summary>
+  <p>Ouvrez-y votre lien personnel : vous y retrouverez votre prénom, vos votes et vos notes.
+  Gardez-le pour vous : il permet d’agir en votre nom.</p>
+  ${renderLink(personalLink, 'M’envoyer mon lien personnel')}
+</details>`;
 }
 
 // Scene by scene, each a link to the scene in the play's text.

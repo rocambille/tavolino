@@ -22,7 +22,7 @@ troupe_link_of() {
 }
 cookie_of_first_member() {
   local id
-  id=$(curl -s "$1/votes" | grep -o 'members/[0-9]*/identity' | head -1 | grep -o '[0-9]*')
+  id=$(curl -s "$1" | grep -o 'members/[0-9]*/identity' | head -1 | grep -o '[0-9]*')
   curl -s -D - -o /dev/null -X POST "$1/members/$id/identity" \
     | grep -i '^set-cookie' | sed 's/^[^:]*: //; s/;.*//'
 }

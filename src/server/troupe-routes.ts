@@ -49,7 +49,7 @@ import { renderTakenFirstNamePage, renderVotesPage } from './troupe-pages.ts';
 // Reading the play renews the device's cookie, like the votes page does.
 const NOT_IDENTIFIED: Reply = {
   status: 403,
-  html: renderMessagePage('Choisissez d’abord votre prénom, sur la page des votes.'),
+  html: renderMessagePage('Choisissez d’abord votre prénom, sur la pièce.'),
 };
 
 export function showTroupePage({ app, secret, request }: Route): Reply {
@@ -71,7 +71,11 @@ export function showTroupePage({ app, secret, request }: Route): Reply {
     troupePath,
     shownNotes: withFirstNames(rehearsalNotesSeenBy(rehearsalNotes, identity?.member.id), members),
     noteWriter: identity && { memberId: identity.member.id, troupePath },
-    firstName: identity?.member.firstName,
+    members,
+    reader: identity && {
+      firstName: identity.member.firstName,
+      personalLink: identity.personalLink,
+    },
     roles:
       identity === undefined
         ? []
@@ -126,12 +130,11 @@ export function pickFirstName({ app, secret, id }: Route): Reply {
     const html = renderTakenFirstNamePage({
       title: play.title,
       firstName: member.firstName,
-      votesPath: votesPathOf(play),
-      areVotesClosed: play.areVotesClosed,
+      playPath: troupePathOf(play),
     });
     return { status: 409, html };
   }
-  return redirect(votesPathOf(play), memberCookieOf(app, play.id, memberSecret));
+  return redirect(troupePathOf(play), memberCookieOf(app, play.id, memberSecret));
 }
 
 // The form names a scene (empty for the whole play), a character (empty for
@@ -161,14 +164,14 @@ export async function voteFromForm({ app, secret, request }: Route): Promise<Rep
   return redirect(`${votesPathOf(play)}#${anchor}`);
 }
 
-// A member's personal link makes a new device theirs.
+// A member's personal link makes a new device theirs, and opens the play.
 export function openPersonalLink({ app, secret }: Route): Reply {
   const playId = findPlayIdOfMemberSecret(app.database, secret);
   const play = playId === undefined ? undefined : findPlayById(app.database, playId);
   if (play === undefined) {
     return NOT_FOUND;
   }
-  return redirect(votesPathOf(play), memberCookieOf(app, play.id, secret));
+  return redirect(troupePathOf(play), memberCookieOf(app, play.id, secret));
 }
 
 // Who the device belongs to, from its cookie.
@@ -201,8 +204,12 @@ function voteSubjectOf(
   return isScene ? { sceneId, character } : undefined;
 }
 
+function troupePathOf(play: StoredPlay): string {
+  return `${TROUPE_PATH}/${play.troupeSecret}`;
+}
+
 function votesPathOf(play: StoredPlay): string {
-  return `${TROUPE_PATH}/${play.troupeSecret}/${VOTES}`;
+  return `${troupePathOf(play)}/${VOTES}`;
 }
 
 export function showNoteForm({ app, secret, id, request }: Route): Reply {

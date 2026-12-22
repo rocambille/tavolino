@@ -59,7 +59,8 @@ les saisit.
 
 1. Un membre fait une première lecture sur les photos, dans WhatsApp.
 2. Il ouvre le lien et lit aussitôt le texte sur son téléphone.
-3. Il choisit son prénom, une seule fois par appareil. Sur un autre
+3. Il choisit son prénom, en haut de la pièce : c'est la page que tout
+   membre ouvre. Il le fait une seule fois par appareil. Sur un autre
    appareil, son prénom est marqué « déjà choisi » : le toucher explique
    comment y ouvrir son lien personnel, envoyé depuis le premier.
 4. Il vote pour les scènes et les personnages qu'il aimerait jouer.

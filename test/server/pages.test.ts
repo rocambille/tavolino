@@ -98,7 +98,8 @@ const reader = {
   troupePath: '/troupe/s',
   shownNotes: [],
   noteWriter: undefined,
-  firstName: undefined,
+  members: [],
+  reader: undefined,
   roles: [],
   areVotesClosed: false,
 };

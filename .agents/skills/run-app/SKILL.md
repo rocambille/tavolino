@@ -51,7 +51,7 @@ done; echo "$progress"
 
 # A member, and the cookie that makes this "device" theirs
 curl -s -o /dev/null --data-urlencode $'firstNames=Marie\nPaul' "$T/members"
-ID=$(curl -s "$TR/votes" | grep -o 'members/[0-9]*/identity' | head -1 | grep -o '[0-9]*')
+ID=$(curl -s "$TR" | grep -o 'members/[0-9]*/identity' | head -1 | grep -o '[0-9]*')
 C=$(curl -s -D - -o /dev/null -X POST "$TR/members/$ID/identity" | grep -i '^set-cookie' | sed 's/^[^:]*: //; s/;.*//')
 curl -s -H "Cookie: $C" "$TR" | grep -c 'Noter'
 ```

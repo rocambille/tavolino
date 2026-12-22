@@ -22,6 +22,7 @@ import {
   CHANGES,
   CUTS,
   DELETION,
+  IDENTITY_ANCHOR,
   IMPARATO_TEXT,
   IMPARATO_TEXT_WITH_CUTS,
   PASSAGES,
@@ -32,7 +33,12 @@ import {
   TROUPE_LINK,
   VOTES,
 } from './paths.ts';
-import { renderMembersSection, votesLabelOf } from './troupe-pages.ts';
+import {
+  renderFirstNamePicker,
+  renderMembersSection,
+  renderOtherDevice,
+  votesLabelOf,
+} from './troupe-pages.ts';
 
 // What a page shows of a play.
 export type ShownPlay = {
@@ -152,7 +158,8 @@ export function renderTroupePage({
   troupePath,
   shownNotes,
   noteWriter,
-  firstName,
+  members,
+  reader,
   roles,
 }: {
   play: ShownPlay;
@@ -160,15 +167,17 @@ export function renderTroupePage({
   troupePath: string;
   shownNotes: ShownNote[];
   noteWriter: NoteWriter | undefined;
-  firstName: string | undefined;
+  members: Member[];
+  reader: { firstName: string; personalLink: string } | undefined;
   roles: SceneRoles[];
 }): string {
   const votesLink = `<a href="${escapeHtml(troupePath)}/${VOTES}">${votesLabelOf(areVotesClosed)}</a>`;
   const identityLine =
-    firstName === undefined
-      ? `<p>Pour prendre des notes, choisissez votre prénom sur la page ${votesLink}.</p>`
-      : `<p>Vous êtes <strong>${escapeHtml(firstName)}</strong>. «&nbsp;✎ Noter&nbsp;», sous une réplique
-ou une scène, garde une indication du professeur à sa place.${roles.length === 0 ? '' : ` Vos répliques sont signalées par «&nbsp;${OWN_SPEECH_MARK}&nbsp;».`}</p>`;
+    reader === undefined
+      ? renderFirstNamePicker(members, troupePath)
+      : `<p>Vous êtes <strong>${escapeHtml(reader.firstName)}</strong>. «&nbsp;✎ Noter&nbsp;», sous une réplique
+ou une scène, garde une indication du professeur à sa place.${roles.length === 0 ? '' : ` Vos répliques sont signalées par «&nbsp;${OWN_SPEECH_MARK}&nbsp;».`}</p>
+${renderOtherDevice(reader.personalLink)}`;
   return renderLayout(
     play.title,
     `${renderOpenedLinkMark({ playId: play.id, title: play.title, kind: 'troupeLink' })}
@@ -178,7 +187,7 @@ ${renderChangesMark(troupePath)}
 ${identityLine}
 ${renderImparatoLinks(troupePath)}
 ${renderPlay(play.structure, { cutIds: play.cutIds, shownNotes, noteWriter, roles })}
-${renderSpeechNavigation(firstName, roles, `${troupePath}/${VOTES}`)}`,
+${renderSpeechNavigation(reader?.firstName, roles, members.length > 0)}`,
     renderContents(play.structure, { cutIds: play.cutIds, hasCutsSwitch: true }),
   );
 }
@@ -186,16 +195,19 @@ ${renderSpeechNavigation(firstName, roles, `${troupePath}/${VOTES}`)}`,
 // At the bottom of the screen, under the thumb during a rehearsal: the
 // reader's speech before or after what is at the top of the screen. After
 // the play, so that the play drawn again draws it too. Short enough for one
-// line on a phone; a screen reader hears where each button goes.
+// line on a phone; a screen reader hears where each button goes. Without a
+// first name, it leads to where it is chosen, if there are any to choose.
 function renderSpeechNavigation(
   firstName: string | undefined,
   roles: SceneRoles[],
-  votesPath: string,
+  canChooseFirstName: boolean,
 ): string {
   if (firstName === undefined) {
-    return `<nav class="speech-navigation" aria-label="Mes répliques">
-<p><a href="${escapeHtml(votesPath)}">Choisissez votre prénom</a> pour aller d’une de vos répliques à l’autre.</p>
-</nav>`;
+    return canChooseFirstName
+      ? `<nav class="speech-navigation" aria-label="Mes répliques">
+<p><a href="#${IDENTITY_ANCHOR}">Choisissez votre prénom</a> pour aller d’une de vos répliques à l’autre.</p>
+</nav>`
+      : '';
   }
   if (roles.length === 0) {
     return '';

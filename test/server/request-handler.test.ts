@@ -280,8 +280,8 @@ describe('web app', () => {
   it('lets a member pick a first name once, says how to use it on another device, then votes', async (context) => {
     const app = await startApp(context);
     const { teacherPath, troupePath } = await createPlayWithMembers(app, 'Marie\nPaul\n');
-    const votesPage = await (await app.open(`${troupePath}/votes`)).text();
-    const [, marieId = ''] = /members\/(\d+)\/identity"><button>Marie/.exec(votesPage) ?? [];
+    const playPage = await (await app.open(troupePath)).text();
+    const [, marieId = ''] = /members\/(\d+)\/identity"><button>Marie/.exec(playPage) ?? [];
 
     const pickReply = await app.open(`${troupePath}/members/${marieId}/identity`, {
       method: 'POST',
@@ -290,7 +290,7 @@ describe('web app', () => {
     const secondPick = await app.open(`${troupePath}/members/${marieId}/identity`, {
       method: 'POST',
     });
-    const otherDevicePage = await (await app.open(`${troupePath}/votes`)).text();
+    const otherDevicePage = await (await app.open(troupePath)).text();
     const unknownPick = await app.open(`${troupePath}/members/999/identity`, { method: 'POST' });
     const voteReply = await app.open(`${troupePath}/votes`, {
       method: 'POST',
@@ -300,11 +300,12 @@ describe('web app', () => {
     const castingPage = await (await app.open(`${teacherPath}/casting`)).text();
 
     assert.match(cookie, /^membre-\d+=[\w-]{22}$/);
+    assert.equal(pickReply.headers.get('location'), troupePath);
     assert.match(pickReply.headers.get('set-cookie') ?? '', /HttpOnly; SameSite=Lax; Secure/);
     assert.equal(secondPick.status, 409);
     assert.match(
       await secondPick.text(),
-      /<strong>Marie<\/strong> est déjà choisi sur un autre appareil.<\/p>\n<p>Si c’est vous, sur cet appareil-là, ouvrez «&nbsp;Votes et distribution&nbsp;»,\npuis «&nbsp;Voter depuis un autre appareil&nbsp;» et «&nbsp;M’envoyer mon lien personnel&nbsp;»./,
+      /<strong>Marie<\/strong> est déjà choisi sur un autre appareil.<\/p>\n<p>Si c’est vous, sur cet appareil-là, ouvrez la pièce, puis\n«&nbsp;Utiliser un autre appareil&nbsp;» et «&nbsp;M’envoyer mon lien personnel&nbsp;»./,
     );
     assert.match(
       otherDevicePage,
@@ -351,16 +352,24 @@ describe('web app', () => {
     ).text();
     const [personalPath = ''] = /\/member\/[\w-]{22}/.exec(linkPage) ?? [];
     const openReply = await app.open(personalPath);
-    const oldDevicePage = await (
-      await app.open(`${troupePath}/votes`, { headers: { cookie } })
-    ).text();
+    const oldDevicePage = await (await app.open(troupePath, { headers: { cookie } })).text();
     const newDevicePage = await (
       await app.open(`${troupePath}/votes`, { headers: { cookie: cookieOf(openReply) } })
     ).text();
+    const newDevicePlay = await (
+      await app.open(troupePath, { headers: { cookie: cookieOf(openReply) } })
+    ).text();
 
-    assert.equal(openReply.headers.get('location'), `${troupePath}/votes`);
+    assert.equal(openReply.headers.get('location'), troupePath);
     assert.match(oldDevicePage, /Qui êtes-vous/);
     assert.match(newDevicePage, /Vous êtes <strong>Marie<\/strong>/);
+    assert.doesNotMatch(newDevicePage, /Utiliser un autre appareil/);
+    assert.match(
+      newDevicePlay,
+      new RegExp(
+        `<summary>Utiliser un autre appareil<\\/summary>[\\s\\S]*data-share="[^"]*${personalPath}">M’envoyer mon lien personnel`,
+      ),
+    );
   });
 
   it('casts a character for the whole play and recasts it in a scene, in one save', async (context) => {
@@ -503,7 +512,15 @@ describe('web app', () => {
     );
     assert.match(
       anonymousPage,
-      /<nav class="speech-navigation" aria-label="Mes répliques">\n<p><a href="\/troupe\/[\w-]+\/votes">Choisissez votre prénom<\/a> pour aller d’une de vos répliques à l’autre.<\/p>/,
+      /<nav class="speech-navigation" aria-label="Mes répliques">\n<p><a href="#identity">Choisissez votre prénom<\/a> pour aller d’une de vos répliques à l’autre.<\/p>/,
+    );
+    assert.match(
+      anonymousPage,
+      /<section class="identity" id="identity">\n<h2>Qui êtes-vous \?<\/h2>/,
+    );
+    assert.match(
+      await (await app.open(`${troupePath}/votes`)).text(),
+      /choisissez d’abord votre prénom sur <a href="\/troupe\/[\w-]+#identity">la pièce<\/a>/,
     );
   });
 
@@ -572,7 +589,7 @@ describe('web app', () => {
 
     await app.open(`${teacherPath}/members/${marieId}/deletion`, { method: 'POST' });
 
-    assert.doesNotMatch(await (await app.open(`${troupePath}/votes`)).text(), /Marie/);
+    assert.doesNotMatch(await (await app.open(troupePath)).text(), /Marie/);
   });
 
   it('keeps a note between its author and the teacher until it is shared', async (context) => {
@@ -700,8 +717,8 @@ async function createPlayWithMembers(app: TestApp, firstNames: string) {
 // Marie picks her first name on a device, whose cookie is returned.
 async function createPlayWithMarie(app: TestApp) {
   const paths = await createPlayWithMembers(app, 'Marie\n');
-  const votesPage = await (await app.open(`${paths.troupePath}/votes`)).text();
-  const [, marieId = ''] = /members\/(\d+)\/identity"><button>Marie/.exec(votesPage) ?? [];
+  const playPage = await (await app.open(paths.troupePath)).text();
+  const [, marieId = ''] = /members\/(\d+)\/identity"><button>Marie/.exec(playPage) ?? [];
   const pickReply = await app.open(`${paths.troupePath}/members/${marieId}/identity`, {
     method: 'POST',
   });
@@ -716,8 +733,8 @@ function cookieOf(reply: Response): string {
 
 // A device picks a first name; returns its cookie.
 async function pickFirstNameOn(app: TestApp, troupePath: string, firstName: string) {
-  const votesPage = await (await app.open(`${troupePath}/votes`)).text();
+  const playPage = await (await app.open(troupePath)).text();
   const [, memberId = ''] =
-    new RegExp(`members/(\\d+)/identity"><button>${firstName}<`).exec(votesPage) ?? [];
+    new RegExp(`members/(\\d+)/identity"><button>${firstName}<`).exec(playPage) ?? [];
   return cookieOf(await app.open(`${troupePath}/members/${memberId}/identity`, { method: 'POST' }));
 }

@@ -19,6 +19,8 @@ export const CASTING = 'casting';
 export const VOTES = 'votes';
 export const VOTE_CLOSING = 'vote-closing';
 export const IDENTITY = 'identity';
+// On the play, where a member of the troupe chooses their first name.
+export const IDENTITY_ANCHOR = 'identity';
 export const NOTES = 'notes';
 export const PHOTOS = 'photos';
 export const IMAGE = 'image';

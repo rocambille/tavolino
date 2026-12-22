@@ -14,7 +14,8 @@ appareil reçoit une clé secrète qui prouve ensuite son identité. Un prénom 
 pris ne peut plus être choisi.
 
 Pour utiliser un autre appareil, le membre ouvre son lien personnel, affiché
-sur le premier. S'il n'a plus d'appareil connecté, le professeur lui en donne un
+sur le premier, sous son prénom, sur la pièce : la page que tout membre ouvre,
+pas seulement pour voter. S'il n'a plus d'appareil connecté, le professeur lui en donne un
 nouveau, ce qui annule l'ancien.
 
 ## Conséquences
