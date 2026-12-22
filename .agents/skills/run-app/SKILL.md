@@ -1,6 +1,6 @@
 ---
 name: run-app
-description: Run Tavolino's web app on a throwaway database that can never cost money, drive it with curl and headless Chromium to see a change working end to end, and audit every screen's accessibility (RGAA/WCAG) with axe-core. Use before saying a change to the server, its pages, its style sheet or its browser script is done, and when asked to run, try, check or audit the app.
+description: Run Tavolino's web app on a throwaway database that can never cost money, drive it with curl and headless Chromium to see a change working end to end (screenshots at a phone's size, pages kept open while the play changes), and audit every screen's accessibility (RGAA/WCAG) with axe-core. Use before saying a change to the server, its pages, its style sheet or its browser script is done, and when asked to run, try, check or audit the app.
 ---
 
 # Run the app without paying
@@ -89,10 +89,42 @@ $B "$T" >/dev/null 2>&1
 $B "$PUBLIC_URL/" 2>/dev/null | grep -o '<ul class="opened-links".*</ul>'
 ```
 
-On this machine `--screenshot` gives a blank image: check the DOM instead,
-and say in the report that the screen itself was not seen. The window is
-never narrower than 500 px, whatever `--window-size` says: a "phone size"
-run is a 500 px run.
+With `--dump-dom`, `--screenshot` gives a blank image on this machine, and
+the window is never narrower than 500 px, whatever `--window-size` says.
+To see the screen at a phone's size, use `browser.js` below.
+
+## Watch a page while it changes, and see it
+
+`browser.js` drives headless Chromium through its DevTools protocol (Node's
+own WebSocket, nothing to install). It lays the page out on a phone's
+screen, 360 × 740 by default, keeps it open while curl changes the play,
+and takes real screenshots, which you can then look at. Write a script in
+the scratch folder, and run it from the project's folder:
+
+```js
+import { execFileSync } from 'node:child_process';
+
+const { openPage } = await import(`${process.cwd()}/.agents/skills/run-app/browser.js`);
+
+const [troupeUrl, teacherUrl, folder] = process.argv.slice(2);
+const page = await openPage(troupeUrl, folder); // { width, height, port } to change
+try {
+  await page.screenshot(`${folder}/before.png`);
+  execFileSync('curl', ['-s', '-o', '/dev/null', '-X', 'POST', `${teacherUrl}/cuts/332`]);
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  console.log(await page.evaluate(`document.getElementById('live-update')?.textContent`));
+} finally {
+  await page.close(); // Node cannot kill the snap Chromium: it is asked to close
+}
+```
+
+- Make what happens over time happen during the run (a cut, a restart)
+  rather than loading the page afterwards: a live redraw that put the
+  reader 1,330 px off only showed this way.
+- `evaluate` takes any expression, awaited; a thrown error comes back as an
+  error. Measure positions with `getBoundingClientRect()`.
+- To see a page reconnect, call `restart.sh` from the script, then change
+  the play.
 
 ## Audit accessibility
 
@@ -127,14 +159,20 @@ WCAG 2.2 A and AA (what RGAA 4.1 checks), free:
 source <folder>/env.sh; kill "$(cat "$APP_FOLDER/server.pid")"
 ```
 
-The server runs the code as it was when it started: after changing the code,
-stop it and start again in a new folder.
+The server runs the code as it was when it started: after changing the
+code, start it again on the same database, which keeps the plays already
+made (also the way to see open pages reconnect):
+
+```bash
+.agents/skills/run-app/restart.sh <folder>
+```
 
 ## What a run cannot show
 
 Say so in the report rather than implying it was checked:
 
-- the layout on a phone screen, and sending real photos from one;
+- a real phone: touch, its own browser and fonts, sending real photos from
+  it (`browser.js` shows a phone's width, not a phone);
 - WhatsApp's own browser (cookies, storage);
 - a real reading by Claude: it costs money, so ask the user first, and run it
   with real credentials on a database of its own.
