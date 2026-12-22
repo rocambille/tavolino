@@ -148,6 +148,10 @@ try {
 - `navigateBy(expression)` runs an expression that leads to another page
   (`form.requestSubmit()`, a link clicked) and waits until it has loaded:
   that is how a refused form shows what its reply really looks like.
+- To see a page as a member, give it the cookie `screens.txt` lists for
+  that screen (its third field), then load it again:
+  `await page.evaluate(\`document.cookie = '${cookie}; path=/'; 'set'\`)`,
+  then `await page.navigateBy('location.reload()')`.
 - Pick a form by its `action` (`form[action$="/aliases"]`), never by its
   position: a script that took the first form of the aliases section
   pressed "Annuler" and undid the alias. After a submission that may have
@@ -196,9 +200,10 @@ WCAG 2.2 A and AA (what RGAA 4.1 checks), free:
 source <folder>/env.sh; kill "$(cat "$APP_FOLDER/server.pid")"
 ```
 
-The server runs the code as it was when it started: after changing the
-code, start it again on the same database, which keeps the plays already
-made (also the way to see open pages reconnect):
+The server reads its code, `app.css` and `app.js` once, when it starts: a
+check once ran against the old `app.js`. After changing any of them, start
+it again on the same database, which keeps the plays already made (also
+the way to see open pages reconnect):
 
 ```bash
 .agents/skills/run-app/restart.sh <folder>
