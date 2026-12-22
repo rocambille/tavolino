@@ -272,6 +272,13 @@ select {
   font-weight: bold;
 }
 
+/* When the play was last drawn again, after a change made elsewhere. */
+.live-update {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
 /* On the casting page, one button saves every scene, from anywhere. */
 .save {
   position: sticky;

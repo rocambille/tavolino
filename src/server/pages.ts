@@ -12,6 +12,7 @@ import type { NoteWriter, ShownNote } from './note-html.ts';
 import { renderNotes } from './note-html.ts';
 import {
   anchorOf,
+  CHANGES,
   CUTS,
   DELETION,
   IMPARATO_TEXT,
@@ -103,6 +104,7 @@ export function renderTeacherPage({
   return renderLayout(
     `Professeur · ${play.title}`,
     `${renderOpenedLinkMark({ playId: play.id, title: play.title, kind: 'teacherLink' })}
+${renderChangesMark(teacherPath)}
 <h1>${escapeHtml(play.title)}</h1>
 <section class="link">
   <h2>Le lien de la troupe</h2>
@@ -171,6 +173,7 @@ ou une scène, garde une indication du professeur à sa place.${roles.length ===
   return renderLayout(
     play.title,
     `${renderOpenedLinkMark({ playId: play.id, title: play.title, kind: 'troupeLink' })}
+${renderChangesMark(troupePath)}
 <h1>${escapeHtml(play.title)}</h1>
 <p>${votesLink}</p>
 ${identityLine}
@@ -333,6 +336,11 @@ Vous seul les voyez.</p>
   <button class="secondary">Supprimer les photos</button>
 </form>
 </section>`;
+}
+
+// Where the page's script learns that the play changed, to draw it again.
+function renderChangesMark(playPath: string): string {
+  return `<span hidden data-changes="${escapeHtml(playPath)}/${CHANGES}"></span>`;
 }
 
 function renderImparatoLinks(path: string): string {

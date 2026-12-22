@@ -92,6 +92,11 @@ les saisit.
 - La troupe lit la version adaptée et peut afficher les passages coupés, barrés.
 - Le menu des scènes reste en haut de l'écran et nomme la scène en cours de
   lecture ; ouvert, il la signale dans la liste.
+- Une page de la pièce ouverte se met à jour sans être rechargée quand la
+  pièce change : une coupe, une correction, une note partagée, la
+  distribution. Le lecteur reste au passage qu'il lisait, et « Texte mis à
+  jour à 20 h 41 » s'affiche sous le menu des scènes
+  ([décision 0007](decisions/0007-mises-a-jour-en-direct.md)).
 - La version adaptée s'exporte pour Imparato sans les passages coupés, ou avec,
   barrés entre parenthèses : Imparato les affiche alors comme des didascalies
   et ne les lit pas à voix haute. Le texte se copie d'un geste, pour être collé

@@ -238,6 +238,7 @@ export async function saveNoteFromForm({ app, secret, id, request }: Route): Pro
   }
   const isShared = textFieldOf(form, 'isShared') === '1';
   saveRehearsalNote(app.database, { memberId: member.id, sceneOrBlockId: id, text, isShared });
+  app.liveUpdates.notify(play.id);
   return redirect(`${troupePath}#${anchorOf(id)}`);
 }
 
@@ -272,5 +273,6 @@ function changeOwnNote(
   if (note === undefined || !change(note.id, member.id)) {
     return NOT_FOUND;
   }
+  app.liveUpdates.notify(play.id);
   return redirect(`${TROUPE_PATH}/${secret}#${anchorOf(note.sceneOrBlockId)}`);
 }

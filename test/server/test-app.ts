@@ -6,6 +6,7 @@ import { openDatabase } from '../../src/adapters/database.ts';
 import type { Photo } from '../../src/adapters/local-files.ts';
 import { createPhotoReader } from '../../src/adapters/photo-reader.ts';
 import type { TranscribedPage } from '../../src/core/page-transcription.ts';
+import { createLiveUpdates } from '../../src/server/live-updates.ts';
 import { createRequestHandler } from '../../src/server/request-handler.ts';
 
 export type TestApp = Awaited<ReturnType<typeof startApp>>;
@@ -19,10 +20,19 @@ export async function startApp(
   const database = openDatabase(':memory:');
   const photoReader = createPhotoReader(database, transcribePhoto);
   const server = createServer(
-    createRequestHandler({ database, publicUrl: 'https://tavolino.example', photoReader }),
+    createRequestHandler({
+      database,
+      publicUrl: 'https://tavolino.example',
+      photoReader,
+      liveUpdates: createLiveUpdates(),
+    }),
   );
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  context.after(() => server.close());
+  // Pages following the play's changes keep their connection open.
+  context.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
   const address = server.address();
   if (address === null || typeof address === 'string') {
     throw new Error('The test server has no port.');

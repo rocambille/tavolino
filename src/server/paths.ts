@@ -28,6 +28,7 @@ export const PUBLICATION = 'publication';
 export const IMPARATO_TEXT = 'imparato-text';
 export const IMPARATO_TEXT_WITH_CUTS = 'imparato-text-with-cuts';
 export const DELETION = 'deletion';
+export const CHANGES = 'changes';
 
 // Added to an address once its form is saved, to say so on the page.
 export const SAVED_PARAMETER = 'saved';

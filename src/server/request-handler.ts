@@ -9,11 +9,12 @@ import { findPlayByTeacherSecret, findPlayByTroupeSecret } from '../adapters/pla
 import { removeCuts, strikeCuts } from '../core/cuts.ts';
 import { formatPlay } from '../core/play-structure.ts';
 import { correctFromForm, showCorrectionForm } from './correction-routes.ts';
-import type { App, Reply, Route } from './http.ts';
+import type { App, ChangeStream, Reply, Route } from './http.ts';
 import { NOT_FOUND, SECURITY_HEADERS, sendReply, sendText } from './http.ts';
 import { renderHomePage, renderImparatoTextPage, renderMessagePage } from './pages.ts';
 import {
   CASTING,
+  CHANGES,
   CREATION_PATH,
   CUTS,
   DELETION,
@@ -120,11 +121,12 @@ async function handleRequest(
       text: asset.content,
     });
   } else {
-    sendReply(
-      request,
-      response,
-      await replyTo(app, request, pathname, isRead ? 'GET' : request.method),
-    );
+    const answer = await replyTo(app, request, pathname, isRead ? 'GET' : request.method);
+    if ('followedPlayId' in answer) {
+      app.liveUpdates.follow(answer.followedPlayId, request, response);
+    } else {
+      sendReply(request, response, answer);
+    }
   }
 }
 
@@ -132,7 +134,7 @@ type Method = 'GET' | 'POST';
 type Endpoint = {
   method: Method;
   pattern: RegExp;
-  reply: (route: Route) => Reply | Promise<Reply>;
+  reply: (route: Route) => Reply | ChangeStream | Promise<Reply>;
 };
 
 const TEACHER = `${TEACHER_PATH}/:secret`;
@@ -181,7 +183,13 @@ const ENDPOINTS: Endpoint[] = [
       true,
     ),
   ),
+  endpoint('GET', `${TEACHER}/${CHANGES}`, ({ app, secret }) =>
+    followChanges(findPlayByTeacherSecret(app.database, secret)),
+  ),
   endpoint('GET', TROUPE, showTroupePage),
+  endpoint('GET', `${TROUPE}/${CHANGES}`, ({ app, secret }) =>
+    followChanges(findPlayByTroupeSecret(app.database, secret)),
+  ),
   endpoint('GET', `${TROUPE}/${VOTES}`, showVotesPage),
   endpoint('POST', `${TROUPE}/${VOTES}`, voteFromForm),
   endpoint('POST', `${TROUPE}/${MEMBERS}/:id/${IDENTITY}`, pickFirstName),
@@ -219,7 +227,7 @@ async function replyTo(
   request: IncomingMessage,
   pathname: string,
   method: string | undefined,
-): Promise<Reply> {
+): Promise<Reply | ChangeStream> {
   const matches = ENDPOINTS.flatMap((candidate) => {
     const result = candidate.pattern.exec(pathname);
     return result === null ? [] : [{ candidate, groups: result.groups ?? {} }];
@@ -243,6 +251,10 @@ function methodNotAllowed(methods: Method[]): Reply {
     html: renderMessagePage('Cette adresse ne s’ouvre pas ainsi. Revenez à la page précédente.'),
     allow: allowed.join(', '),
   };
+}
+
+function followChanges(play: StoredPlay | undefined): Reply | ChangeStream {
+  return play === undefined ? NOT_FOUND : { followedPlayId: play.id };
 }
 
 function showImparatoText(

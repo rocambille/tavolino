@@ -5,9 +5,18 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { DatabaseSync } from 'node:sqlite';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import type { PhotoReader } from '../adapters/photo-reader.ts';
+import type { LiveUpdates } from './live-updates.ts';
 import { renderMessagePage } from './pages.ts';
 
-export type App = { database: DatabaseSync; publicUrl: string; photoReader: PhotoReader };
+export type App = {
+  database: DatabaseSync;
+  publicUrl: string;
+  photoReader: PhotoReader;
+  liveUpdates: LiveUpdates;
+};
+
+// The answer to a page that follows its play's changes: the stream stays open.
+export type ChangeStream = { followedPlayId: number };
 
 // The id is the passage, member, photo or note an address names.
 export type Route = {

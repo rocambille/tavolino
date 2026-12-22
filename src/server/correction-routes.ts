@@ -53,5 +53,6 @@ export async function correctFromForm({ app, secret, id, request }: Route): Prom
     return { status: 400, html };
   }
   saveStructure(app.database, play.id, corrected);
+  app.liveUpdates.notify(play.id);
   return redirect(`${TEACHER_PATH}/${secret}#${anchorOf(id)}`);
 }

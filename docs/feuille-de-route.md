@@ -1,6 +1,6 @@
 # Feuille de route
 
-Chaque étape donne quelque chose d'utilisable. Les dix sont construites.
+Chaque étape donne quelque chose d'utilisable. Les onze sont construites.
 
 1. **Lire.** Créer une pièce avec le lien de création et un `play.md`, obtenir
    les deux liens, lire la pièce sur un téléphone.
@@ -23,6 +23,9 @@ Chaque étape donne quelque chose d'utilisable. Les dix sont construites.
 10. **Accessibilité.** Vérifier toute l'application selon le RGAA (et les
     WCAG), et corriger. En dernier, pour couvrir les écrans des étapes
     précédentes ([audit](accessibilite.md)).
+11. **En direct.** Pendant une répétition, une coupe du professeur apparaît
+    sur les téléphones de la troupe sans recharger la page
+    ([décision 0007](decisions/0007-mises-a-jour-en-direct.md)).
 
 À faire aussi : **essayer l'application avec la troupe.** L'héberger, puis
 vérifier sur des téléphones, iPhone et Android, ce qu'aucun essai sur

@@ -167,6 +167,7 @@ the source books.
 | `casting`          | distribution        | Which member plays which character in which scene   |
 | `role`             | rôle                | A character one member plays in one scene, according to the casting |
 | `rehearsalNote`    | note de répétition  | A member's note on a speech or a scene (not a `proofreadingNote`) |
+| `liveUpdate`       | mise à jour en direct | An open play page redrawing itself when the play changes, without reloading |
 | `addition`         | ajout               | Future: content the teacher adds to the play                |
 
 If a new concept appears, add it here before naming it in code.

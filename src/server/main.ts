@@ -11,6 +11,7 @@ import { readSkill } from '../adapters/local-files.ts';
 import { createPhotoReader } from '../adapters/photo-reader.ts';
 import { buildSystemPrompt } from '../core/page-transcription.ts';
 import { settings } from '../settings.ts';
+import { createLiveUpdates } from './live-updates.ts';
 import { createRequestHandler } from './request-handler.ts';
 
 mkdirSync(dirname(settings.databasePath), { recursive: true });
@@ -26,7 +27,12 @@ const photoReader = createPhotoReader(database, (photo) =>
   transcribePhoto(client, systemPrompt, photo),
 );
 const server = createServer(
-  createRequestHandler({ database, publicUrl: settings.publicUrl, photoReader }),
+  createRequestHandler({
+    database,
+    publicUrl: settings.publicUrl,
+    photoReader,
+    liveUpdates: createLiveUpdates(),
+  }),
 );
 server.listen(settings.port, () => {
   console.log(`Tavolino listens on ${settings.publicUrl}`);

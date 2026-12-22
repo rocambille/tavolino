@@ -141,6 +141,7 @@ export function cut({ app, secret, id }: Route): Reply {
     return NOT_FOUND;
   }
   saveCut(app.database, play.id, id);
+  app.liveUpdates.notify(play.id);
   return backToPassage(secret, id);
 }
 
@@ -150,6 +151,7 @@ export function restore({ app, secret, id }: Route): Reply {
     return NOT_FOUND;
   }
   deleteCut(app.database, play.id, id);
+  app.liveUpdates.notify(play.id);
   return backToPassage(secret, id);
 }
 
@@ -204,6 +206,7 @@ export function removeMemberOfTroupe({ app, secret, id }: Route): Reply {
     return NOT_FOUND;
   }
   removeMember(app.database, play.id, id);
+  app.liveUpdates.notify(play.id);
   return redirect(`${TEACHER_PATH}/${secret}#${TROUPE_ANCHOR}`);
 }
 
@@ -226,6 +229,7 @@ function changeVoteClosing(
     return NOT_FOUND;
   }
   change(app.database, play.id);
+  app.liveUpdates.notify(play.id);
   return redirect(`${TEACHER_PATH}/${secret}/${CASTING}`);
 }
 
@@ -284,5 +288,6 @@ export async function saveCastingFromForm({ app, secret, request }: Route): Prom
       saveCasting(app.database, play.id, { sceneId, character, memberId });
     }
   }
+  app.liveUpdates.notify(play.id);
   return redirect(`${TEACHER_PATH}/${secret}/${CASTING}?${SAVED_PARAMETER}`);
 }

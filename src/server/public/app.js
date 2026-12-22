@@ -1,7 +1,11 @@
 // Shares a link through the phone's share menu (WhatsApp included), or copies
 // it where there is no such menu; copies the text for Imparato; asks before
-// replacing a link; sends photos one at a time, made smaller; and shows in
-// the list of scenes the one being read.
+// replacing a link; sends photos one at a time, made smaller; shows in the
+// list of scenes the one being read; and draws the play again when it
+// changes.
+//
+// The play's text can be drawn again: its buttons and forms are listened to
+// from the document, not one by one.
 
 // The plays opened on this device, for the home page. They stay in the
 // browser: the server never gets the list.
@@ -15,22 +19,38 @@ const LINK_KIND_LABELS = {
 const PHOTO_LONG_SIDE = 1600;
 const PHOTO_QUALITY = 0.85;
 
-for (const button of document.querySelectorAll('[data-share]')) {
-  button.addEventListener('click', () => shareLink(button));
-}
+document.addEventListener('click', (event) => {
+  const shareButton = event.target.closest('[data-share]');
+  if (shareButton) {
+    shareLink(shareButton);
+  }
+  const copyButton = event.target.closest('[data-copy]');
+  if (copyButton) {
+    copyText(copyButton);
+  }
+});
 
-for (const button of document.querySelectorAll('[data-copy]')) {
-  button.addEventListener('click', () => copyText(button));
-}
-
-// The list of scenes closes once a scene is chosen, to show it.
-for (const link of document.querySelectorAll('.contents a')) {
-  link.addEventListener('click', () => link.closest('details').removeAttribute('open'));
-}
+document.addEventListener('submit', (event) => {
+  const form = event.target;
+  if (form.matches('[data-confirm]') && !window.confirm(form.dataset.confirm)) {
+    event.preventDefault();
+  }
+});
 
 const contents = document.querySelector('.contents');
 if (contents) {
+  // The list of scenes closes once a scene is chosen, to show it.
+  contents.addEventListener('click', (event) => {
+    if (event.target.closest('a')) {
+      contents.querySelector('details').removeAttribute('open');
+    }
+  });
   followReading(contents);
+}
+
+const changesMark = document.querySelector('[data-changes]');
+if (changesMark && window.EventSource) {
+  followChanges(changesMark.dataset.changes);
 }
 
 const openedLinkMark = document.querySelector('[data-opened-link]');
@@ -47,14 +67,6 @@ for (const form of document.querySelectorAll('form[data-photos]')) {
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     sendPhotos(form);
-  });
-}
-
-for (const form of document.querySelectorAll('form[data-confirm]')) {
-  form.addEventListener('submit', (event) => {
-    if (!window.confirm(form.dataset.confirm)) {
-      event.preventDefault();
-    }
   });
 }
 
@@ -213,7 +225,6 @@ function saveOpenedLinks(links) {
 // page hides are skipped.
 function followReading(contents) {
   const details = contents.querySelector('details');
-  const links = [...contents.querySelectorAll('a[data-place]')];
   const summaryPlace = document.createElement('span');
   summaryPlace.className = 'current-place';
   details.querySelector('summary').append(summaryPlace);
@@ -223,6 +234,8 @@ function followReading(contents) {
   const update = () => {
     isUpdatePending = false;
     const readingLine = innerHeight / 3;
+    // Read each time: the list is drawn again when the play changes.
+    const links = [...contents.querySelectorAll('a[data-place]')];
     const passedLinks = links.filter((link) => {
       const target = document.getElementById(link.hash.slice(1));
       return (
@@ -258,4 +271,143 @@ function followReading(contents) {
     }
   });
   update();
+}
+
+// The server only says that the play changed: the page then asks for itself
+// again, as whoever opened it sees it, and draws the play anew. A phone that
+// slept asks again once it reconnects. Changes that come while the page is
+// being drawn are drawn once, after.
+function followChanges(address) {
+  const changes = new EventSource(address);
+  let isConnected = false;
+  let isDrawing = false;
+  let isDrawingPending = false;
+
+  const drawAgain = async () => {
+    if (isDrawing) {
+      isDrawingPending = true;
+      return;
+    }
+    isDrawing = true;
+    try {
+      const reply = await fetch(window.location.pathname);
+      if (reply.ok) {
+        drawPlay(new DOMParser().parseFromString(await reply.text(), 'text/html'));
+      } else {
+        // A replaced link no longer opens the play.
+        changes.close();
+      }
+    } catch {
+      // Offline: the page asks again once it reconnects.
+    } finally {
+      isDrawing = false;
+      if (isDrawingPending) {
+        isDrawingPending = false;
+        drawAgain();
+      }
+    }
+  };
+
+  changes.addEventListener('message', drawAgain);
+  changes.addEventListener('open', () => {
+    if (isConnected) {
+      drawAgain();
+    }
+    isConnected = true;
+  });
+}
+
+// The reader stays where they were: the passage at the top of the screen
+// keeps its place, or the next one shown if it is now hidden. Showing the
+// cut passages stays as the reader chose.
+function drawPlay(newDocument) {
+  const main = document.querySelector('main');
+  const newMain = newDocument.querySelector('main');
+  if (newMain === null || newMain.innerHTML === main.innerHTML) {
+    return;
+  }
+  const readPassage = passageAtTop(main);
+  const showCuts = document.getElementById('show-cuts')?.checked ?? false;
+  main.replaceChildren(...newMain.childNodes);
+  const showCutsSwitch = document.getElementById('show-cuts');
+  if (showCutsSwitch) {
+    showCutsSwitch.checked = showCuts;
+  }
+  const sceneList = document.querySelector('.contents details > ol');
+  const newSceneList = newDocument.querySelector('.contents details > ol');
+  if (sceneList && newSceneList) {
+    sceneList.replaceWith(newSceneList);
+  }
+  // The notice makes the list of scenes taller: it comes first.
+  showUpdateTime();
+  if (readPassage) {
+    keepInPlace(main, readPassage);
+  }
+  dispatchEvent(new Event('scroll'));
+}
+
+// Passages are scenes and blocks, whose ids are "p" and a number.
+function passagesOf(main) {
+  return [...main.querySelectorAll('[id]')].filter((element) => /^p\d+$/.test(element.id));
+}
+
+function isShown(element) {
+  return element.getClientRects().length > 0;
+}
+
+// The top of the screen is just under the list of scenes, which stays there.
+function readingTop() {
+  return document.querySelector('.contents')?.getBoundingClientRect().bottom ?? 0;
+}
+
+// The passage at the top of the screen: of those that end below it, the one
+// that ends first, so a speech rather than the scene that holds it.
+function passageAtTop(main) {
+  const top = readingTop();
+  const [passage] = passagesOf(main)
+    .filter((element) => isShown(element) && element.getBoundingClientRect().bottom > top)
+    .sort(
+      (first, second) =>
+        first.getBoundingClientRect().bottom - second.getBoundingClientRect().bottom,
+    );
+  return passage && { id: passage.id, top: passage.getBoundingClientRect().top };
+}
+
+// A passage now hidden gives its place to the next one shown, or else the
+// one before, which then starts at the top of the screen.
+function keepInPlace(main, { id, top }) {
+  const passages = passagesOf(main);
+  const index = passages.findIndex((element) => element.id === id);
+  const passage = passages[index];
+  if (passage === undefined) {
+    return;
+  }
+  if (isShown(passage)) {
+    scrollBy(0, passage.getBoundingClientRect().top - top);
+    return;
+  }
+  const nearest = passages.slice(index).find(isShown) ?? passages.slice(0, index).findLast(isShown);
+  if (nearest) {
+    scrollBy(0, nearest.getBoundingClientRect().top - readingTop());
+  }
+}
+
+// Under the list of scenes, which stays in sight, and read out by screen
+// readers.
+function showUpdateTime() {
+  const contents = document.querySelector('.contents');
+  if (!contents) {
+    return;
+  }
+  let notice = document.getElementById('live-update');
+  if (!notice) {
+    notice = document.createElement('p');
+    notice.id = 'live-update';
+    notice.className = 'live-update';
+    notice.setAttribute('role', 'status');
+    contents.append(notice);
+  }
+  const now = new Date();
+  const minutes = String(now.getMinutes()).padStart(2, '0');
+  notice.textContent = `Texte mis à jour à ${now.getHours()} h ${minutes}`;
 }
