@@ -13,37 +13,30 @@ import type { App, Reply, Route } from './http.ts';
 import { NOT_FOUND, SECURITY_HEADERS, sendReply, sendText } from './http.ts';
 import { renderHomePage, renderImparatoTextPage, renderMessagePage } from './pages.ts';
 import {
-  CASTING_ACTION,
-  CORRECT_ACTION,
-  CORRECT_PAGE_ACTION,
+  CASTING,
   CREATION_PATH,
-  CUT_ACTION,
-  DELETE_NOTE_ACTION,
-  DELETE_PHOTOS_ACTION,
+  CUTS,
+  DELETION,
   HOME_PATH,
-  IMAGE_ACTION,
-  IMPARATO_EXPORT,
-  IMPARATO_EXPORT_WITH_CUTS,
+  IDENTITY,
+  IMAGE,
+  IMPARATO_TEXT,
+  IMPARATO_TEXT_WITH_CUTS,
   MEMBER_PATH,
-  MEMBERS_ACTION,
-  NOTE_ACTION,
-  PERSONAL_LINK_ACTION,
-  PHOTO_ACTION,
-  PHOTOS_ACTION,
-  PICK_ACTION,
-  PUBLISH_ACTION,
-  REMOVE_MEMBER_ACTION,
-  REMOVE_PHOTO_ACTION,
-  REPLACE_PHOTO_ACTION,
-  REPLACE_TEACHER_LINK_ACTION,
-  REPLACE_TROUPE_LINK_ACTION,
-  RESTORE_ACTION,
-  RETRY_READING_ACTION,
-  SHARE_NOTE_ACTION,
+  MEMBERS,
+  NOTES,
+  PAGE,
+  PASSAGES,
+  PERSONAL_LINK,
+  PHOTOS,
+  PLAYS,
+  PUBLICATION,
+  READINGS,
+  TEACHER_LINK,
   TEACHER_PATH,
+  TROUPE_LINK,
   TROUPE_PATH,
-  VOTE_ACTION,
-  VOTES_ACTION,
+  VOTES,
 } from './paths.ts';
 import {
   addPhotosFromForm,
@@ -83,9 +76,6 @@ import {
 } from './troupe-routes.ts';
 
 export type { App } from './http.ts';
-
-// A space, a secret, maybe an action and an id: /professeur/<secret>/couper/12.
-const ROUTE = /^(\/[a-z]+)\/([\w-]+)(\/[a-z-]+)?(?:\/(\d+))?$/;
 
 const ASSETS = new Map(
   [
@@ -127,110 +117,138 @@ async function handleRequest(
       text: asset.content,
     });
   } else {
-    // A path without a secret, such as the home page, is a space of its own.
-    const [, space = pathname, secret = '', action = '', id = ''] = ROUTE.exec(pathname) ?? [];
-    const route = { app, secret, action, id: Number(id), request };
     sendReply(
       request,
       response,
-      await replyTo(`${isRead ? 'GET' : request.method} ${space}${action}`, route),
+      await replyTo(app, request, pathname, isRead ? 'GET' : request.method),
     );
   }
 }
 
-async function replyTo(routeName: string, route: Route): Promise<Reply> {
-  const { app } = route;
-  switch (routeName) {
-    case `GET ${HOME_PATH}`:
-      return { status: 200, html: renderHomePage() };
-    case `GET ${CREATION_PATH}`:
-      return showCreationForm(route);
-    case `POST ${CREATION_PATH}`:
-      return createPlayFromForm(route);
-    case `GET ${TEACHER_PATH}`:
-      return showTeacherPage(route);
-    case `POST ${TEACHER_PATH}/${REPLACE_TROUPE_LINK_ACTION}`:
-      return replaceTroupeLink(route);
-    case `POST ${TEACHER_PATH}/${REPLACE_TEACHER_LINK_ACTION}`:
-      return replaceTeacherLink(route);
-    case `POST ${TEACHER_PATH}/${CUT_ACTION}`:
-      return cut(route);
-    case `POST ${TEACHER_PATH}/${RESTORE_ACTION}`:
-      return restore(route);
-    case `POST ${TEACHER_PATH}/${MEMBERS_ACTION}`:
-      return addMembersFromForm(route);
-    case `POST ${TEACHER_PATH}/${PERSONAL_LINK_ACTION}`:
-      return showNewPersonalLink(route);
-    case `POST ${TEACHER_PATH}/${REMOVE_MEMBER_ACTION}`:
-      return removeMemberOfTroupe(route);
-    case `GET ${TEACHER_PATH}/${CASTING_ACTION}`:
-      return showCastingPage(route);
-    case `POST ${TEACHER_PATH}/${CASTING_ACTION}`:
-      return saveCastingFromForm(route);
-    case `GET ${TEACHER_PATH}/${CORRECT_ACTION}`:
-      return showCorrectionForm(route);
-    case `POST ${TEACHER_PATH}/${CORRECT_ACTION}`:
-      return correctFromForm(route);
-    case `POST ${TEACHER_PATH}/${PHOTOS_ACTION}`:
-      return addPhotosFromForm(route);
-    case `GET ${TEACHER_PATH}/${PHOTO_ACTION}`:
-      return showPhotoPage(route);
-    case `GET ${TEACHER_PATH}/${IMAGE_ACTION}`:
-      return showPhotoImage(route);
-    case `POST ${TEACHER_PATH}/${CORRECT_PAGE_ACTION}`:
-      return correctPageFromForm(route);
-    case `POST ${TEACHER_PATH}/${REPLACE_PHOTO_ACTION}`:
-      return replacePhotoFromForm(route);
-    case `POST ${TEACHER_PATH}/${REMOVE_PHOTO_ACTION}`:
-      return removePhotoOfPlay(route);
-    case `POST ${TEACHER_PATH}/${RETRY_READING_ACTION}`:
-      return retryReading(route);
-    case `POST ${TEACHER_PATH}/${PUBLISH_ACTION}`:
-      return publish(route);
-    case `POST ${TEACHER_PATH}/${DELETE_PHOTOS_ACTION}`:
-      return deletePhotosOfPlay(route);
-    case `GET ${TEACHER_PATH}/${IMPARATO_EXPORT}`:
-    case `GET ${TEACHER_PATH}/${IMPARATO_EXPORT_WITH_CUTS}`:
-      return showImparatoText(
-        findPlayByTeacherSecret(app.database, route.secret),
-        TEACHER_PATH,
-        route,
-      );
-    case `GET ${TROUPE_PATH}`:
-      return showTroupePage(route);
-    case `GET ${TROUPE_PATH}/${VOTES_ACTION}`:
-      return showVotesPage(route);
-    case `POST ${TROUPE_PATH}/${PICK_ACTION}`:
-      return pickFirstName(route);
-    case `POST ${TROUPE_PATH}/${VOTE_ACTION}`:
-      return voteFromForm(route);
-    case `GET ${TROUPE_PATH}/${NOTE_ACTION}`:
-      return showNoteForm(route);
-    case `POST ${TROUPE_PATH}/${NOTE_ACTION}`:
-      return saveNoteFromForm(route);
-    case `POST ${TROUPE_PATH}/${SHARE_NOTE_ACTION}`:
-      return shareNoteFromForm(route);
-    case `POST ${TROUPE_PATH}/${DELETE_NOTE_ACTION}`:
-      return deleteNote(route);
-    case `GET ${TROUPE_PATH}/${IMPARATO_EXPORT}`:
-    case `GET ${TROUPE_PATH}/${IMPARATO_EXPORT_WITH_CUTS}`:
-      return showImparatoText(
-        findPlayByTroupeSecret(app.database, route.secret),
-        TROUPE_PATH,
-        route,
-      );
-    case `GET ${MEMBER_PATH}`:
-      return openPersonalLink(route);
-    default:
-      return NOT_FOUND;
-  }
+type Method = 'GET' | 'POST';
+type Endpoint = {
+  method: Method;
+  pattern: RegExp;
+  reply: (route: Route) => Reply | Promise<Reply>;
+};
+
+const TEACHER = `${TEACHER_PATH}/:secret`;
+const TROUPE = `${TROUPE_PATH}/:secret`;
+
+const ENDPOINTS: Endpoint[] = [
+  endpoint('GET', HOME_PATH, () => ({ status: 200, html: renderHomePage() })),
+  endpoint('GET', `${CREATION_PATH}/:secret`, showCreationForm),
+  endpoint('POST', `${CREATION_PATH}/:secret/${PLAYS}`, createPlayFromForm),
+  endpoint('GET', TEACHER, showTeacherPage),
+  endpoint('POST', `${TEACHER}/${TROUPE_LINK}`, replaceTroupeLink),
+  endpoint('POST', `${TEACHER}/${TEACHER_LINK}`, replaceTeacherLink),
+  endpoint('POST', `${TEACHER}/${CUTS}/:id`, cut),
+  endpoint('POST', `${TEACHER}/${CUTS}/:id/${DELETION}`, restore),
+  endpoint('GET', `${TEACHER}/${PASSAGES}/:id`, showCorrectionForm),
+  endpoint('POST', `${TEACHER}/${PASSAGES}/:id`, correctFromForm),
+  endpoint('POST', `${TEACHER}/${MEMBERS}`, addMembersFromForm),
+  endpoint('POST', `${TEACHER}/${MEMBERS}/:id/${PERSONAL_LINK}`, showNewPersonalLink),
+  endpoint('POST', `${TEACHER}/${MEMBERS}/:id/${DELETION}`, removeMemberOfTroupe),
+  endpoint('GET', `${TEACHER}/${CASTING}`, showCastingPage),
+  endpoint('POST', `${TEACHER}/${CASTING}`, saveCastingFromForm),
+  endpoint('POST', `${TEACHER}/${PHOTOS}`, addPhotosFromForm),
+  endpoint('POST', `${TEACHER}/${PHOTOS}/${DELETION}`, deletePhotosOfPlay),
+  endpoint('GET', `${TEACHER}/${PHOTOS}/:id`, showPhotoPage),
+  endpoint('POST', `${TEACHER}/${PHOTOS}/:id`, replacePhotoFromForm),
+  endpoint('GET', `${TEACHER}/${PHOTOS}/:id/${IMAGE}`, showPhotoImage),
+  endpoint('POST', `${TEACHER}/${PHOTOS}/:id/${PAGE}`, correctPageFromForm),
+  endpoint('POST', `${TEACHER}/${PHOTOS}/:id/${DELETION}`, removePhotoOfPlay),
+  endpoint('POST', `${TEACHER}/${READINGS}`, retryReading),
+  endpoint('POST', `${TEACHER}/${PUBLICATION}`, publish),
+  endpoint('GET', `${TEACHER}/${IMPARATO_TEXT}`, (route) =>
+    showImparatoText(
+      findPlayByTeacherSecret(route.app.database, route.secret),
+      TEACHER_PATH,
+      route,
+      false,
+    ),
+  ),
+  endpoint('GET', `${TEACHER}/${IMPARATO_TEXT_WITH_CUTS}`, (route) =>
+    showImparatoText(
+      findPlayByTeacherSecret(route.app.database, route.secret),
+      TEACHER_PATH,
+      route,
+      true,
+    ),
+  ),
+  endpoint('GET', TROUPE, showTroupePage),
+  endpoint('GET', `${TROUPE}/${VOTES}`, showVotesPage),
+  endpoint('POST', `${TROUPE}/${VOTES}`, voteFromForm),
+  endpoint('POST', `${TROUPE}/${MEMBERS}/:id/${IDENTITY}`, pickFirstName),
+  endpoint('GET', `${TROUPE}/${PASSAGES}/:id/${NOTES}`, showNoteForm),
+  endpoint('POST', `${TROUPE}/${PASSAGES}/:id/${NOTES}`, saveNoteFromForm),
+  endpoint('POST', `${TROUPE}/${NOTES}/:id`, shareNoteFromForm),
+  endpoint('POST', `${TROUPE}/${NOTES}/:id/${DELETION}`, deleteNote),
+  endpoint('GET', `${TROUPE}/${IMPARATO_TEXT}`, (route) =>
+    showImparatoText(
+      findPlayByTroupeSecret(route.app.database, route.secret),
+      TROUPE_PATH,
+      route,
+      false,
+    ),
+  ),
+  endpoint('GET', `${TROUPE}/${IMPARATO_TEXT_WITH_CUTS}`, (route) =>
+    showImparatoText(
+      findPlayByTroupeSecret(route.app.database, route.secret),
+      TROUPE_PATH,
+      route,
+      true,
+    ),
+  ),
+  endpoint('GET', `${MEMBER_PATH}/:secret`, openPersonalLink),
+];
+
+// In a path, ":secret" stands for a link's secret and ":id" for a number.
+function endpoint(method: Method, path: string, reply: Endpoint['reply']): Endpoint {
+  const pattern = path.replace(':secret', '(?<secret>[\\w-]+)').replace(':id', '(?<id>\\d+)');
+  return { method, pattern: new RegExp(`^${pattern}$`), reply };
 }
 
-function showImparatoText(play: StoredPlay | undefined, space: string, route: Route): Reply {
+async function replyTo(
+  app: App,
+  request: IncomingMessage,
+  pathname: string,
+  method: string | undefined,
+): Promise<Reply> {
+  const matches = ENDPOINTS.flatMap((candidate) => {
+    const result = candidate.pattern.exec(pathname);
+    return result === null ? [] : [{ candidate, groups: result.groups ?? {} }];
+  });
+  const match = matches.find(({ candidate }) => candidate.method === method);
+  if (match === undefined) {
+    return matches.length === 0
+      ? NOT_FOUND
+      : methodNotAllowed(matches.map(({ candidate }) => candidate.method));
+  }
+  const { secret = '', id = '' } = match.groups;
+  return match.candidate.reply({ app, secret, id: Number(id), request });
+}
+
+// A form sent to a page that only shows, or a page asked for at an address
+// that only takes forms.
+function methodNotAllowed(methods: Method[]): Reply {
+  const allowed = methods.includes('GET') ? [...methods, 'HEAD'] : methods;
+  return {
+    status: 405,
+    html: renderMessagePage('Cette adresse ne s’ouvre pas ainsi. Revenez à la page précédente.'),
+    allow: allowed.join(', '),
+  };
+}
+
+function showImparatoText(
+  play: StoredPlay | undefined,
+  space: string,
+  route: Route,
+  withCuts: boolean,
+): Reply {
   if (play === undefined) {
     return NOT_FOUND;
   }
-  const withCuts = route.action === `/${IMPARATO_EXPORT_WITH_CUTS}`;
   const html = renderImparatoTextPage({
     title: play.title,
     version: withCuts ? 'La pièce avec les coupes barrées' : 'La version adaptée',

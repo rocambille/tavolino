@@ -11,13 +11,13 @@ import { renderContents } from './contents.ts';
 import { escapeHtml, renderLayout, renderLink } from './html.ts';
 import {
   anchorOf,
-  CASTING_ACTION,
-  MEMBERS_ACTION,
-  PERSONAL_LINK_ACTION,
-  PICK_ACTION,
-  REMOVE_MEMBER_ACTION,
+  CASTING,
+  DELETION,
+  IDENTITY,
+  MEMBERS,
+  PERSONAL_LINK,
   TROUPE_ANCHOR,
-  VOTE_ACTION,
+  VOTES,
   WHOLE_PLAY_ANCHOR,
 } from './paths.ts';
 
@@ -63,9 +63,9 @@ export function renderMembersSection({
       : `<ul class="members">${members.map((member) => renderMemberItem(member, teacherPath)).join('\n')}</ul>`;
   return `<section class="troupe" id="${TROUPE_ANCHOR}">
 <h2>La troupe</h2>
-<p><a href="${escapeHtml(teacherPath)}/${CASTING_ACTION}">Votes et distribution</a></p>
+<p><a href="${escapeHtml(teacherPath)}/${CASTING}">Votes et distribution</a></p>
 ${memberList}
-<form method="post" action="${escapeHtml(teacherPath)}/${MEMBERS_ACTION}">
+<form method="post" action="${escapeHtml(teacherPath)}/${MEMBERS}">
   <label>Ajouter des prénoms, un par ligne
     <textarea name="firstNames" rows="4"></textarea>
   </label>
@@ -122,7 +122,7 @@ export function renderCastingPage({
     board.members.length === 0
       ? '<p>Ajoutez d’abord les prénoms de la troupe, sur la page de la pièce.</p>'
       : `${renderMembersWithoutVote(board)}
-<form method="post" action="${escapeHtml(teacherPath)}/${CASTING_ACTION}">
+<form method="post" action="${escapeHtml(teacherPath)}/${CASTING}">
 ${sectionsOf(board.adaptedPlay)
   .map((section) => renderCastingSection(section, board))
   .join('\n')}
@@ -147,10 +147,10 @@ function renderMemberItem(member: Member, teacherPath: string): string {
     ? ` data-confirm="Le lien personnel actuel de ${firstName} cessera de fonctionner. Continuer ?"`
     : '';
   return `<li><strong>${firstName}</strong> <span class="status">${status}</span>
-  <form method="post" action="${escapeHtml(teacherPath)}/${PERSONAL_LINK_ACTION}/${member.id}"${linkConfirmation}>
+  <form method="post" action="${escapeHtml(teacherPath)}/${MEMBERS}/${member.id}/${PERSONAL_LINK}"${linkConfirmation}>
     <button class="secondary">Nouveau lien personnel</button>
   </form>
-  <form method="post" action="${escapeHtml(teacherPath)}/${REMOVE_MEMBER_ACTION}/${member.id}"
+  <form method="post" action="${escapeHtml(teacherPath)}/${MEMBERS}/${member.id}/${DELETION}"
     data-confirm="Les votes de ${firstName} et sa distribution seront effacés. Continuer ?">
     <button class="secondary">Retirer</button>
   </form></li>`;
@@ -162,7 +162,7 @@ function renderFirstNamePicker(members: Member[], troupePath: string): string {
   }
   const buttons = members.map(
     (member) =>
-      `<form method="post" action="${escapeHtml(troupePath)}/${PICK_ACTION}/${member.id}"><button${member.hasPicked ? ' disabled' : ''}>${escapeHtml(member.firstName)}</button></form>`,
+      `<form method="post" action="${escapeHtml(troupePath)}/${MEMBERS}/${member.id}/${IDENTITY}"><button${member.hasPicked ? ' disabled' : ''}>${escapeHtml(member.firstName)}</button></form>`,
   );
   return `<section class="identity">
 <h2>Qui êtes-vous ?</h2>
@@ -332,7 +332,7 @@ function renderVoteForm(
     ? '<button name="level" value="" class="secondary">Retirer</button>'
     : '';
   const inherited = ownVote !== undefined && !isForThisSubject ? ' inherited' : '';
-  return `<form class="vote-form${inherited}" method="post" action="${escapeHtml(troupePath)}/${VOTE_ACTION}">
+  return `<form class="vote-form${inherited}" method="post" action="${escapeHtml(troupePath)}/${VOTES}">
 <input type="hidden" name="scene" value="${subject.sceneId ?? ''}">
 <input type="hidden" name="character" value="${escapeHtml(subject.character ?? '')}">
 ${buttons.join('')}${takeBack}

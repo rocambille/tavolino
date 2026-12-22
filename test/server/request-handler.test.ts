@@ -16,7 +16,7 @@ function playForm(title: string, playText: string): FormData {
 // Creates a play the way a teacher does and returns the teacher's path.
 async function createPlayThroughForm(app: TestApp) {
   const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
-  const reply = await app.open(`/creer/${creationSecret}`, {
+  const reply = await app.open(`/creation-links/${creationSecret}/plays`, {
     method: 'POST',
     body: playForm('Molière et ses masques', PLAY_TEXT),
   });
@@ -49,14 +49,14 @@ describe('web app', () => {
     const app = await startApp(context);
     const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
 
-    assert.equal((await app.open(`/creer/${creationSecret}`)).status, 200);
-    assert.equal((await app.open('/creer/unknown-secret')).status, 404);
+    assert.equal((await app.open(`/creation-links/${creationSecret}`)).status, 200);
+    assert.equal((await app.open('/creation-links/unknown-secret')).status, 404);
   });
 
   it('refuses to create a play without a creation link', async (context) => {
     const app = await startApp(context);
 
-    const reply = await app.open('/creer/unknown-secret', {
+    const reply = await app.open('/creation-links/unknown-secret/plays', {
       method: 'POST',
       body: playForm('Titre', PLAY_TEXT),
     });
@@ -70,7 +70,7 @@ describe('web app', () => {
 
     const teacherPage = await (await app.open(teacherPath)).text();
 
-    assert.match(teacherPath, /^\/professeur\/[\w-]{22}$/);
+    assert.match(teacherPath, /^\/teacher\/[\w-]{22}$/);
     assert.ok(teacherPage.includes(`https://tavolino.example${teacherPath}`));
     assert.match(teacherPage, /https:\/\/tavolino\.example\/troupe\/[\w-]{22}/);
   });
@@ -84,14 +84,14 @@ describe('web app', () => {
 
     assert.equal(troupeReply.status, 200);
     assert.match(troupePage, /Merci, mes masques… &lt;script&gt;/);
-    assert.equal(troupePage.includes('/professeur/'), false);
+    assert.equal(troupePage.includes('/teacher/'), false);
   });
 
   it('asks again for a title when it is missing', async (context) => {
     const app = await startApp(context);
     const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
 
-    const reply = await app.open(`/creer/${creationSecret}`, {
+    const reply = await app.open(`/creation-links/${creationSecret}/plays`, {
       method: 'POST',
       body: playForm('  ', PLAY_TEXT),
     });
@@ -104,7 +104,7 @@ describe('web app', () => {
     const app = await startApp(context);
     const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
 
-    const reply = await app.open(`/creer/${creationSecret}`, {
+    const reply = await app.open(`/creation-links/${creationSecret}/plays`, {
       method: 'POST',
       body: playForm('Titre', '\n\n'),
     });
@@ -115,7 +115,7 @@ describe('web app', () => {
   it('reads a play.md written with Windows line ends', async (context) => {
     const app = await startApp(context);
     const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
-    const reply = await app.open(`/creer/${creationSecret}`, {
+    const reply = await app.open(`/creation-links/${creationSecret}/plays`, {
       method: 'POST',
       body: playForm('Titre', '# Scène 1\r\n\r\n@Molière\r\nOui.\r\n'),
     });
@@ -130,7 +130,7 @@ describe('web app', () => {
     const teacherPath = await createPlayThroughForm(app);
     const oldTroupePath = troupePathIn(await (await app.open(teacherPath)).text());
 
-    const reply = await app.open(`${teacherPath}/remplacer-lien-troupe`, { method: 'POST' });
+    const reply = await app.open(`${teacherPath}/troupe-link`, { method: 'POST' });
     const newTroupePath = troupePathIn(await (await app.open(teacherPath)).text());
 
     assert.equal(reply.status, 303);
@@ -142,7 +142,7 @@ describe('web app', () => {
     const app = await startApp(context);
     const teacherPath = await createPlayThroughForm(app);
 
-    const reply = await app.open(`${teacherPath}/remplacer-lien-professeur`, { method: 'POST' });
+    const reply = await app.open(`${teacherPath}/teacher-link`, { method: 'POST' });
     const newTeacherPath = reply.headers.get('location') ?? '';
 
     assert.equal((await app.open(teacherPath)).status, 404);
@@ -153,8 +153,13 @@ describe('web app', () => {
     const app = await startApp(context);
     const teacherPath = await createPlayThroughForm(app);
 
-    await app.open(`${teacherPath}/remplacer-lien-professeur`);
+    const openReply = await app.open(`${teacherPath}/teacher-link`);
+    const postReply = await app.open(teacherPath, { method: 'POST' });
 
+    assert.equal(openReply.status, 405);
+    assert.equal(openReply.headers.get('allow'), 'POST');
+    assert.equal(postReply.status, 405);
+    assert.equal(postReply.headers.get('allow'), 'GET, HEAD');
     assert.equal((await app.open(teacherPath)).status, 200);
   });
 
@@ -217,10 +222,10 @@ describe('web app', () => {
     const teacherPath = await createPlayThroughForm(app);
     const speechId = 2;
 
-    const cutReply = await app.open(`${teacherPath}/couper/${speechId}`, { method: 'POST' });
-    const adaptedText = await imparatoTextAt(app, `${teacherPath}/imparato`);
-    await app.open(`${teacherPath}/retablir/${speechId}`, { method: 'POST' });
-    const restoredText = await imparatoTextAt(app, `${teacherPath}/imparato`);
+    const cutReply = await app.open(`${teacherPath}/cuts/${speechId}`, { method: 'POST' });
+    const adaptedText = await imparatoTextAt(app, `${teacherPath}/imparato-text`);
+    await app.open(`${teacherPath}/cuts/${speechId}/deletion`, { method: 'POST' });
+    const restoredText = await imparatoTextAt(app, `${teacherPath}/imparato-text`);
 
     assert.equal(cutReply.headers.get('location'), `${teacherPath}#p${speechId}`);
     assert.equal(adaptedText, '# Scène 1\n');
@@ -231,7 +236,7 @@ describe('web app', () => {
     const app = await startApp(context);
     const teacherPath = await createPlayThroughForm(app);
 
-    assert.equal((await app.open(`${teacherPath}/couper/999`, { method: 'POST' })).status, 404);
+    assert.equal((await app.open(`${teacherPath}/cuts/999`, { method: 'POST' })).status, 404);
   });
 
   it('lets only the teacher cut', async (context) => {
@@ -240,16 +245,16 @@ describe('web app', () => {
       await (await app.open(await createPlayThroughForm(app))).text(),
     );
 
-    assert.equal((await app.open(`${troupePath}/couper/2`, { method: 'POST' })).status, 404);
+    assert.equal((await app.open(`${troupePath}/cuts/2`, { method: 'POST' })).status, 404);
   });
 
   it('gives the troupe the play to paste into Imparato, cuts struck', async (context) => {
     const app = await startApp(context);
     const teacherPath = await createPlayThroughForm(app);
     const troupePath = troupePathIn(await (await app.open(teacherPath)).text());
-    await app.open(`${teacherPath}/couper/2`, { method: 'POST' });
+    await app.open(`${teacherPath}/cuts/2`, { method: 'POST' });
 
-    const struckText = await imparatoTextAt(app, `${troupePath}/imparato-avec-coupes`);
+    const struckText = await imparatoTextAt(app, `${troupePath}/imparato-text-with-cuts`);
 
     assert.match(struckText, /^# Scène 1\n\n\(~~@Molière~~\)\n\(~~Merci/);
     assert.match(struckText, /<script>/);
@@ -259,14 +264,14 @@ describe('web app', () => {
     const app = await startApp(context);
     const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
     const struckText = '# Scène 1\n\n(~~@Molière~~)\n(~~Oui.~~)\n\n@Le baron\nNon.\n';
-    const reply = await app.open(`/creer/${creationSecret}`, {
+    const reply = await app.open(`/creation-links/${creationSecret}/plays`, {
       method: 'POST',
       body: playForm('Titre', struckText),
     });
     const teacherPath = reply.headers.get('location') ?? '';
 
-    const adaptedText = await imparatoTextAt(app, `${teacherPath}/imparato`);
-    const struckExport = await imparatoTextAt(app, `${teacherPath}/imparato-avec-coupes`);
+    const adaptedText = await imparatoTextAt(app, `${teacherPath}/imparato-text`);
+    const struckExport = await imparatoTextAt(app, `${teacherPath}/imparato-text-with-cuts`);
 
     assert.equal(adaptedText, '# Scène 1\n\n@Le baron\nNon.\n');
     assert.equal(struckExport, struckText);
@@ -276,17 +281,21 @@ describe('web app', () => {
     const app = await startApp(context);
     const { teacherPath, troupePath } = await createPlayWithMembers(app, 'Marie\nPaul\n');
     const votesPage = await (await app.open(`${troupePath}/votes`)).text();
-    const [, marieId = ''] = /choisir\/(\d+)"><button>Marie/.exec(votesPage) ?? [];
+    const [, marieId = ''] = /members\/(\d+)\/identity"><button>Marie/.exec(votesPage) ?? [];
 
-    const pickReply = await app.open(`${troupePath}/choisir/${marieId}`, { method: 'POST' });
+    const pickReply = await app.open(`${troupePath}/members/${marieId}/identity`, {
+      method: 'POST',
+    });
     const cookie = cookieOf(pickReply);
-    const secondPick = await app.open(`${troupePath}/choisir/${marieId}`, { method: 'POST' });
-    const voteReply = await app.open(`${troupePath}/voter`, {
+    const secondPick = await app.open(`${troupePath}/members/${marieId}/identity`, {
+      method: 'POST',
+    });
+    const voteReply = await app.open(`${troupePath}/votes`, {
       method: 'POST',
       headers: { cookie },
       body: new URLSearchParams({ scene: '', character: 'Molière', level: 'love' }),
     });
-    const castingPage = await (await app.open(`${teacherPath}/distribution`)).text();
+    const castingPage = await (await app.open(`${teacherPath}/casting`)).text();
 
     assert.match(cookie, /^membre-\d+=[\w-]{22}$/);
     assert.match(pickReply.headers.get('set-cookie') ?? '', /HttpOnly; SameSite=Lax; Secure/);
@@ -300,7 +309,7 @@ describe('web app', () => {
     const app = await startApp(context);
     const { troupePath } = await createPlayWithMembers(app, 'Marie\n');
 
-    const reply = await app.open(`${troupePath}/voter`, {
+    const reply = await app.open(`${troupePath}/votes`, {
       method: 'POST',
       body: new URLSearchParams({ scene: '', character: 'Molière', level: 'love' }),
     });
@@ -312,13 +321,13 @@ describe('web app', () => {
     const app = await startApp(context);
     const { troupePath, cookie } = await createPlayWithMarie(app);
 
-    const reply = await app.open(`${troupePath}/voter`, {
+    const reply = await app.open(`${troupePath}/votes`, {
       method: 'POST',
       headers: { cookie },
       body: new URLSearchParams({ scene: '', character: 'Tartuffe', level: 'love' }),
     });
 
-    assert.equal(reply.status, 404);
+    assert.equal(reply.status, 400);
   });
 
   it('gives a member a new personal link that makes another device theirs', async (context) => {
@@ -326,9 +335,9 @@ describe('web app', () => {
     const { teacherPath, troupePath, cookie, marieId } = await createPlayWithMarie(app);
 
     const linkPage = await (
-      await app.open(`${teacherPath}/lien-personnel/${marieId}`, { method: 'POST' })
+      await app.open(`${teacherPath}/members/${marieId}/personal-link`, { method: 'POST' })
     ).text();
-    const [personalPath = ''] = /\/membre\/[\w-]{22}/.exec(linkPage) ?? [];
+    const [personalPath = ''] = /\/member\/[\w-]{22}/.exec(linkPage) ?? [];
     const openReply = await app.open(personalPath);
     const oldDevicePage = await (
       await app.open(`${troupePath}/votes`, { headers: { cookie } })
@@ -345,11 +354,11 @@ describe('web app', () => {
   it('casts a character for the whole play and recasts it in a scene, in one save', async (context) => {
     const app = await startApp(context);
     const { teacherPath, troupePath } = await createPlayWithMembers(app, 'Marie\nPaul\n');
-    const castingPage = await (await app.open(`${teacherPath}/distribution`)).text();
+    const castingPage = await (await app.open(`${teacherPath}/casting`)).text();
     const [, marieId = ''] = /<option value="(\d+)">Marie/.exec(castingPage) ?? [];
     const [, paulId = ''] = /<option value="(\d+)">Paul/.exec(castingPage) ?? [];
 
-    const reply = await app.open(`${teacherPath}/distribution`, {
+    const reply = await app.open(`${teacherPath}/casting`, {
       method: 'POST',
       body: new URLSearchParams([
         ['scene', ''],
@@ -365,17 +374,17 @@ describe('web app', () => {
 
     assert.match(savedPage, /La distribution est enregistrée/);
     assert.equal((castingPage.match(/<button class="save">/g) ?? []).length, 1);
-    assert.match(votesPage, /id="personnages">[\s\S]*Molière<\/strong> — joué par Marie/);
+    assert.match(votesPage, /id="characters">[\s\S]*Molière<\/strong> — joué par Marie/);
     assert.match(votesPage, /id="p1">[\s\S]*Molière<\/strong> — joué par Paul/);
   });
 
   it('saves no casting when a row names a character the scene does not have', async (context) => {
     const app = await startApp(context);
     const { teacherPath } = await createPlayWithMembers(app, 'Marie\n');
-    const castingPage = await (await app.open(`${teacherPath}/distribution`)).text();
+    const castingPage = await (await app.open(`${teacherPath}/casting`)).text();
     const [, marieId = ''] = /<option value="(\d+)">Marie/.exec(castingPage) ?? [];
 
-    const reply = await app.open(`${teacherPath}/distribution`, {
+    const reply = await app.open(`${teacherPath}/casting`, {
       method: 'POST',
       body: new URLSearchParams([
         ['scene', ''],
@@ -386,9 +395,9 @@ describe('web app', () => {
         ['member', marieId],
       ]),
     });
-    const pageAfter = await (await app.open(`${teacherPath}/distribution`)).text();
+    const pageAfter = await (await app.open(`${teacherPath}/casting`)).text();
 
-    assert.equal(reply.status, 404);
+    assert.equal(reply.status, 400);
     assert.doesNotMatch(pageAfter, /<option value="\d+" selected>/);
   });
 
@@ -396,7 +405,7 @@ describe('web app', () => {
     const app = await startApp(context);
     const { teacherPath, troupePath, marieId } = await createPlayWithMarie(app);
 
-    await app.open(`${teacherPath}/retirer/${marieId}`, { method: 'POST' });
+    await app.open(`${teacherPath}/members/${marieId}/deletion`, { method: 'POST' });
 
     assert.doesNotMatch(await (await app.open(`${troupePath}/votes`)).text(), /Marie/);
   });
@@ -406,16 +415,18 @@ describe('web app', () => {
     const { teacherPath, troupePath } = await createPlayWithMembers(app, 'Marie\nPaul\n');
     const marie = await pickFirstNameOn(app, troupePath, 'Marie');
     const paul = await pickFirstNameOn(app, troupePath, 'Paul');
-    const formPage = await app.open(`${troupePath}/noter/2`, { headers: { cookie: marie } });
+    const formPage = await app.open(`${troupePath}/passages/2/notes`, {
+      headers: { cookie: marie },
+    });
 
-    const saveReply = await app.open(`${troupePath}/noter/2`, {
+    const saveReply = await app.open(`${troupePath}/passages/2/notes`, {
       method: 'POST',
       headers: { cookie: marie },
       body: new URLSearchParams({ text: 'Plus fort <b>ici</b>' }),
     });
     const pageFor = async (cookie: string) =>
       (await app.open(troupePath, { headers: { cookie } })).text();
-    const [, noteId = ''] = /partager-note\/(\d+)/.exec(await pageFor(marie)) ?? [];
+    const [, noteId = ''] = /notes\/(\d+)/.exec(await pageFor(marie)) ?? [];
 
     assert.match(await formPage.text(), /visible que par vous et par le professeur/);
     assert.equal(saveReply.headers.get('location'), `${troupePath}#p2`);
@@ -427,7 +438,7 @@ describe('web app', () => {
     assert.doesNotMatch(await pageFor(paul), /Plus fort/);
     assert.doesNotMatch(await pageFor(''), /Plus fort/);
 
-    await app.open(`${troupePath}/partager-note/${noteId}`, {
+    await app.open(`${troupePath}/notes/${noteId}`, {
       method: 'POST',
       headers: { cookie: marie },
       body: new URLSearchParams({ isShared: '1' }),
@@ -445,26 +456,30 @@ describe('web app', () => {
     const { troupePath } = await createPlayWithMembers(app, 'Marie\nPaul\n');
     const marie = await pickFirstNameOn(app, troupePath, 'Marie');
     const paul = await pickFirstNameOn(app, troupePath, 'Paul');
-    await app.open(`${troupePath}/noter/1`, {
+    await app.open(`${troupePath}/passages/1/notes`, {
       method: 'POST',
       headers: { cookie: marie },
       body: new URLSearchParams({ text: 'Entrer côté jardin', isShared: '1' }),
     });
     const [, noteId = ''] =
-      /partager-note\/(\d+)/.exec(
+      /notes\/(\d+)/.exec(
         await (await app.open(troupePath, { headers: { cookie: marie } })).text(),
       ) ?? [];
 
-    const paulsReply = await app.open(`${troupePath}/supprimer-note/${noteId}`, {
+    const paulsReply = await app.open(`${troupePath}/notes/${noteId}/deletion`, {
       method: 'POST',
       headers: { cookie: paul },
     });
-    await app.open(`${troupePath}/supprimer-note/${noteId}`, {
+    const anonymousReply = await app.open(`${troupePath}/notes/${noteId}/deletion`, {
+      method: 'POST',
+    });
+    await app.open(`${troupePath}/notes/${noteId}/deletion`, {
       method: 'POST',
       headers: { cookie: marie },
     });
 
     assert.equal(paulsReply.status, 404);
+    assert.equal(anonymousReply.status, 403);
     assert.doesNotMatch(await (await app.open(troupePath)).text(), /côté jardin/);
   });
 
@@ -473,8 +488,8 @@ describe('web app', () => {
     const { troupePath } = await createPlayWithMembers(app, 'Marie\n');
     const marie = await pickFirstNameOn(app, troupePath, 'Marie');
 
-    const withoutFirstName = await app.open(`${troupePath}/noter/2`);
-    const emptyNote = await app.open(`${troupePath}/noter/2`, {
+    const withoutFirstName = await app.open(`${troupePath}/passages/2/notes`);
+    const emptyNote = await app.open(`${troupePath}/passages/2/notes`, {
       method: 'POST',
       headers: { cookie: marie },
       body: new URLSearchParams({ text: '  ' }),
@@ -487,19 +502,19 @@ describe('web app', () => {
   it('takes notes on scenes and speeches only', async (context) => {
     const app = await startApp(context);
     const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
-    const reply = await app.open(`/creer/${creationSecret}`, {
+    const reply = await app.open(`/creation-links/${creationSecret}/plays`, {
       method: 'POST',
       body: playForm('Titre', '# Scène 1\n\n(Nuit.)\n\n@Molière\nOui.\n'),
     });
     const teacherPath = reply.headers.get('location') ?? '';
-    await app.open(`${teacherPath}/membres`, {
+    await app.open(`${teacherPath}/members`, {
       method: 'POST',
       body: new URLSearchParams({ firstNames: 'Marie' }),
     });
     const troupePath = troupePathIn(await (await app.open(teacherPath)).text());
     const marie = await pickFirstNameOn(app, troupePath, 'Marie');
 
-    const onStageDirection = await app.open(`${troupePath}/noter/2`, {
+    const onStageDirection = await app.open(`${troupePath}/passages/2/notes`, {
       headers: { cookie: marie },
     });
 
@@ -509,7 +524,7 @@ describe('web app', () => {
 
 async function createPlayWithMembers(app: TestApp, firstNames: string) {
   const teacherPath = await createPlayThroughForm(app);
-  await app.open(`${teacherPath}/membres`, {
+  await app.open(`${teacherPath}/members`, {
     method: 'POST',
     body: new URLSearchParams({ firstNames }),
   });
@@ -521,8 +536,10 @@ async function createPlayWithMembers(app: TestApp, firstNames: string) {
 async function createPlayWithMarie(app: TestApp) {
   const paths = await createPlayWithMembers(app, 'Marie\n');
   const votesPage = await (await app.open(`${paths.troupePath}/votes`)).text();
-  const [, marieId = ''] = /choisir\/(\d+)"><button>Marie/.exec(votesPage) ?? [];
-  const pickReply = await app.open(`${paths.troupePath}/choisir/${marieId}`, { method: 'POST' });
+  const [, marieId = ''] = /members\/(\d+)\/identity"><button>Marie/.exec(votesPage) ?? [];
+  const pickReply = await app.open(`${paths.troupePath}/members/${marieId}/identity`, {
+    method: 'POST',
+  });
   return { ...paths, marieId, cookie: cookieOf(pickReply) };
 }
 
@@ -536,6 +553,6 @@ function cookieOf(reply: Response): string {
 async function pickFirstNameOn(app: TestApp, troupePath: string, firstName: string) {
   const votesPage = await (await app.open(`${troupePath}/votes`)).text();
   const [, memberId = ''] =
-    new RegExp(`choisir/(\\d+)"><button>${firstName}<`).exec(votesPage) ?? [];
-  return cookieOf(await app.open(`${troupePath}/choisir/${memberId}`, { method: 'POST' }));
+    new RegExp(`members/(\\d+)/identity"><button>${firstName}<`).exec(votesPage) ?? [];
+  return cookieOf(await app.open(`${troupePath}/members/${memberId}/identity`, { method: 'POST' }));
 }

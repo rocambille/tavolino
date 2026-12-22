@@ -24,14 +24,24 @@ import { speaksIn } from '../core/characters.ts';
 import { hasSceneOrBlock, parseStruckCuts, removeCuts } from '../core/cuts.ts';
 import { parsePlay } from '../core/play-structure.ts';
 import type { Reply, Route } from './http.ts';
-import { NOT_FOUND, parseForm, readBody, readForm, redirect, textFieldOf } from './http.ts';
+import {
+  BAD_FORM,
+  NOT_FOUND,
+  parseForm,
+  readBody,
+  readForm,
+  redirect,
+  textFieldOf,
+} from './http.ts';
 import { withFirstNames } from './note-html.ts';
 import { renderCreationPage, renderTeacherPage } from './pages.ts';
 import {
   anchorOf,
-  CASTING_ACTION,
+  CASTING,
+  CREATION_PATH,
   MEMBER_PATH,
   PHOTOS_ANCHOR,
+  SAVED_PARAMETER,
   TEACHER_PATH,
   TROUPE_ANCHOR,
   TROUPE_PATH,
@@ -40,8 +50,6 @@ import { isInPreparation, photoIdsOf, renderPreparation } from './photo-routes.t
 import { renderCastingPage, renderPersonalLinkPage } from './troupe-pages.ts';
 
 const MAX_FIRST_NAME_LENGTH = 50;
-// Added to the casting page's address once the casting is saved.
-const SAVED_PARAMETER = 'enregistree';
 
 const MAX_TITLE_LENGTH = 200;
 
@@ -49,7 +57,7 @@ export function showCreationForm({ app, secret }: Route): Reply {
   if (!isCreationSecret(app.database, secret)) {
     return NOT_FOUND;
   }
-  return { status: 200, html: renderCreationPage({}) };
+  return { status: 200, html: renderCreationPage({ creationPath: `${CREATION_PATH}/${secret}` }) };
 }
 
 export async function createPlayFromForm({ app, secret, request }: Route): Promise<Reply> {
@@ -58,14 +66,14 @@ export async function createPlayFromForm({ app, secret, request }: Route): Promi
   }
   const body = await readBody(request);
   if (body === undefined) {
-    return { status: 413, html: renderCreationPage({ error: 'Ce fichier est trop gros.' }) };
+    return formError(secret, '', 'Ce fichier est trop gros.', 413);
   }
   const form = await parseForm(body, request.headers['content-type']);
   const titleField = form?.get('title');
   const playFile = form?.get('play');
   const title = typeof titleField === 'string' ? titleField.trim() : '';
   if (title === '' || title.length > MAX_TITLE_LENGTH) {
-    return formError(title, 'Donnez un titre à la pièce.');
+    return formError(secret, title, 'Donnez un titre à la pièce.');
   }
   // Without a play.md, the play is read from photos, sent next.
   if (!(playFile instanceof File) || playFile.size === 0) {
@@ -78,7 +86,7 @@ export async function createPlayFromForm({ app, secret, request }: Route): Promi
   }
   const { structure, cutIds } = parseStruckCuts(parsePlay(withUnixLineEnds(await playFile.text())));
   if (structure.acts.length === 0) {
-    return formError(title, 'Ce fichier ne contient pas de pièce.');
+    return formError(secret, title, 'Ce fichier ne contient pas de pièce.');
   }
   const { teacherSecret } = createPlay(app.database, { title, structure, cutIds });
   return redirect(`${TEACHER_PATH}/${teacherSecret}`);
@@ -147,8 +155,9 @@ function backToPassage(teacherSecret: string, id: number): Reply {
   return redirect(`${TEACHER_PATH}/${teacherSecret}#${anchorOf(id)}`);
 }
 
-function formError(title: string, error: string): Reply {
-  return { status: 400, html: renderCreationPage({ title, error }) };
+function formError(secret: string, title: string, error: string, status = 400): Reply {
+  const creationPath = `${CREATION_PATH}/${secret}`;
+  return { status, html: renderCreationPage({ creationPath, title, error }) };
 }
 
 // A play.md written on Windows ends its lines with "\r\n".
@@ -222,9 +231,12 @@ function isAfterSaving(request: IncomingMessage): boolean {
 // about a character of the adapted play.
 export async function saveCastingFromForm({ app, secret, request }: Route): Promise<Reply> {
   const play = findPlayByTeacherSecret(app.database, secret);
-  const form = await readForm(request);
-  if (play === undefined || form === undefined) {
+  if (play === undefined) {
     return NOT_FOUND;
+  }
+  const form = await readForm(request);
+  if (form === undefined) {
+    return BAD_FORM;
   }
   const adaptedPlay = removeCuts(play.structure, play.cutIds);
   const sceneFields = form.getAll('scene');
@@ -235,7 +247,7 @@ export async function saveCastingFromForm({ app, secret, request }: Route): Prom
     memberField: memberFields[index],
   }));
   if (!rows.every(({ sceneId, character }) => speaksIn(adaptedPlay, sceneId, character))) {
-    return NOT_FOUND;
+    return BAD_FORM;
   }
   const memberIds = new Set(membersOf(app.database, play.id).map((member) => member.id));
   for (const { sceneId, character, memberField } of rows) {
@@ -246,5 +258,5 @@ export async function saveCastingFromForm({ app, secret, request }: Route): Prom
       saveCasting(app.database, play.id, { sceneId, character, memberId });
     }
   }
-  return redirect(`${TEACHER_PATH}/${secret}/${CASTING_ACTION}?${SAVED_PARAMETER}`);
+  return redirect(`${TEACHER_PATH}/${secret}/${CASTING}?${SAVED_PARAMETER}`);
 }

@@ -25,6 +25,7 @@ import type { PlayStructure } from '../core/play-structure.ts';
 import { parsePlay } from '../core/play-structure.ts';
 import type { App, Reply, Route } from './http.ts';
 import {
+  BAD_FORM,
   MAX_PHOTOS_BODY_BYTES,
   NOT_FOUND,
   parseForm,
@@ -34,14 +35,13 @@ import {
   textFieldOf,
 } from './http.ts';
 import { renderMessagePage } from './pages.ts';
-import { PHOTO_ACTION, PHOTOS_ANCHOR, TEACHER_PATH } from './paths.ts';
+import { PHOTOS, PHOTOS_ANCHOR, SAVED_PARAMETER, TEACHER_PATH } from './paths.ts';
 import { MAX_PAGE_TEXT_LENGTH, renderPhotoPage, renderPreparationPage } from './photo-pages.ts';
 
 // The model takes images up to 5 MB, encoded in base64.
 const MAX_PHOTO_BYTES = 3_750_000;
 const MAX_PHOTO_NAME_LENGTH = 200;
-// Added to a photo's address once its page is saved.
-const SAVED_PARAMETER = 'enregistree';
+const PUBLISHED = messageReply(409, 'La pièce est publiée : ses photos ne changent plus.');
 
 type SentPhoto = { name: string; bytes: Uint8Array };
 
@@ -72,8 +72,8 @@ export function photoIdsOf(app: App, play: StoredPlay): number[] {
 
 export async function addPhotosFromForm({ app, secret, request }: Route): Promise<Reply> {
   const play = playInPreparation(app, secret);
-  if (play === undefined) {
-    return NOT_FOUND;
+  if ('status' in play) {
+    return play;
   }
   const sentPhotos = await readSentPhotos(request);
   if (!Array.isArray(sentPhotos)) {
@@ -113,11 +113,17 @@ export function showPhotoImage({ app, secret, id }: Route): Reply {
 // mid-paragraph, and the notes of the reading.
 export async function correctPageFromForm({ app, secret, id, request }: Route): Promise<Reply> {
   const play = playInPreparation(app, secret);
-  const readPage = play && photosOf(app.database, play.id).find((photo) => photo.id === id)?.page;
-  const form = await readForm(request);
-  const correctedPage = readPage && form && correctedPageOf(readPage, form);
-  if (play === undefined || correctedPage === undefined) {
+  if ('status' in play) {
+    return play;
+  }
+  const readPage = photosOf(app.database, play.id).find((photo) => photo.id === id)?.page;
+  if (readPage === undefined) {
     return NOT_FOUND;
+  }
+  const form = await readForm(request);
+  const correctedPage = form && correctedPageOf(readPage, form);
+  if (correctedPage === undefined) {
+    return BAD_FORM;
   }
   correctPage(app.database, { playId: play.id, photoId: id, page: correctedPage });
   return redirect(`${photoPathOf(secret, id)}?${SAVED_PARAMETER}`);
@@ -125,8 +131,8 @@ export async function correctPageFromForm({ app, secret, id, request }: Route): 
 
 export async function replacePhotoFromForm({ app, secret, id, request }: Route): Promise<Reply> {
   const play = playInPreparation(app, secret);
-  if (play === undefined) {
-    return NOT_FOUND;
+  if ('status' in play) {
+    return play;
   }
   const sentPhotos = await readSentPhotos(request);
   if (!Array.isArray(sentPhotos)) {
@@ -145,7 +151,10 @@ export async function replacePhotoFromForm({ app, secret, id, request }: Route):
 
 export function removePhotoOfPlay({ app, secret, id }: Route): Reply {
   const play = playInPreparation(app, secret);
-  if (play === undefined || !removePhoto(app.database, play.id, id)) {
+  if ('status' in play) {
+    return play;
+  }
+  if (!removePhoto(app.database, play.id, id)) {
     return NOT_FOUND;
   }
   return redirect(`${TEACHER_PATH}/${secret}#${PHOTOS_ANCHOR}`);
@@ -153,8 +162,8 @@ export function removePhotoOfPlay({ app, secret, id }: Route): Reply {
 
 export function retryReading({ app, secret }: Route): Reply {
   const play = playInPreparation(app, secret);
-  if (play === undefined) {
-    return NOT_FOUND;
+  if ('status' in play) {
+    return play;
   }
   retryFailedReadings(app.database, play.id);
   void app.photoReader.wake();
@@ -163,10 +172,14 @@ export function retryReading({ app, secret }: Route): Reply {
 
 // The pages are put together once, as the teacher proofread them: from then
 // on, the play's text is what cuts, votes and notes attach to.
+// Publishing twice, as a double tap does, shows the published play.
 export function publish({ app, secret }: Route): Reply {
-  const play = playInPreparation(app, secret);
+  const play = findPlayByTeacherSecret(app.database, secret);
   if (play === undefined) {
     return NOT_FOUND;
+  }
+  if (!isInPreparation(play.structure)) {
+    return redirect(`${TEACHER_PATH}/${secret}`);
   }
   const photos = orderPhotos(photosOf(app.database, play.id));
   const pages = photos.flatMap(({ name, page }) =>
@@ -186,16 +199,23 @@ export function publish({ app, secret }: Route): Reply {
 // Once the play is published. Its text stays.
 export function deletePhotosOfPlay({ app, secret }: Route): Reply {
   const play = findPlayByTeacherSecret(app.database, secret);
-  if (play === undefined || isInPreparation(play.structure)) {
+  if (play === undefined) {
     return NOT_FOUND;
+  }
+  if (isInPreparation(play.structure)) {
+    return messageReply(409, 'Publiez d’abord la pièce : ses photos servent encore.');
   }
   deletePhotos(app.database, play.id);
   return redirect(`${TEACHER_PATH}/${secret}`);
 }
 
-function playInPreparation(app: App, teacherSecret: string): StoredPlay | undefined {
+// Photos change only while the play is in preparation.
+function playInPreparation(app: App, teacherSecret: string): StoredPlay | Reply {
   const play = findPlayByTeacherSecret(app.database, teacherSecret);
-  return play && isInPreparation(play.structure) ? play : undefined;
+  if (play === undefined) {
+    return NOT_FOUND;
+  }
+  return isInPreparation(play.structure) ? play : PUBLISHED;
 }
 
 // Photos come as "photos" fields. Their metadata (where and when they were
@@ -248,7 +268,7 @@ function isAfterSaving(request: IncomingMessage): boolean {
 }
 
 function photoPathOf(teacherSecret: string, photoId: number): string {
-  return `${TEACHER_PATH}/${teacherSecret}/${PHOTO_ACTION}/${photoId}`;
+  return `${TEACHER_PATH}/${teacherSecret}/${PHOTOS}/${photoId}`;
 }
 
 function messageReply(status: number, message: string): Reply {

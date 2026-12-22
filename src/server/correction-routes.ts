@@ -5,7 +5,7 @@
 import { findPlayByTeacherSecret, saveStructure } from '../adapters/play-store.ts';
 import { correctBlock, correctionTargetOf, correctSceneTitle } from '../core/corrections.ts';
 import type { Reply, Route } from './http.ts';
-import { NOT_FOUND, readForm, redirect, textFieldOf } from './http.ts';
+import { BAD_FORM, NOT_FOUND, readForm, redirect, textFieldOf } from './http.ts';
 import {
   MAX_CORRECTED_TEXT_LENGTH,
   MAX_SCENE_TITLE_LENGTH,
@@ -29,8 +29,11 @@ export async function correctFromForm({ app, secret, id, request }: Route): Prom
   const form = await readForm(request);
   const play = findPlayByTeacherSecret(app.database, secret);
   const target = play && correctionTargetOf(play.structure, id);
-  if (play === undefined || target === undefined || form === undefined) {
+  if (play === undefined || target === undefined) {
     return NOT_FOUND;
+  }
+  if (form === undefined) {
+    return BAD_FORM;
   }
   const isScene = 'blocks' in target;
   const text = (textFieldOf(form, isScene ? 'title' : 'text') ?? '').replace(/\r\n?/g, '\n');

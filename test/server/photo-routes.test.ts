@@ -55,7 +55,10 @@ async function startPlayFromPhotos(context: Parameters<typeof startApp>[0]) {
   const form = new FormData();
   form.set('title', 'Molière et ses masques');
   form.set('play', new File([], ''));
-  const reply = await app.open(`/creer/${creationSecret}`, { method: 'POST', body: form });
+  const reply = await app.open(`/creation-links/${creationSecret}/plays`, {
+    method: 'POST',
+    body: form,
+  });
   const [teacherPath = ''] = (reply.headers.get('location') ?? '').split('#');
   return { app, teacherPath };
 }
@@ -71,7 +74,7 @@ async function sendPhotos(app: TestApp, path: string, photos: Record<string, num
 }
 
 function photoPathsIn(page: string, teacherPath: string): string[] {
-  return [...page.matchAll(new RegExp(`${teacherPath}/photo/\\d+`, 'g'))].map(([path]) => path);
+  return [...page.matchAll(new RegExp(`${teacherPath}/photos/\\d+`, 'g'))].map(([path]) => path);
 }
 
 function troupePathIn(teacherPage: string): string {
@@ -113,17 +116,14 @@ describe('a play read from photos', () => {
     const [photoPath = ''] = photoPathsIn(teacherPage, teacherPath);
 
     const photoPage = await (await app.open(photoPath)).text();
-    const imageReply = await app.open(photoPath.replace('/photo/', '/image/'));
+    const imageReply = await app.open(`${photoPath}/image`);
     const image = new Uint8Array(await imageReply.arrayBuffer());
 
     assert.match(photoPage, /« masques » ou « marques » \?/);
     assert.match(photoPage, /Merci, mes masques… &lt;script&gt;/);
     assert.equal(imageReply.headers.get('content-type'), 'image/jpeg');
     assert.equal(image.includes(EXIF_MARKER), false);
-    assert.equal(
-      (await app.open(photoPath.replace(/professeur\/[\w-]+/, 'professeur/x'))).status,
-      404,
-    );
+    assert.equal((await app.open(photoPath.replace(/teacher\/[\w-]+/, 'teacher/x'))).status, 404);
   });
 
   it('refuses what is not a JPEG photo', async (context) => {
@@ -147,26 +147,28 @@ describe('a play read from photos', () => {
       text: '@Le baron\nDe quoi ?',
     });
 
-    const correctionReply = await app.open(secondPhotoPath.replace('/photo/', '/corriger-page/'), {
+    const earlyDeletionReply = await app.open(`${teacherPath}/photos/deletion`, {
+      method: 'POST',
+    });
+    const correctionReply = await app.open(`${secondPhotoPath}/page`, {
       method: 'POST',
       body: correction,
     });
-    const publishReply = await app.open(`${teacherPath}/publier`, { method: 'POST' });
+    const publishReply = await app.open(`${teacherPath}/publication`, { method: 'POST' });
     const teacherPage = await (await app.open(teacherPath)).text();
     const troupePage = await (await app.open(troupePathIn(teacherPage))).text();
 
+    assert.equal(earlyDeletionReply.status, 409);
     assert.equal(correctionReply.status, 303);
     assert.equal(publishReply.status, 303);
     assert.match(troupePage, /De quoi \?/);
     assert.match(teacherPage, /Revoir les 2 photos/);
-    const replaceReply = await sendPhotos(
-      app,
-      secondPhotoPath.replace('/photo/', '/remplacer-photo/'),
-      { 'b.jpg': 2 },
-    );
-    assert.equal(replaceReply.status, 404);
+    const replaceReply = await sendPhotos(app, secondPhotoPath, { 'b.jpg': 2 });
+    const secondPublishReply = await app.open(`${teacherPath}/publication`, { method: 'POST' });
+    assert.equal(replaceReply.status, 409);
+    assert.equal(secondPublishReply.status, 303);
     assert.equal(
-      (await app.open(`${teacherPath}/supprimer-photos`, { method: 'POST' })).status,
+      (await app.open(`${teacherPath}/photos/deletion`, { method: 'POST' })).status,
       303,
     );
     assert.equal((await app.open(secondPhotoPath)).status, 404);
@@ -180,7 +182,10 @@ describe('a play read from photos', () => {
     const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
     const form = new FormData();
     form.set('title', 'Molière et ses masques');
-    const created = await app.open(`/creer/${creationSecret}`, { method: 'POST', body: form });
+    const created = await app.open(`/creation-links/${creationSecret}/plays`, {
+      method: 'POST',
+      body: form,
+    });
     const [teacherPath = ''] = (created.headers.get('location') ?? '').split('#');
     const logError = console.error;
     console.error = () => {};
@@ -191,7 +196,7 @@ describe('a play read from photos', () => {
     }
 
     const teacherPage = await (await app.open(teacherPath)).text();
-    const publishReply = await app.open(`${teacherPath}/publier`, { method: 'POST' });
+    const publishReply = await app.open(`${teacherPath}/publication`, { method: 'POST' });
 
     assert.match(teacherPage, /1 photo : 0 lue, 1 en échec\./);
     assert.match(teacherPage, /Relancer la lecture/);

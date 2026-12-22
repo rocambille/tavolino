@@ -5,6 +5,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { createCreationLink } from '../src/adapters/creation-links.ts';
 import { openDatabase } from '../src/adapters/database.ts';
+import { CREATION_PATH } from '../src/server/paths.ts';
 import { settings } from '../src/settings.ts';
 
 const label = process.argv.slice(2).join(' ').trim();
@@ -14,4 +15,4 @@ if (label === '') {
 }
 mkdirSync(dirname(settings.databasePath), { recursive: true });
 const secret = createCreationLink(openDatabase(settings.databasePath), label);
-console.log(`${settings.publicUrl}/creer/${secret}`);
+console.log(`${settings.publicUrl}${CREATION_PATH}/${secret}`);

@@ -55,18 +55,18 @@ describe('renderPlay', () => {
   });
 
   it('offers the teacher to cut or restore each scene and block', () => {
-    const html = renderPlay(play, { cutIds: new Set([2]), teacherPath: '/professeur/s' });
+    const html = renderPlay(play, { cutIds: new Set([2]), teacherPath: '/teacher/s' });
 
-    assert.match(html, /action="\/professeur\/s\/couper\/1"><button>Couper la scène/);
-    assert.match(html, /action="\/professeur\/s\/retablir\/2"><button>Rétablir</);
-    assert.match(html, /action="\/professeur\/s\/couper\/3"><button>Couper</);
+    assert.match(html, /action="\/teacher\/s\/cuts\/1"><button>Couper la scène/);
+    assert.match(html, /action="\/teacher\/s\/cuts\/2\/deletion"><button>Rétablir</);
+    assert.match(html, /action="\/teacher\/s\/cuts\/3"><button>Couper</);
   });
 
   it('offers no form for the blocks of a cut scene', () => {
-    const html = renderPlay(play, { cutIds: new Set([1]), teacherPath: '/professeur/s' });
+    const html = renderPlay(play, { cutIds: new Set([1]), teacherPath: '/teacher/s' });
 
-    assert.match(html, /retablir\/1/);
-    assert.doesNotMatch(html, /couper\/[23]/);
+    assert.match(html, /cuts\/1\/deletion/);
+    assert.doesNotMatch(html, /cuts\/[23]"/);
   });
 });
 

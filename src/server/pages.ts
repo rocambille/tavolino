@@ -10,17 +10,17 @@ import type { NoteWriter, ShownNote } from './note-html.ts';
 import { renderNotes } from './note-html.ts';
 import {
   anchorOf,
-  CORRECT_ACTION,
-  CUT_ACTION,
-  DELETE_PHOTOS_ACTION,
-  IMPARATO_EXPORT,
-  IMPARATO_EXPORT_WITH_CUTS,
-  PHOTO_ACTION,
+  CUTS,
+  DELETION,
+  IMPARATO_TEXT,
+  IMPARATO_TEXT_WITH_CUTS,
+  PASSAGES,
+  PHOTOS,
   PHOTOS_ANCHOR,
-  REPLACE_TEACHER_LINK_ACTION,
-  REPLACE_TROUPE_LINK_ACTION,
-  RESTORE_ACTION,
-  VOTES_ACTION,
+  PLAYS,
+  TEACHER_LINK,
+  TROUPE_LINK,
+  VOTES,
 } from './paths.ts';
 import { renderMembersSection } from './troupe-pages.ts';
 
@@ -47,9 +47,11 @@ export const MAX_SCENE_TITLE_LENGTH = 200;
 const IMPARATO_TEXT_ID = 'imparato-text';
 
 export function renderCreationPage({
+  creationPath,
   title = '',
   error,
 }: {
+  creationPath: string;
   title?: string;
   error?: string;
 }): string {
@@ -57,7 +59,7 @@ export function renderCreationPage({
     'Nouvelle pièce',
     `<h1>Nouvelle pièce</h1>
 ${error === undefined ? '' : `<p class="error" role="alert">${escapeHtml(error)}</p>`}
-<form method="post" enctype="multipart/form-data">
+<form method="post" action="${escapeHtml(creationPath)}/${PLAYS}" enctype="multipart/form-data">
   <label>Titre de la pièce
     <input name="title" value="${escapeHtml(title)}" required maxlength="200">
   </label>
@@ -100,7 +102,7 @@ ${renderOpenedLinkMark({ playId: play.id, title: play.title, kind: 'teacherLink'
   <h2>Le lien de la troupe</h2>
   <p>À coller dans le groupe WhatsApp de la troupe. Il permet de lire la pièce.</p>
   ${renderLink(troupeLink, 'Partager le lien de la troupe')}
-  <form method="post" action="${escapeHtml(teacherPath)}/${REPLACE_TROUPE_LINK_ACTION}"
+  <form method="post" action="${escapeHtml(teacherPath)}/${TROUPE_LINK}"
     data-confirm="L’ancien lien de la troupe cessera de fonctionner. Continuer ?">
     <button class="secondary">Remplacer le lien de la troupe</button>
   </form>
@@ -121,7 +123,7 @@ export function renderTeacherLinkSection(teacherPath: string, teacherLink: strin
   <p><strong>Ne le partagez pas :</strong> il permet de tout faire sur la pièce.
   Envoyez-le-vous maintenant pour ne pas le perdre.</p>
   ${renderLink(teacherLink, 'M’envoyer ce lien')}
-  <form method="post" action="${escapeHtml(teacherPath)}/${REPLACE_TEACHER_LINK_ACTION}"
+  <form method="post" action="${escapeHtml(teacherPath)}/${TEACHER_LINK}"
     data-confirm="Ce lien cessera de fonctionner, et vous devrez garder le nouveau. Continuer ?">
     <button class="secondary">Remplacer mon lien</button>
   </form>
@@ -143,7 +145,7 @@ export function renderTroupePage({
   noteWriter: NoteWriter | undefined;
   firstName: string | undefined;
 }): string {
-  const votesLink = `<a href="${escapeHtml(troupePath)}/${VOTES_ACTION}">Votes et distribution</a>`;
+  const votesLink = `<a href="${escapeHtml(troupePath)}/${VOTES}">Votes et distribution</a>`;
   const identityLine =
     firstName === undefined
       ? `<p>Pour prendre des notes, choisissez votre prénom sur la page ${votesLink}.</p>`
@@ -308,9 +310,9 @@ function renderPhotosSection(teacherPath: string, photoIds: number[]): string {
   const path = escapeHtml(teacherPath);
   return `<section id="${PHOTOS_ANCHOR}">
 <h2>Les photos du livre</h2>
-<p><a href="${path}/${PHOTO_ACTION}/${firstPhotoId}">Revoir les ${photoIds.length} photos</a>.
+<p><a href="${path}/${PHOTOS}/${firstPhotoId}">Revoir les ${photoIds.length} photos</a>.
 Vous seul les voyez.</p>
-<form method="post" action="${path}/${DELETE_PHOTOS_ACTION}"
+<form method="post" action="${path}/${PHOTOS}/${DELETION}"
   data-confirm="Les photos seront supprimées. Le texte de la pièce reste. Continuer ?">
   <button class="secondary">Supprimer les photos</button>
 </form>
@@ -319,8 +321,8 @@ Vous seul les voyez.</p>
 
 function renderImparatoLinks(path: string): string {
   return `<p class="imparato-links">Texte pour Imparato :
-  <a href="${escapeHtml(path)}/${IMPARATO_EXPORT}">la version adaptée</a>
-  ou <a href="${escapeHtml(path)}/${IMPARATO_EXPORT_WITH_CUTS}">avec les coupes barrées</a></p>`;
+  <a href="${escapeHtml(path)}/${IMPARATO_TEXT}">la version adaptée</a>
+  ou <a href="${escapeHtml(path)}/${IMPARATO_TEXT_WITH_CUTS}">avec les coupes barrées</a></p>`;
 }
 
 function renderScene(scene: Scene, heading: string, display: PlayDisplay): string {
@@ -377,15 +379,15 @@ function renderCutForm({
   if (display.teacherPath === undefined) {
     return '';
   }
-  const [action, label] = isCut ? [RESTORE_ACTION, 'Rétablir'] : [CUT_ACTION, 'Couper'];
-  return `<form class="cut-form" method="post" action="${escapeHtml(display.teacherPath)}/${action}/${id}"><button>${label}${subject}</button></form>`;
+  const [deletion, label] = isCut ? [`/${DELETION}`, 'Rétablir'] : ['', 'Couper'];
+  return `<form class="cut-form" method="post" action="${escapeHtml(display.teacherPath)}/${CUTS}/${id}${deletion}"><button>${label}${subject}</button></form>`;
 }
 
 // Only the teacher's page has correction links.
 function renderCorrectLink(id: number, display: PlayDisplay): string {
   return display.teacherPath === undefined
     ? ''
-    : `<a class="correct-link" href="${escapeHtml(display.teacherPath)}/${CORRECT_ACTION}/${id}">✎ Corriger</a>`;
+    : `<a class="correct-link" href="${escapeHtml(display.teacherPath)}/${PASSAGES}/${id}">✎ Corriger</a>`;
 }
 
 function withoutCutForms({ teacherPath: _, ...display }: PlayDisplay): PlayDisplay {

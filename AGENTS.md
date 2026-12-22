@@ -141,8 +141,10 @@ the source books.
 | `stageDirection`   | didascalie          | Non-spoken text: actions, entrances, tone                   |
 | `deadText`         | texte mort          | Author text at the start of a play, act or scene (Imparato term) |
 | `block`            | –                   | What a scene is made of: one speech, or a group of stage directions or dead text between two speeches |
+| `passage`          | passage             | A scene or a block, known by its id: what cuts, notes and corrections are about |
 | `excerpt`          | extrait             | Consecutive pages of a play; may start mid-scene            |
 | `photo`            | photo               | One image file, as sent by the teacher                      |
+| `reading`          | lecture             | The vision model reading one photo; a failed one can be started again |
 | `page`             | page                | One book page, as read from a photo: `{ photoName, pageNumber, kind, startsMidParagraph, text, proofreadingNotes }` |
 | `transcribedPage`  | –                   | A page as the vision model returns it, before it knows its `photoName` |
 | `frontMatter`      | pages liminaires    | Title page, cast list, author's note: they go to `notes.md` |

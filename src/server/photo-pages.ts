@@ -7,17 +7,7 @@ import type { PageGap } from '../core/page-order.ts';
 import type { PageKind } from '../core/page-transcription.ts';
 import { escapeHtml, renderLayout, renderOpenedLinkMark } from './html.ts';
 import { renderTeacherLinkSection } from './pages.ts';
-import {
-  CORRECT_PAGE_ACTION,
-  IMAGE_ACTION,
-  PHOTO_ACTION,
-  PHOTOS_ACTION,
-  PHOTOS_ANCHOR,
-  PUBLISH_ACTION,
-  REMOVE_PHOTO_ACTION,
-  REPLACE_PHOTO_ACTION,
-  RETRY_READING_ACTION,
-} from './paths.ts';
+import { DELETION, IMAGE, PAGE, PHOTOS, PHOTOS_ANCHOR, PUBLICATION, READINGS } from './paths.ts';
 
 export const MAX_PAGE_TEXT_LENGTH = 20_000;
 
@@ -55,7 +45,7 @@ ${renderTeacherLinkSection(teacherPath, teacherLink)}
 <p>Envoyez les photos de toutes les pages, de la couverture à la dernière page.
 Chaque photo est lue en une minute environ : vous pouvez fermer cette page et
 revenir plus tard.</p>
-${renderPhotoForm({ action: `${path}/${PHOTOS_ACTION}`, isMultiple: true, label: 'Envoyer les photos' })}
+${renderPhotoForm({ action: `${path}/${PHOTOS}`, isMultiple: true, label: 'Envoyer les photos' })}
 ${renderReadingProgress(photos, teacherPath)}
 ${renderPageGaps(pageGaps)}
 ${renderPhotoList(photos, teacherPath)}
@@ -95,7 +85,7 @@ export function renderPhotoPage({
 <p>Photo ${position + 1} sur ${photos.length} · ${escapeHtml(photo.name)}</p>
 ${navigation}
 ${message === undefined ? '' : `<p class="message" role="status">${escapeHtml(message)}</p>`}
-<img class="photo" src="${path}/${IMAGE_ACTION}/${photo.id}" alt="La photo de cette page">
+<img class="photo" src="${path}/${PHOTOS}/${photo.id}/${IMAGE}" alt="La photo de cette page">
 ${renderReadPage(photo, teacherPath, canProofread)}
 ${canProofread ? renderPhotoChanges(photo, teacherPath) : ''}
 ${navigation}`,
@@ -141,7 +131,7 @@ function renderReadingProgress(photos: StoredPhoto[], teacherPath: string): stri
       : '';
   const retry =
     failedCount > 0
-      ? `<form method="post" action="${path}/${RETRY_READING_ACTION}">
+      ? `<form method="post" action="${path}/${READINGS}">
   <button class="secondary">Relancer la lecture des photos en échec</button>
 </form>`
       : '';
@@ -179,7 +169,7 @@ function renderPhotoList(photos: StoredPhoto[], teacherPath: string): string {
   }
   const items = photos.map(
     (photo) =>
-      `<li><a href="${escapeHtml(teacherPath)}/${PHOTO_ACTION}/${photo.id}">${escapeHtml(pageLabelOf(photo))}</a> ${escapeHtml(photoStateOf(photo))}</li>`,
+      `<li><a href="${escapeHtml(teacherPath)}/${PHOTOS}/${photo.id}">${escapeHtml(pageLabelOf(photo))}</a> ${escapeHtml(photoStateOf(photo))}</li>`,
   );
   return `<ol class="photos">\n${items.join('\n')}\n</ol>`;
 }
@@ -193,7 +183,7 @@ function renderPublishing(photos: StoredPhoto[], teacherPath: string): string {
   }
   return `<p>Relisez chaque page à côté de sa photo, et corrigez ce qui a été mal lu.
 La troupe pourra lire la pièce une fois publiée.</p>
-<form method="post" action="${escapeHtml(teacherPath)}/${PUBLISH_ACTION}"
+<form method="post" action="${escapeHtml(teacherPath)}/${PUBLICATION}"
   data-confirm="Une fois la pièce publiée, les photos ne pourront plus être remplacées ni les pages corrigées une à une. Publier la pièce ?">
   <button>Le texte est relu : publier la pièce</button>
 </form>`;
@@ -207,7 +197,7 @@ function renderPhotoNavigation(
   const linkTo = (photo: StoredPhoto | undefined, label: string) =>
     photo === undefined
       ? `<span>${label}</span>`
-      : `<a href="${escapeHtml(teacherPath)}/${PHOTO_ACTION}/${photo.id}">${label}</a>`;
+      : `<a href="${escapeHtml(teacherPath)}/${PHOTOS}/${photo.id}">${label}</a>`;
   return `<nav class="photo-navigation">${linkTo(photos[position - 1], '← Précédente')}${linkTo(photos[position + 1], 'Suivante →')}</nav>`;
 }
 
@@ -216,7 +206,7 @@ function renderReadPage(photo: StoredPhoto, teacherPath: string, canProofread: b
   if (page === undefined) {
     return photo.hasFailed
       ? '<p class="error">La lecture de cette photo a échoué. Remplacez-la, ou relancez la lecture depuis la liste des photos.</p>'
-      : `<p>Cette photo n’est pas encore lue. <a href="${escapeHtml(teacherPath)}/${PHOTO_ACTION}/${photo.id}">Actualiser</a></p>`;
+      : `<p>Cette photo n’est pas encore lue. <a href="${escapeHtml(teacherPath)}/${PHOTOS}/${photo.id}">Actualiser</a></p>`;
   }
   const notes =
     page.proofreadingNotes.length === 0
@@ -234,7 +224,7 @@ function renderReadPage(photo: StoredPhoto, teacherPath: string, canProofread: b
   );
   return `${notes}
 <h2>Le texte lu</h2>
-<form method="post" action="${escapeHtml(teacherPath)}/${CORRECT_PAGE_ACTION}/${photo.id}">
+<form method="post" action="${escapeHtml(teacherPath)}/${PHOTOS}/${photo.id}/${PAGE}">
   <label>Numéro imprimé sur la page (vide s’il n’y en a pas)
     <input name="pageNumber" inputmode="numeric" pattern="[0-9]*" value="${page.pageNumber ?? ''}">
   </label>
@@ -254,8 +244,8 @@ function renderReadPage(photo: StoredPhoto, teacherPath: string, canProofread: b
 function renderPhotoChanges(photo: StoredPhoto, teacherPath: string): string {
   const path = escapeHtml(teacherPath);
   return `<h2>Une mauvaise photo ?</h2>
-${renderPhotoForm({ action: `${path}/${REPLACE_PHOTO_ACTION}/${photo.id}`, isMultiple: false, label: 'Remplacer la photo' })}
-<form method="post" action="${path}/${REMOVE_PHOTO_ACTION}/${photo.id}"
+${renderPhotoForm({ action: `${path}/${PHOTOS}/${photo.id}`, isMultiple: false, label: 'Remplacer la photo' })}
+<form method="post" action="${path}/${PHOTOS}/${photo.id}/${DELETION}"
   data-confirm="La photo et le texte lu seront retirés. Continuer ?">
   <button class="secondary">Retirer cette photo</button>
 </form>`;

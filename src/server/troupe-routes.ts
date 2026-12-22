@@ -25,6 +25,7 @@ import type { VoteSubject } from '../core/votes.ts';
 import { isVoteLevel } from '../core/votes.ts';
 import type { App, Reply, Route } from './http.ts';
 import {
+  BAD_FORM,
   memberCookieOf,
   memberSecretOf,
   NOT_FOUND,
@@ -39,7 +40,7 @@ import {
   renderNoteFormPage,
   renderTroupePage,
 } from './pages.ts';
-import { anchorOf, MEMBER_PATH, TROUPE_PATH, VOTES_ACTION, WHOLE_PLAY_ANCHOR } from './paths.ts';
+import { anchorOf, MEMBER_PATH, TROUPE_PATH, VOTES, WHOLE_PLAY_ANCHOR } from './paths.ts';
 import { isInPreparation } from './photo-routes.ts';
 import type { Identity } from './troupe-pages.ts';
 import { renderVotesPage } from './troupe-pages.ts';
@@ -126,7 +127,7 @@ export async function voteFromForm({ app, secret, request }: Route): Promise<Rep
   const subject = voteSubjectOf(play, textFieldOf(form, 'scene'), textFieldOf(form, 'character'));
   const level = textFieldOf(form, 'level');
   if (subject === undefined || (level !== '' && !isVoteLevel(level))) {
-    return NOT_FOUND;
+    return BAD_FORM;
   }
   if (isVoteLevel(level)) {
     saveVote(app.database, { memberId: member.id, ...subject, level });
@@ -178,7 +179,7 @@ function voteSubjectOf(
 }
 
 function votesPathOf(play: StoredPlay): string {
-  return `${TROUPE_PATH}/${play.troupeSecret}/${VOTES_ACTION}`;
+  return `${TROUPE_PATH}/${play.troupeSecret}/${VOTES}`;
 }
 
 export function showNoteForm({ app, secret, id, request }: Route): Reply {
@@ -245,9 +246,15 @@ function changeOwnNote(
   change: (noteId: number, memberId: number) => boolean,
 ): Reply {
   const play = findPlayByTroupeSecret(app.database, secret);
-  const member = play && identityOf(app, play, request)?.member;
-  const note = play && rehearsalNotesOf(app.database, play.id).find((note) => note.id === id);
-  if (member === undefined || note === undefined || !change(note.id, member.id)) {
+  if (play === undefined) {
+    return NOT_FOUND;
+  }
+  const member = identityOf(app, play, request)?.member;
+  if (member === undefined) {
+    return NOT_IDENTIFIED;
+  }
+  const note = rehearsalNotesOf(app.database, play.id).find((note) => note.id === id);
+  if (note === undefined || !change(note.id, member.id)) {
     return NOT_FOUND;
   }
   return redirect(`${TROUPE_PATH}/${secret}#${anchorOf(note.sceneOrBlockId)}`);

@@ -36,22 +36,22 @@ A POST answers 303 with the next address; `-w '%{redirect_url}'` gives it.
 ```bash
 # A play from a text (the whole book: output/moliere-et-ses-masques/play.md)
 T=$(curl -s -o /dev/null -w '%{redirect_url}' --form-string "title=Essai" \
-  -F "play=@output/moliere-et-ses-masques/play.md" "$CREATION_LINK")
+  -F "play=@output/moliere-et-ses-masques/play.md" "$CREATION_LINK/plays")
 TR=$(curl -s "$T" | grep -o "$PUBLIC_URL/troupe/[A-Za-z0-9_-]*" | head -1)
 
 # A play from photos: no play file, then photos sent as "photos" fields
-P=$(curl -s -o /dev/null -w '%{redirect_url}' --form-string "title=Photos" "$CREATION_LINK" | sed 's/#.*//')
+P=$(curl -s -o /dev/null -w '%{redirect_url}' --form-string "title=Photos" "$CREATION_LINK/plays" | sed 's/#.*//')
 curl -s -o /dev/null -F "photos=@test/fixtures/act-change/page-01.jpeg" "$P/photos"
 sleep 1; curl -s "$P" | grep -o 'class="progress">[^<]*'
 
 # A member, and the cookie that makes this "device" theirs
-curl -s -o /dev/null --data-urlencode $'firstNames=Marie\nPaul' "$T/membres"
-ID=$(curl -s "$TR/votes" | grep -o 'choisir/[0-9]*' | head -1 | grep -o '[0-9]*')
-C=$(curl -s -D - -o /dev/null -X POST "$TR/choisir/$ID" | grep -i '^set-cookie' | sed 's/^[^:]*: //; s/;.*//')
+curl -s -o /dev/null --data-urlencode $'firstNames=Marie\nPaul' "$T/members"
+ID=$(curl -s "$TR/votes" | grep -o 'members/[0-9]*/identity' | head -1 | grep -o '[0-9]*')
+C=$(curl -s -D - -o /dev/null -X POST "$TR/members/$ID/identity" | grep -i '^set-cookie' | sed 's/^[^:]*: //; s/;.*//')
 curl -s -H "Cookie: $C" "$TR" | grep -c 'Noter'
 ```
 
-Ids in paths (`/couper/4`, `/noter/4`) are those of the `id="p4"` anchors in
+Ids in paths (`/cuts/4`, `/passages/4/notes`) are those of the `id="p4"` anchors in
 the pages: read them from the page rather than guessing, since a scene and its
 first speech have different ids. `curl -s "$T" | grep -n -A3 'id="p4"'` shows
 what an id is.

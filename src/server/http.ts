@@ -9,11 +9,10 @@ import { renderMessagePage } from './pages.ts';
 
 export type App = { database: DatabaseSync; publicUrl: string; photoReader: PhotoReader };
 
-// The id is the scene, block or member an action is about.
+// The id is the passage, member, photo or note an address names.
 export type Route = {
   app: App;
   secret: string;
-  action: string;
   id: number;
   request: IncomingMessage;
 };
@@ -23,7 +22,7 @@ export type Reply = (
   | { status: 200; jpeg: Uint8Array }
   // 303 turns a POST into a GET, so reloading the page sends nothing again.
   | { status: 303; location: string }
-) & { cookie?: string };
+) & { cookie?: string; allow?: string };
 
 // The longest book converted so far gives a play.md of about 130 kB.
 const MAX_BODY_BYTES = 2_000_000;
@@ -43,6 +42,15 @@ export const NOT_FOUND: Reply = {
   status: 404,
   html: renderMessagePage(
     'Ce lien ne fonctionne pas, ou plus. Demandez le bon lien à votre professeur.',
+  ),
+};
+
+// A form the page could not have sent, or sent from a page that was out of
+// date, such as a casting row for a scene cut since.
+export const BAD_FORM: Reply = {
+  status: 400,
+  html: renderMessagePage(
+    'Ce formulaire n’a pas pu être enregistré. Rechargez la page, puis réessayez.',
   ),
 };
 
@@ -127,6 +135,7 @@ export function sendReply(request: IncomingMessage, response: ServerResponse, re
   const headers = {
     ...SECURITY_HEADERS,
     ...(reply.cookie === undefined ? {} : { 'Set-Cookie': reply.cookie }),
+    ...(reply.allow === undefined ? {} : { Allow: reply.allow }),
   };
   if ('location' in reply) {
     response.writeHead(reply.status, { ...headers, Location: reply.location });

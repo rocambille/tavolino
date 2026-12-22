@@ -3,7 +3,7 @@
 
 import type { RehearsalNote } from '../core/rehearsal-notes.ts';
 import { escapeHtml } from './html.ts';
-import { DELETE_NOTE_ACTION, NOTE_ACTION, SHARE_NOTE_ACTION } from './paths.ts';
+import { DELETION, NOTES, PASSAGES } from './paths.ts';
 
 // A note with its author's first name.
 export type ShownNote = RehearsalNote & { firstName: string };
@@ -33,7 +33,7 @@ export function renderNotes(
   const link =
     noteWriter === undefined
       ? ''
-      : `<a class="note-link" href="${escapeHtml(noteWriter.troupePath)}/${NOTE_ACTION}/${sceneOrBlockId}">✎ Noter</a>`;
+      : `<a class="note-link" href="${escapeHtml(noteWriter.troupePath)}/${PASSAGES}/${sceneOrBlockId}/${NOTES}">✎ Noter</a>`;
   return list + link;
 }
 
@@ -54,13 +54,13 @@ function visibilityOf({ isShared }: ShownNote, isOwn: boolean): string {
 }
 
 function renderOwnNoteActions(note: ShownNote, { troupePath }: NoteWriter): string {
-  const notePath = (action: string) => `${escapeHtml(troupePath)}/${action}/${note.id}`;
+  const notePath = `${escapeHtml(troupePath)}/${NOTES}/${note.id}`;
   const shareLabel = note.isShared ? 'Ne plus partager' : 'Partager avec la troupe';
-  return `<form method="post" action="${notePath(SHARE_NOTE_ACTION)}">
+  return `<form method="post" action="${notePath}">
 <input type="hidden" name="isShared" value="${note.isShared ? '0' : '1'}">
 <button class="secondary">${shareLabel}</button>
 </form>
-<form method="post" action="${notePath(DELETE_NOTE_ACTION)}" data-confirm="Supprimer cette note ?">
+<form method="post" action="${notePath}/${DELETION}" data-confirm="Supprimer cette note ?">
 <button class="secondary">Supprimer</button>
 </form>`;
 }

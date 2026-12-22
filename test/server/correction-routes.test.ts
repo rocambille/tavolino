@@ -12,7 +12,10 @@ async function createPlay(app: TestApp): Promise<string> {
   form.set('title', 'Molière et ses masques');
   form.set('play', new File([PLAY_TEXT], 'play.md'));
   const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
-  const reply = await app.open(`/creer/${creationSecret}`, { method: 'POST', body: form });
+  const reply = await app.open(`/creation-links/${creationSecret}/plays`, {
+    method: 'POST',
+    body: form,
+  });
   return reply.headers.get('location') ?? '';
 }
 
@@ -22,7 +25,7 @@ function correct(app: TestApp, path: string, fields: Record<string, string>) {
 
 // The text to paste into Imparato, struck cuts included, as the page shows it.
 async function textWithCutsOf(app: TestApp, teacherPath: string): Promise<string> {
-  const page = await (await app.open(`${teacherPath}/imparato-avec-coupes`)).text();
+  const page = await (await app.open(`${teacherPath}/imparato-text-with-cuts`)).text();
   const [, text = ''] = /<textarea[^>]*>([\s\S]*)<\/textarea>/.exec(page) ?? [];
   return text.replaceAll('&gt;', '>').replaceAll('&lt;', '<');
 }
@@ -31,10 +34,10 @@ describe('correcting the published play', () => {
   it('corrects a speech in place, and its cut stays on it', async (context) => {
     const app = await startApp(context);
     const teacherPath = await createPlay(app);
-    await app.open(`${teacherPath}/couper/2`, { method: 'POST' });
+    await app.open(`${teacherPath}/cuts/2`, { method: 'POST' });
 
-    const formPage = await (await app.open(`${teacherPath}/corriger/2`)).text();
-    const reply = await correct(app, `${teacherPath}/corriger/2`, {
+    const formPage = await (await app.open(`${teacherPath}/passages/2`)).text();
+    const reply = await correct(app, `${teacherPath}/passages/2`, {
       text: '@Molière\r\nMerci, mes masques.',
     });
 
@@ -51,10 +54,10 @@ describe('correcting the published play', () => {
     const app = await startApp(context);
     const teacherPath = await createPlay(app);
 
-    await correct(app, `${teacherPath}/corriger/3`, {
+    await correct(app, `${teacherPath}/passages/3`, {
       text: '@Le baron\nDe quoi ?\n@Molière\nDe rien.',
     });
-    await correct(app, `${teacherPath}/corriger/1`, { title: 'Scène 1' });
+    await correct(app, `${teacherPath}/passages/1`, { title: 'Scène 1' });
     const teacherPage = await (await app.open(teacherPath)).text();
 
     assert.equal(
@@ -68,8 +71,8 @@ describe('correcting the published play', () => {
     const app = await startApp(context);
     const teacherPath = await createPlay(app);
 
-    const emptyReply = await correct(app, `${teacherPath}/corriger/2`, { text: ' ' });
-    const headingReply = await correct(app, `${teacherPath}/corriger/2`, {
+    const emptyReply = await correct(app, `${teacherPath}/passages/2`, { text: ' ' });
+    const headingReply = await correct(app, `${teacherPath}/passages/2`, {
       text: '@Molière\nOui.\n\n# Scène 2 <b>',
     });
 
@@ -86,11 +89,11 @@ describe('correcting the published play', () => {
     const [troupePath = ''] = /\/troupe\/[\w-]+/.exec(teacherPage) ?? [];
     const troupePage = await (await app.open(troupePath)).text();
 
-    const troupeReply = await correct(app, `${troupePath}/corriger/2`, { text: '@Molière\nNon.' });
+    const troupeReply = await correct(app, `${troupePath}/passages/2`, { text: '@Molière\nNon.' });
 
-    assert.match(teacherPage, /corriger\/2">✎ Corriger/);
+    assert.match(teacherPage, /passages\/2">✎ Corriger/);
     assert.equal(troupePage.includes('Corriger'), false);
     assert.equal(troupeReply.status, 404);
-    assert.equal((await app.open(`${teacherPath}/corriger/99`)).status, 404);
+    assert.equal((await app.open(`${teacherPath}/passages/99`)).status, 404);
   });
 });
