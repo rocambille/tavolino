@@ -25,7 +25,8 @@ tests do.
 - `npm run check`: type-check (`tsc`), lint and format-check (Biome), then
   run the tests. Free, no network. Run it before saying a change is done.
 - `npm test`: run the tests only (Node's built-in test runner on
-  `test/**/*.test.ts`).
+  `test/**/*.test.ts`). Node strips types without checking them: a test can
+  pass here and still fail `tsc`; only `npm run check` says a test is done.
 - `npm run format`: apply Biome's formatting and safe lint fixes.
 - `npm run convert -- <output-folder> <photo folder or photo>...`: convert
   photos into `play.md`, `notes.md` and `report.md`. Folders keep the order

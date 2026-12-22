@@ -168,8 +168,8 @@ WCAG 2.2 A and AA (what RGAA 4.1 checks), free:
 
 - `states.sh` makes a play with members, a vote, a casting, an alias, cuts
   and notes, one with closed votes, and one in preparation with a failed
-  photo. It lists 20 screens, form errors and the personal link included. A new
-  screen or state goes in its list.
+  photo. It lists every screen, form errors and the personal link included.
+  A new screen or state goes in its list.
 - `audit.sh` runs axe-core 4.14.1 (fetched once with `npm pack` into the
   folder, never added to the project) on each screen, in light and dark
   mode. A zoom lays each page out as on a screen 320 px wide, where it also
