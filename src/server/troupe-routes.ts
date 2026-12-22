@@ -44,7 +44,7 @@ import {
 import { anchorOf, MEMBER_PATH, TROUPE_PATH, VOTES, WHOLE_PLAY_ANCHOR } from './paths.ts';
 import { isInPreparation } from './photo-routes.ts';
 import type { Identity } from './troupe-pages.ts';
-import { renderVotesPage } from './troupe-pages.ts';
+import { renderTakenFirstNamePage, renderVotesPage } from './troupe-pages.ts';
 
 // Reading the play renews the device's cookie, like the votes page does.
 const NOT_IDENTIFIED: Reply = {
@@ -119,9 +119,17 @@ export function pickFirstName({ app, secret, id }: Route): Reply {
   }
   const memberSecret = pickMember(app.database, play.id, id);
   if (memberSecret === undefined) {
-    const message =
-      'Ce prénom est déjà pris. Si c’est le vôtre, demandez votre lien personnel à votre professeur.';
-    return { status: 409, html: renderMessagePage(message) };
+    const member = membersOf(app.database, play.id).find((candidate) => candidate.id === id);
+    if (member === undefined) {
+      return NOT_FOUND;
+    }
+    const html = renderTakenFirstNamePage({
+      title: play.title,
+      firstName: member.firstName,
+      votesPath: votesPathOf(play),
+      areVotesClosed: play.areVotesClosed,
+    });
+    return { status: 409, html };
   }
   return redirect(votesPathOf(play), memberCookieOf(app, play.id, memberSecret));
 }

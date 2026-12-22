@@ -111,6 +111,37 @@ ${renderLink(personalLink, 'Partager ce lien')}
   );
 }
 
+// The link from the play to the votes page, named after what it shows.
+export function votesLabelOf(areVotesClosed: boolean): string {
+  return areVotesClosed ? 'Distribution' : 'Votes et distribution';
+}
+
+// A first name chosen on one device is used on another with the personal
+// link, sent from the first one (decision 0004), or else a new one.
+export function renderTakenFirstNamePage({
+  title,
+  firstName,
+  votesPath,
+  areVotesClosed,
+}: {
+  title: string;
+  firstName: string;
+  votesPath: string;
+  areVotesClosed: boolean;
+}): string {
+  return renderLayout(
+    `Prénom déjà choisi · ${title}`,
+    `<h1>${escapeHtml(title)}</h1>
+<p><strong>${escapeHtml(firstName)}</strong> est déjà choisi sur un autre appareil.</p>
+<p>Si c’est vous, sur cet appareil-là, ouvrez «&nbsp;${votesLabelOf(areVotesClosed)}&nbsp;»,
+puis «&nbsp;Voter depuis un autre appareil&nbsp;» et «&nbsp;M’envoyer mon lien personnel&nbsp;».
+Ouvrez ensuite ce lien ici : cet appareil sera aussi le vôtre.</p>
+<p>Si vous n’avez plus cet appareil, demandez un nouveau lien personnel à votre
+professeur.</p>
+<p><a href="${escapeHtml(votesPath)}">Retour</a></p>`,
+  );
+}
+
 export function renderVotesPage({
   troupePath,
   identity,
@@ -215,9 +246,10 @@ function renderFirstNamePicker(members: Member[], troupePath: string): string {
   if (members.length === 0) {
     return '<p>Votre professeur n’a pas encore saisi les prénoms de la troupe.</p>';
   }
+  // A first name chosen on another device says how to use it here.
   const buttons = members.map(
     (member) =>
-      `<form method="post" action="${escapeHtml(troupePath)}/${MEMBERS}/${member.id}/${IDENTITY}"><button${member.hasPicked ? ' disabled' : ''}>${escapeHtml(member.firstName)}</button></form>`,
+      `<form method="post" action="${escapeHtml(troupePath)}/${MEMBERS}/${member.id}/${IDENTITY}"><button>${escapeHtml(member.firstName)}${member.hasPicked ? ' <span class="status">· déjà choisi</span>' : ''}</button></form>`,
   );
   return `<section class="identity">
 <h2>Qui êtes-vous ?</h2>

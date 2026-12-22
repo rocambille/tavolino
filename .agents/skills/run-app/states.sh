@@ -77,6 +77,7 @@ teacher|$T||
 troupe-without-first-name|$TR||
 troupe|$TR|$C|
 votes-without-first-name|$TR/votes||
+first-name-taken|$TR/members/1/identity||-X POST
 votes|$TR/votes|$C|
 votes-closed|$TRC/votes|$CC|
 casting|$T/casting||

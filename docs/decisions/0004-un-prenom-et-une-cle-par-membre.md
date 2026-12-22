@@ -24,6 +24,9 @@ nouveau, ce qui annule l'ancien.
   le problème en donnant un nouveau lien personnel. On fait confiance à la
   troupe.
 - Effacer les données du navigateur oblige à utiliser le lien personnel.
+- Un prénom pris reste dans la liste, marqué « déjà choisi » : le choisir
+  explique comment utiliser le lien personnel. Grisé, il ne disait rien, et
+  un membre est resté bloqué sur son téléphone.
 - La clé n'est conservée sur le serveur que sous forme d'empreinte.
 - Deux membres qui ont le même prénom sont distingués par le professeur
   (« Marie L. »).

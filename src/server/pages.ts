@@ -32,7 +32,7 @@ import {
   TROUPE_LINK,
   VOTES,
 } from './paths.ts';
-import { renderMembersSection } from './troupe-pages.ts';
+import { renderMembersSection, votesLabelOf } from './troupe-pages.ts';
 
 // What a page shows of a play.
 export type ShownPlay = {
@@ -163,8 +163,7 @@ export function renderTroupePage({
   firstName: string | undefined;
   roles: SceneRoles[];
 }): string {
-  const votesLabel = areVotesClosed ? 'Distribution' : 'Votes et distribution';
-  const votesLink = `<a href="${escapeHtml(troupePath)}/${VOTES}">${votesLabel}</a>`;
+  const votesLink = `<a href="${escapeHtml(troupePath)}/${VOTES}">${votesLabelOf(areVotesClosed)}</a>`;
   const identityLine =
     firstName === undefined
       ? `<p>Pour prendre des notes, choisissez votre prénom sur la page ${votesLink}.</p>`

@@ -277,7 +277,7 @@ describe('web app', () => {
     assert.equal(struckExport, struckText);
   });
 
-  it('lets a member pick a first name once, then vote', async (context) => {
+  it('lets a member pick a first name once, says how to use it on another device, then votes', async (context) => {
     const app = await startApp(context);
     const { teacherPath, troupePath } = await createPlayWithMembers(app, 'Marie\nPaul\n');
     const votesPage = await (await app.open(`${troupePath}/votes`)).text();
@@ -290,6 +290,8 @@ describe('web app', () => {
     const secondPick = await app.open(`${troupePath}/members/${marieId}/identity`, {
       method: 'POST',
     });
+    const otherDevicePage = await (await app.open(`${troupePath}/votes`)).text();
+    const unknownPick = await app.open(`${troupePath}/members/999/identity`, { method: 'POST' });
     const voteReply = await app.open(`${troupePath}/votes`, {
       method: 'POST',
       headers: { cookie },
@@ -300,6 +302,16 @@ describe('web app', () => {
     assert.match(cookie, /^membre-\d+=[\w-]{22}$/);
     assert.match(pickReply.headers.get('set-cookie') ?? '', /HttpOnly; SameSite=Lax; Secure/);
     assert.equal(secondPick.status, 409);
+    assert.match(
+      await secondPick.text(),
+      /<strong>Marie<\/strong> est déjà choisi sur un autre appareil.<\/p>\n<p>Si c’est vous, sur cet appareil-là, ouvrez «&nbsp;Votes et distribution&nbsp;»,\npuis «&nbsp;Voter depuis un autre appareil&nbsp;» et «&nbsp;M’envoyer mon lien personnel&nbsp;»./,
+    );
+    assert.match(
+      otherDevicePage,
+      /identity"><button>Marie <span class="status">· déjà choisi<\/span><\/button>/,
+    );
+    assert.match(otherDevicePage, /identity"><button>Paul<\/button>/);
+    assert.equal(unknownPick.status, 404);
     assert.equal(voteReply.status, 303);
     assert.match(castingPage, /<span role="img" aria-label="J’adorerais :">❤️<\/span> Marie/);
     assert.match(castingPage, /Pas encore voté : Paul/);
