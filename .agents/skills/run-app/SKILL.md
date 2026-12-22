@@ -56,12 +56,25 @@ the pages: read them from the page rather than guessing, since a scene and its
 first speech have different ids. `curl -s "$T" | grep -n -A3 'id="p4"'` shows
 what an id is.
 
-Two more checks:
+More checks:
 
 - Weight: `-w '%{size_download}'` with `-H 'Accept-Encoding: br'`, then without
   the header, gives the compressed and the plain size.
 - Reading progress: `curl -s "$P" | grep -o 'class="progress">[^<]*'`, after
   a second or two for photos found in the cache.
+- Status codes: `-o /dev/null -w '%{http_code} %{redirect_url}'` on each POST.
+- Every address the pages give, shown by shape, to compare with the routes
+  in `src/server/request-handler.ts` (a form shows only once its state does:
+  `cuts/:id/deletion` after a cut, `notes/:id` after a note):
+
+```bash
+for page in "$T" "$T/casting" "$TR" "$TR/votes"; do curl -s -H "Cookie: $C" "$page"; done \
+  | grep -o '\(href\|action\|src\)="[^"#]*' | sed 's/^[a-z]*="//; s|^http://[^/]*||;
+    s|/[A-Za-z0-9_-]\{22\}|/:secret|; s|/[0-9]\+|/:id|g' | sort | uniq -c
+```
+
+A form's fields sit on lines of their own: `grep -o` across a form finds
+nothing, so read it with `grep -A`.
 
 ## Check the browser script
 
@@ -79,11 +92,14 @@ $B "$PUBLIC_URL/" 2>/dev/null | grep -o '<ul class="opened-links".*</ul>'
 On this machine `--screenshot` gives a blank image: check the DOM instead,
 and say in the report that the screen itself was not seen.
 
-## Stop
+## Stop, or restart after a change
 
 ```bash
 source <folder>/env.sh; kill "$(cat "$APP_FOLDER/server.pid")"
 ```
+
+The server runs the code as it was when it started: after changing the code,
+stop it and start again in a new folder.
 
 ## What a run cannot show
 

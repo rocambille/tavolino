@@ -114,8 +114,9 @@ les saisit.
   par un seul dans une scène donnée.
 - La distribution est visible par tous et reste modifiable jusqu'au dernier
   jour.
-- Un membre voit ce qu'il joue, et ses répliques sont signalées dans le
-  texte.
+- Un membre voit ce qu'il joue, scène par scène, sur la page des votes. Dans
+  le texte, ses répliques sont signalées par un trait de couleur et
+  « · vous » après le nom du personnage.
 
 ### Notes de répétition
 

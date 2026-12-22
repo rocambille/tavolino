@@ -2,6 +2,8 @@
 // in as arguments, and every text is escaped, the play's text included.
 
 import type { Member } from '../adapters/member-store.ts';
+import type { SceneRoles } from '../core/casting.ts';
+import { charactersOfSpeech } from '../core/characters.ts';
 import { displayedSpeakerOf, speakerLabelOf } from '../core/imparato-lines.ts';
 import type { Block, PlayStructure, Scene } from '../core/play-structure.ts';
 import { renderContents } from './contents.ts';
@@ -33,14 +35,18 @@ export type ShownPlay = {
 };
 // A teacher path adds the cut forms. The notes shown are those the reader
 // may see, and a note writer may write more.
+// Roles mark the reader's own speeches.
 type PlayDisplay = {
   cutIds: Set<number>;
   teacherPath?: string;
   shownNotes?: ShownNote[];
   noteWriter?: NoteWriter;
+  roles?: SceneRoles[];
 };
 
 const SHOW_CUTS_ID = 'show-cuts';
+// After the speaker's name, so that the mark does not rely on color alone.
+const OWN_SPEECH_MARK = '· vous';
 export const MAX_NOTE_LENGTH = 2000;
 export const MAX_CORRECTED_TEXT_LENGTH = 20_000;
 export const MAX_SCENE_TITLE_LENGTH = 200;
@@ -138,19 +144,21 @@ export function renderTroupePage({
   shownNotes,
   noteWriter,
   firstName,
+  roles,
 }: {
   play: ShownPlay;
   troupePath: string;
   shownNotes: ShownNote[];
   noteWriter: NoteWriter | undefined;
   firstName: string | undefined;
+  roles: SceneRoles[];
 }): string {
   const votesLink = `<a href="${escapeHtml(troupePath)}/${VOTES}">Votes et distribution</a>`;
   const identityLine =
     firstName === undefined
       ? `<p>Pour prendre des notes, choisissez votre prénom sur la page ${votesLink}.</p>`
       : `<p>Vous êtes <strong>${escapeHtml(firstName)}</strong>. « ✎ Noter », sous une réplique
-ou une scène, garde une indication du professeur à sa place.</p>`;
+ou une scène, garde une indication du professeur à sa place.${roles.length === 0 ? '' : ` Vos répliques sont signalées par « ${OWN_SPEECH_MARK} ».`}</p>`;
   const cutsSwitch =
     play.cutIds.size === 0
       ? ''
@@ -165,7 +173,7 @@ ${renderOpenedLinkMark({ playId: play.id, title: play.title, kind: 'troupeLink' 
 ${identityLine}
 ${renderImparatoLinks(troupePath)}
 ${cutsSwitch}
-${renderPlay(play.structure, { cutIds: play.cutIds, shownNotes, noteWriter })}`,
+${renderPlay(play.structure, { cutIds: play.cutIds, shownNotes, noteWriter, roles })}`,
   );
 }
 
@@ -334,15 +342,19 @@ function renderScene(scene: Scene, heading: string, display: PlayDisplay): strin
   const notesHtml = renderNotes(scene.id, display.shownNotes ?? [], display.noteWriter);
   // Inside a cut scene, the scene is what is restored, not its blocks.
   const blockDisplay = isCut ? withoutCutForms(display) : display;
-  const blocksHtml = scene.blocks.map((block) => renderBlock(block, blockDisplay)).join('\n');
+  const ownCharacters = display.roles?.find(({ sceneId }) => sceneId === scene.id)?.characters;
+  const blocksHtml = scene.blocks
+    .map((block) => renderBlock(block, blockDisplay, ownCharacters ?? []))
+    .join('\n');
   return `<section class="${withCutClass('scene', isCut)}" id="${anchorOf(scene.id)}">
 ${titleHtml}${correctLink}${cutForm}${notesHtml}${blocksHtml}
 </section>`;
 }
 
-function renderBlock(block: Block, display: PlayDisplay): string {
+function renderBlock(block: Block, display: PlayDisplay, ownCharacters: string[]): string {
   const isCut = display.cutIds.has(block.id);
-  const kindClass = block.kind === 'speech' ? 'speech' : 'direction';
+  const isOwn = charactersOfSpeech(block).some((character) => ownCharacters.includes(character));
+  const kindClass = block.kind === 'speech' ? `speech${isOwn ? ' own' : ''}` : 'direction';
   const cutForm = renderCutForm({ id: block.id, isCut, display, subject: '' });
   // Notes are on speeches, not on stage directions.
   const notesHtml =
@@ -350,17 +362,18 @@ function renderBlock(block: Block, display: PlayDisplay): string {
       ? renderNotes(block.id, display.shownNotes ?? [], display.noteWriter)
       : '';
   const correctLink = renderCorrectLink(block.id, display);
-  return `<div class="${withCutClass(kindClass, isCut)}" id="${anchorOf(block.id)}">${renderBlockText(block)}${notesHtml}${correctLink}${cutForm}</div>`;
+  return `<div class="${withCutClass(kindClass, isCut)}" id="${anchorOf(block.id)}">${renderBlockText(block, isOwn)}${notesHtml}${correctLink}${cutForm}</div>`;
 }
 
-function renderBlockText({ kind, textLines }: Block): string {
+function renderBlockText({ kind, textLines }: Block, isOwn = false): string {
   if (kind !== 'speech') {
     return textLines.map(renderParagraph).join('');
   }
   const [speakerLine = '', ...speechLines] = textLines;
   const { name, stageDirection } = displayedSpeakerOf(speakerLabelOf(speakerLine));
   const stageDirectionHtml = stageDirection === '' ? '' : ` ${renderTextLine(stageDirection)}`;
-  const speakerHtml = `<p class="speaker">${escapeHtml(name)}${stageDirectionHtml}</p>`;
+  const ownMarkHtml = isOwn ? ` <span class="own-mark">${OWN_SPEECH_MARK}</span>` : '';
+  const speakerHtml = `<p class="speaker">${escapeHtml(name)}${ownMarkHtml}${stageDirectionHtml}</p>`;
   return speakerHtml + speechLines.map(renderParagraph).join('');
 }
 

@@ -32,6 +32,23 @@ describe('renderPlay', () => {
     assert.match(html, /<p class="speaker">Les deux <i>\(bas\)<\/i><\/p><p>Ah !<\/p>/);
   });
 
+  it('marks the speeches of a character the reader plays in that scene', () => {
+    const shared = parsePlay(
+      '# Scène 1\n\n@Les deux:Molière+Madeleine (bas)\nAh !\n\n@Le baron\nNon.\n\n# Scène 4\n\n@Molière\nSi.\n',
+    );
+    const html = renderPlay(shared, {
+      cutIds: new Set(),
+      roles: [{ sceneId: 1, characters: ['Madeleine'] }],
+    });
+
+    assert.match(
+      html,
+      /<div class="speech own" id="p2"><p class="speaker">Les deux <span class="own-mark">· vous<\/span> <i>\(bas\)<\/i>/,
+    );
+    assert.match(html, /<div class="speech" id="p3"><p class="speaker">Le baron<\/p>/);
+    assert.match(html, /<div class="speech" id="p5"><p class="speaker">Molière<\/p>/);
+  });
+
   it('shows a speaker without a stage direction alone', () => {
     assert.match(
       renderPlay(parsePlay('# Scène 1\n\n@Molière\nOui.\n'), { cutIds: new Set() }),
@@ -76,6 +93,7 @@ const reader = {
   shownNotes: [],
   noteWriter: undefined,
   firstName: undefined,
+  roles: [],
 };
 
 describe('renderTroupePage', () => {

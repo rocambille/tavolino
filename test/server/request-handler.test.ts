@@ -378,6 +378,56 @@ describe('web app', () => {
     assert.match(votesPage, /id="p1">[\s\S]*Molière<\/strong> — joué par Paul/);
   });
 
+  it('shows members what they play, scene by scene, and marks their speeches', async (context) => {
+    const app = await startApp(context);
+    const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
+    // Scene 1 and its speech 2, scene 3 and its speech 4.
+    const created = await app.open(`/creation-links/${creationSecret}/plays`, {
+      method: 'POST',
+      body: playForm('Deux scènes', '# Scène 1\n\n@Molière\nOui.\n\n# Scène 2\n\n@Molière\nSi.\n'),
+    });
+    const teacherPath = created.headers.get('location') ?? '';
+    await app.open(`${teacherPath}/members`, {
+      method: 'POST',
+      body: new URLSearchParams({ firstNames: 'Marie\nPaul\n' }),
+    });
+    const troupePath = troupePathIn(await (await app.open(teacherPath)).text());
+    const marie = await pickFirstNameOn(app, troupePath, 'Marie');
+    const votesBefore = await (
+      await app.open(`${troupePath}/votes`, { headers: { cookie: marie } })
+    ).text();
+    const castingPage = await (await app.open(`${teacherPath}/casting`)).text();
+    const [, marieId = ''] = /<option value="(\d+)">Marie/.exec(castingPage) ?? [];
+    const [, paulId = ''] = /<option value="(\d+)">Paul/.exec(castingPage) ?? [];
+
+    await app.open(`${teacherPath}/casting`, {
+      method: 'POST',
+      body: new URLSearchParams([
+        ['scene', ''],
+        ['character', 'Molière'],
+        ['member', marieId],
+        ['scene', '3'],
+        ['character', 'Molière'],
+        ['member', paulId],
+      ]),
+    });
+    const votesAfter = await (
+      await app.open(`${troupePath}/votes`, { headers: { cookie: marie } })
+    ).text();
+    const playPage = await (await app.open(troupePath, { headers: { cookie: marie } })).text();
+    const anonymousPage = await (await app.open(troupePath)).text();
+
+    assert.match(votesBefore, /Aucun rôle ne vous est encore distribué/);
+    assert.match(
+      votesAfter,
+      /Vous jouez :<\/p>\n<ul class="roles">\n<li><a href="\/troupe\/[\w-]+#p1">Scène 1<\/a> : Molière<\/li>\n<\/ul>/,
+    );
+    assert.match(playPage, /Vos répliques sont signalées par « · vous »/);
+    assert.match(playPage, /<div class="speech own" id="p2">/);
+    assert.match(playPage, /<div class="speech" id="p4">/);
+    assert.doesNotMatch(anonymousPage, /speech own/);
+  });
+
   it('saves no casting when a row names a character the scene does not have', async (context) => {
     const app = await startApp(context);
     const { teacherPath } = await createPlayWithMembers(app, 'Marie\n');

@@ -18,6 +18,7 @@ import {
   shareRehearsalNote,
 } from '../adapters/rehearsal-note-store.ts';
 import { deleteVote, saveVote, votesOf } from '../adapters/vote-store.ts';
+import { rolesOf } from '../core/casting.ts';
 import { scenesOf, speaksIn } from '../core/characters.ts';
 import { removeCuts } from '../core/cuts.ts';
 import { noteTargetOf, rehearsalNotesSeenBy } from '../core/rehearsal-notes.ts';
@@ -70,6 +71,14 @@ export function showTroupePage({ app, secret, request }: Route): Reply {
     shownNotes: withFirstNames(rehearsalNotesSeenBy(rehearsalNotes, identity?.member.id), members),
     noteWriter: identity && { memberId: identity.member.id, troupePath },
     firstName: identity?.member.firstName,
+    roles:
+      identity === undefined
+        ? []
+        : rolesOf(
+            removeCuts(play.structure, play.cutIds),
+            castingsOf(app.database, play.id),
+            identity.member.id,
+          ),
   });
   if (identity === undefined) {
     return { status: 200, html };

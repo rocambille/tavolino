@@ -1,17 +1,25 @@
 // The characters of a play come from its speaker lines: nobody types them.
 
 import { characterNamesOf, speakerLabelOf } from './imparato-lines.ts';
-import type { PlayStructure, Scene } from './play-structure.ts';
+import type { Block, PlayStructure, Scene } from './play-structure.ts';
 
 // A sound effect is a speech of this character (imparato-markdown, rule 23).
 const SOUND_EFFECTS = 'Bruitage';
 
 // In the order they first speak.
 export function charactersOfScene({ blocks }: Scene): string[] {
-  const characters = blocks
-    .filter((block) => block.kind === 'speech')
-    .flatMap(({ textLines: [speakerLine = ''] }) => characterNamesOf(speakerLabelOf(speakerLine)));
-  return unique(characters).filter((character) => character !== SOUND_EFFECTS);
+  return unique(blocks.flatMap(charactersOfSpeech));
+}
+
+// Who says a speech: one character, or several for a shared speech. A stage
+// direction, or a sound effect, has none.
+export function charactersOfSpeech({ kind, textLines: [speakerLine = ''] }: Block): string[] {
+  if (kind !== 'speech') {
+    return [];
+  }
+  return characterNamesOf(speakerLabelOf(speakerLine)).filter(
+    (character) => character !== SOUND_EFFECTS,
+  );
 }
 
 // In the order they first speak.

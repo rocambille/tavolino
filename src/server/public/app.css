@@ -75,6 +75,18 @@ button.secondary {
   font-variant: normal;
 }
 
+/* The reader's own speeches. */
+.speech.own {
+  padding-left: 0.75rem;
+  border-left: 5px solid #2b7bd6;
+}
+
+.own-mark {
+  font-weight: normal;
+  font-variant: normal;
+  color: #2b7bd6;
+}
+
 .direction {
   font-style: italic;
 }

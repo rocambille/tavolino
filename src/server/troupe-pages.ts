@@ -2,7 +2,7 @@
 
 import type { Member } from '../adapters/member-store.ts';
 import type { Casting } from '../core/casting.ts';
-import { castMemberIdOf } from '../core/casting.ts';
+import { castMemberIdOf, rolesOf } from '../core/casting.ts';
 import { charactersOfPlay, charactersOfScene } from '../core/characters.ts';
 import type { PlayStructure } from '../core/play-structure.ts';
 import type { Vote, VoteLevel, VoteSubject } from '../core/votes.ts';
@@ -42,6 +42,8 @@ type Section = {
 };
 
 const WHOLE_PLAY_TITLE = 'Les personnages, pour toute la pièce';
+// A scene before the first heading.
+const UNTITLED_SCENE_TITLE = 'Début de la pièce';
 
 const VOTE_SYMBOLS: Record<VoteLevel, { symbol: string; label: string }> = {
   love: { symbol: '❤️', label: 'J’adorerais' },
@@ -98,17 +100,20 @@ export function renderVotesPage({
   identity,
   ...board
 }: Board & { troupePath: string; identity: Identity | undefined }): string {
-  const sections = sectionsOf(board.adaptedPlay).map((section) =>
-    renderVoteSection(section, board, identity && { member: identity.member, troupePath }),
-  );
+  const sections = sectionsOf(board.adaptedPlay);
+  const voter = identity && { member: identity.member, troupePath };
+  const identityHtml =
+    identity === undefined
+      ? renderFirstNamePicker(board.members, troupePath)
+      : renderIdentity(identity, renderRoles(identity.member, board, sections, troupePath));
   return renderLayout(
     board.title,
     `${renderBoardContents(board)}
 <h1>${escapeHtml(board.title)}</h1>
 <p><a href="${escapeHtml(troupePath)}">Lire la pièce</a></p>
-${identity === undefined ? renderFirstNamePicker(board.members, troupePath) : renderIdentity(identity)}
+${identityHtml}
 ${renderMembersWithoutVote(board)}
-${sections.join('\n')}`,
+${sections.map((section) => renderVoteSection(section, board, voter)).join('\n')}`,
   );
 }
 
@@ -171,15 +176,37 @@ ${buttons.join('\n')}
 </section>`;
 }
 
-function renderIdentity({ member, personalLink }: Identity): string {
+function renderIdentity({ member, personalLink }: Identity, rolesHtml: string): string {
   return `<section class="identity">
 <p>Vous êtes <strong>${escapeHtml(member.firstName)}</strong>.</p>
+${rolesHtml}
 <details>
   <summary>Voter depuis un autre appareil</summary>
   <p>Ouvrez-y votre lien personnel. Gardez-le pour vous : il permet de voter en votre nom.</p>
   ${renderLink(personalLink, 'M’envoyer mon lien personnel')}
 </details>
 </section>`;
+}
+
+// Scene by scene, each a link to the scene in the play's text.
+function renderRoles(
+  member: Member,
+  { adaptedPlay, castings }: Board,
+  sections: Section[],
+  troupePath: string,
+): string {
+  const roles = rolesOf(adaptedPlay, castings, member.id);
+  if (roles.length === 0) {
+    return '<p>Aucun rôle ne vous est encore distribué.</p>';
+  }
+  const items = roles.map(({ sceneId, characters }) => {
+    const title = sections.find((section) => section.sceneId === sceneId)?.title ?? '';
+    return `<li><a href="${escapeHtml(troupePath)}#${anchorOf(sceneId)}">${escapeHtml(title)}</a> : ${escapeHtml(characters.join(', '))}</li>`;
+  });
+  return `<p>Vous jouez :</p>
+<ul class="roles">
+${items.join('\n')}
+</ul>`;
 }
 
 function renderMembersWithoutVote({ members, votes }: Board): string {
@@ -205,7 +232,9 @@ function sectionsOf(adaptedPlay: PlayStructure): Section[] {
   const scenes = adaptedPlay.acts.flatMap((act) =>
     act.scenes.map((scene) => ({
       anchor: anchorOf(scene.id),
-      title: [act.title, scene.title].filter((title) => title !== undefined).join(' · '),
+      title:
+        [act.title, scene.title].filter((title) => title !== undefined).join(' · ') ||
+        UNTITLED_SCENE_TITLE,
       sceneId: scene.id,
       characters: charactersOfScene(scene),
     })),
@@ -232,7 +261,7 @@ ${voter === undefined ? '' : renderVoteForm(subject, board.votes, voter)}
 </div>`,
   );
   return `<section class="vote-section" id="${anchor}">
-<h2>${escapeHtml(title || 'Début de la pièce')}</h2>
+<h2>${escapeHtml(title)}</h2>
 ${rows.join('\n')}
 </section>`;
 }
@@ -257,7 +286,7 @@ function renderCastingSection(
 </div>`,
   );
   return `<section class="vote-section" id="${anchor}">
-<h2>${escapeHtml(title || 'Début de la pièce')}</h2>
+<h2>${escapeHtml(title)}</h2>
 ${sceneVotes}
 ${rows.join('\n')}
 </section>`;
