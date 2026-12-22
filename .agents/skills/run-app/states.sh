@@ -10,7 +10,8 @@ folder=$(realpath "${1:?Usage: states.sh <app folder>}")
 source "$folder/env.sh"
 cd "$(dirname "$0")/../../.."
 
-# A play of the whole book, with members, a vote, a casting, cuts and notes.
+# A play of the whole book, with members, a vote, a casting, an alias, cuts
+# and notes.
 # Ids come from the book: 4 is a speech, 53 a scene, 7 a speech.
 create_play() {
   curl -s -o /dev/null -w '%{redirect_url}' --form-string "title=$1" \
@@ -34,6 +35,8 @@ curl -s -o /dev/null -H "Cookie: $C" --data-urlencode 'scene=' \
   --data-urlencode 'character=Molière' --data-urlencode 'level=love' "$TR/votes"
 curl -s -o /dev/null --data-urlencode 'scene=' --data-urlencode 'character=Molière' \
   --data-urlencode 'member=1' "$T/casting"
+curl -s -o /dev/null --data-urlencode 'name=Attale' --data-urlencode 'character=Célie' \
+  "$T/aliases"
 curl -s -o /dev/null -X POST "$T/cuts/4"
 curl -s -o /dev/null -X POST "$T/cuts/53"
 curl -s -o /dev/null -H "Cookie: $C" --data-urlencode 'text=Plus fort ici' "$TR/passages/7/notes"
@@ -69,6 +72,7 @@ votes-without-first-name|$TR/votes||
 votes|$TR/votes|$C|
 votes-closed|$TRC/votes|$CC|
 casting|$T/casting||
+casting-alias-error|$T/aliases||--data-urlencode name=Prusias
 note|$TR/passages/7/notes|$C|
 note-error|$TR/passages/7/notes|$C|--data-urlencode text=
 correction|$T/passages/7||

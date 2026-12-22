@@ -57,6 +57,16 @@ const SCHEMA = `
     is_shared INTEGER NOT NULL DEFAULT 0
   ) STRICT;
 
+  -- The characters an alias stands for are kept joined by "+", which no
+  -- character's name holds.
+  CREATE TABLE IF NOT EXISTS aliases (
+    id INTEGER PRIMARY KEY,
+    play_id INTEGER NOT NULL REFERENCES plays (id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    characters TEXT NOT NULL,
+    UNIQUE (play_id, name)
+  ) STRICT;
+
   -- A play is here while its votes are closed.
   CREATE TABLE IF NOT EXISTS vote_closings (
     play_id INTEGER PRIMARY KEY REFERENCES plays (id) ON DELETE CASCADE

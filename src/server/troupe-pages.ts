@@ -1,6 +1,9 @@
 // The pages about the troupe: its members, their votes and the casting.
 
 import type { Member } from '../adapters/member-store.ts';
+import type { StoredAlias } from '../adapters/play-store.ts';
+import type { Alias } from '../core/aliases.ts';
+import { MAX_CHARACTER_NAME_LENGTH } from '../core/aliases.ts';
 import type { Casting } from '../core/casting.ts';
 import { castMemberIdOf, rolesOf } from '../core/casting.ts';
 import { charactersOfPlay, charactersOfScene } from '../core/characters.ts';
@@ -8,8 +11,16 @@ import type { PlayStructure } from '../core/play-structure.ts';
 import type { Vote, VoteLevel, VoteSubject } from '../core/votes.ts';
 import { membersWithoutVote, VOTE_LEVELS, votesFor } from '../core/votes.ts';
 import { renderContents } from './contents.ts';
-import { escapeHtml, renderLayout, renderLink } from './html.ts';
 import {
+  escapeHtml,
+  invalidFieldAttributes,
+  renderFormError,
+  renderLayout,
+  renderLink,
+} from './html.ts';
+import {
+  ALIASES,
+  ALIASES_ANCHOR,
   anchorOf,
   CASTING,
   DELETION,
@@ -125,12 +136,23 @@ ${content}`,
   );
 }
 
+// What the teacher has said about names that stand for other characters, and
+// the characters of the whole play, cuts included, to say more.
+// After a refusal, what was sent, to correct rather than redo.
+export type AliasBoard = {
+  aliases: StoredAlias[];
+  characters: string[];
+  error?: string;
+  sent?: Alias;
+};
+
 // One form for the whole page: a single button saves every scene.
 export function renderCastingPage({
   teacherPath,
   message,
+  aliasBoard,
   ...board
-}: Board & { teacherPath: string; message?: string }): string {
+}: Board & { teacherPath: string; message?: string; aliasBoard: AliasBoard }): string {
   const content =
     board.members.length === 0
       ? '<p>Ajoutez d’abord les prénoms de la troupe, sur la page de la pièce.</p>'
@@ -147,6 +169,7 @@ ${sectionsOf(board.adaptedPlay)
 <p><a href="${escapeHtml(teacherPath)}">Retour à la pièce</a></p>
 ${message === undefined ? '' : `<p class="saved" role="status">${escapeHtml(message)}</p>`}
 ${renderVoteClosingForm(teacherPath, board.areVotesClosed)}
+${renderAliasSection(teacherPath, aliasBoard)}
 <p>Le vote donné pour une scène l’emporte, dans cette scène, sur le vote pour
 toute la pièce. Il en va de même pour la distribution.</p>
 ${content}`,
@@ -284,6 +307,67 @@ function renderCastSection({ anchor, title, sceneId, characters }: Section, boar
   return `<section class="vote-section" id="${anchor}">
 <h2>${escapeHtml(title)}</h2>
 ${rows.length === 0 ? '<p>Personne ne parle dans cette scène.</p>' : rows.join('\n')}
+</section>`;
+}
+
+const NAME_LIST = new Intl.ListFormat('fr', { type: 'conjunction' });
+
+// When what was sent is refused, the form opens by itself, with what was
+// sent, and its first field takes the focus, which brings the error into
+// sight. A name another alias stands for cannot become one: the two would
+// chain.
+function renderAliasSection(
+  teacherPath: string,
+  { aliases, characters, error, sent }: AliasBoard,
+): string {
+  const path = escapeHtml(teacherPath);
+  const items = aliases.map(
+    ({ id, name, characters: aliasCharacters }) =>
+      `<li>« ${escapeHtml(name)} » désigne ${escapeHtml(NAME_LIST.format(aliasCharacters))}
+  <form method="post" action="${path}/${ALIASES}/${id}/${DELETION}"><button>Annuler</button></form></li>`,
+  );
+  const aliasCharacters = new Set(aliases.flatMap((alias) => alias.characters));
+  const names = characters.filter((character) => !aliasCharacters.has(character));
+  const options = names.map(
+    (name) =>
+      `<option value="${escapeHtml(name)}"${name === sent?.name ? ' selected' : ''}>${escapeHtml(name)}</option>`,
+  );
+  const sentCharacters = sent?.characters ?? [];
+  const checkboxes = characters.map(
+    (character) =>
+      `<label class="checkbox"><input type="checkbox" name="character" value="${escapeHtml(character)}"${sentCharacters.includes(character) ? ' checked' : ''}> ${escapeHtml(character)}</label>`,
+  );
+  const typedCharacter = sentCharacters.find((character) => !characters.includes(character)) ?? '';
+  return `<section id="${ALIASES_ANCHOR}">
+<h2>Noms qui désignent d’autres personnages</h2>
+<p>Quand le livre donne un nom à plusieurs personnages (« Dupont et Dupont »),
+ou un autre nom à l’un d’eux (Célie déguisée en « Attale »), dites qui parle :
+dans toute la pièce, ses répliques sont les leurs, pour les votes, la
+distribution et le texte pour Imparato. Le texte garde le nom du livre.</p>
+${
+  items.length === 0
+    ? ''
+    : `<ul class="aliases">
+${items.join('\n')}
+</ul>`
+}
+<details${error === undefined ? '' : ' open'}>
+<summary>Dire qu’un nom désigne d’autres personnages</summary>
+${renderFormError(error)}
+<form method="post" action="${path}/${ALIASES}">
+  <label>Le nom
+    <select name="name" required${invalidFieldAttributes(error)}${error === undefined ? '' : ' autofocus'}>${options.join('')}</select>
+  </label>
+  <fieldset>
+    <legend>désigne</legend>
+    ${checkboxes.join('\n    ')}
+    <label>Un autre personnage, qui ne parle pas sous son nom
+      <input name="character" maxlength="${MAX_CHARACTER_NAME_LENGTH}" value="${escapeHtml(typedCharacter)}">
+    </label>
+  </fieldset>
+  <button>Enregistrer</button>
+</form>
+</details>
 </section>`;
 }
 

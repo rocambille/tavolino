@@ -28,6 +28,7 @@ export const PUBLICATION = 'publication';
 export const IMPARATO_TEXT = 'imparato-text';
 export const IMPARATO_TEXT_WITH_CUTS = 'imparato-text-with-cuts';
 export const DELETION = 'deletion';
+export const ALIASES = 'aliases';
 export const CHANGES = 'changes';
 
 // Added to an address once its form is saved, to say so on the page.
@@ -36,6 +37,7 @@ export const SAVED_PARAMETER = 'saved';
 // Anchors on the pages, to come back where the teacher or the member was.
 export const TROUPE_ANCHOR = 'troupe';
 export const WHOLE_PLAY_ANCHOR = 'characters';
+export const ALIASES_ANCHOR = 'aliases';
 export const PHOTOS_ANCHOR = 'photos';
 
 export function anchorOf(id: number): string {

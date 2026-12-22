@@ -124,6 +124,12 @@ les saisit.
 
 - Un personnage peut être joué par plusieurs membres au fil de la pièce, mais
   par un seul dans une scène donnée.
+- Le professeur peut dire qu'un nom désigne d'autres personnages dans toute
+  la pièce : plusieurs (« Dupont et Dupont » est Dupont et Et Dupont), ou un
+  seul (« Attale » est Célie). Le texte garde le nom du livre, mais ses
+  répliques sont les leurs, pour les votes, la distribution et l'export. Il
+  peut nommer un personnage qui ne parle pas sous son nom, et annuler
+  ([décision 0008](decisions/0008-des-noms-qui-designent-d-autres-personnages.md)).
 - La distribution est visible par tous et reste modifiable jusqu'au dernier
   jour.
 - Un membre voit ce qu'il joue, scène par scène, sur la page des votes. Dans

@@ -1,6 +1,6 @@
 # Feuille de route
 
-Chaque étape donne quelque chose d'utilisable. Les onze sont construites.
+Chaque étape donne quelque chose d'utilisable. Les douze sont construites.
 
 1. **Lire.** Créer une pièce avec le lien de création et un `play.md`, obtenir
    les deux liens, lire la pièce sur un téléphone.
@@ -26,6 +26,10 @@ Chaque étape donne quelque chose d'utilisable. Les onze sont construites.
 11. **En direct.** Pendant une répétition, une coupe du professeur apparaît
     sur les téléphones de la troupe sans recharger la page
     ([décision 0007](decisions/0007-mises-a-jour-en-direct.md)).
+12. **Autres noms.** Le professeur dit qu'un nom du livre désigne d'autres
+    personnages (« Dupont et Dupont », « Attale » pour Célie), pour les
+    votes, la distribution et l'export
+    ([décision 0008](decisions/0008-des-noms-qui-designent-d-autres-personnages.md)).
 
 À faire aussi : **essayer l'application avec la troupe.** L'héberger, puis
 vérifier sur des téléphones, iPhone et Android, ce qu'aucun essai sur

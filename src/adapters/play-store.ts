@@ -1,14 +1,28 @@
-// Keeps plays in SQLite with their cuts and the secrets of their two links. The teacher's
-// secret is kept hashed; the troupe's stays readable so the teacher can copy
-// the troupe link again (decision 0001).
+// Keeps plays in SQLite with their cuts, their aliases and the secrets of
+// their two links. The teacher's secret is kept hashed; the troupe's stays
+// readable so the teacher can copy the troupe link again (decision 0001).
 
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import type { Alias } from '../core/aliases.ts';
+import { applyAliases } from '../core/aliases.ts';
 import type { PlayStructure } from '../core/play-structure.ts';
 import { parseStructureJson } from '../core/play-structure-json.ts';
 import { createSecret, hashSecret } from './secrets.ts';
 
 export type NewPlay = { title: string; structure: PlayStructure; cutIds: Set<number> };
-export type StoredPlay = NewPlay & { id: number; troupeSecret: string; areVotesClosed: boolean };
+export type StoredAlias = Alias & { id: number };
+// The structure is the play as everyone sees it, its aliases applied; the
+// original structure is the text as the book prints it, which corrections
+// change (decision 0008).
+export type StoredPlay = NewPlay & {
+  id: number;
+  troupeSecret: string;
+  areVotesClosed: boolean;
+  originalStructure: PlayStructure;
+  aliases: StoredAlias[];
+};
+
+const CHARACTER_SEPARATOR = '+';
 export type PlaySecrets = { teacherSecret: string; troupeSecret: string };
 
 const SELECT_PLAY = `SELECT id, title, structure, troupe_secret AS troupeSecret,
@@ -88,6 +102,28 @@ export function saveStructure(
     .run(JSON.stringify(structure), playId);
 }
 
+// An alias for a name that already has one replaces it.
+export function saveAlias(
+  database: DatabaseSync,
+  playId: number,
+  { name, characters }: Alias,
+): void {
+  database
+    .prepare(
+      `INSERT INTO aliases (play_id, name, characters) VALUES (?, ?, ?)
+       ON CONFLICT (play_id, name) DO UPDATE SET characters = excluded.characters`,
+    )
+    .run(playId, name, characters.join(CHARACTER_SEPARATOR));
+}
+
+// Whether there was such an alias.
+export function deleteAlias(database: DatabaseSync, playId: number, aliasId: number): boolean {
+  const { changes } = database
+    .prepare('DELETE FROM aliases WHERE play_id = ? AND id = ?')
+    .run(playId, aliasId);
+  return changes > 0;
+}
+
 // Closing or reopening twice changes nothing.
 export function closeVotes(database: DatabaseSync, playId: number): void {
   database.prepare('INSERT OR IGNORE INTO vote_closings (play_id) VALUES (?)').run(playId);
@@ -145,12 +181,31 @@ function storedPlayOf(
   if (!cutIds.every((cutId) => typeof cutId === 'number')) {
     throw new Error(`A cut of the stored play with id ${id} has an id of the wrong type.`);
   }
+  const originalStructure = parseStructureJson(structure);
+  const aliases = aliasesOf(database, id);
   return {
     id,
     title,
-    structure: parseStructureJson(structure),
+    structure: applyAliases(originalStructure, aliases),
+    originalStructure,
+    aliases,
     cutIds: new Set(cutIds),
     troupeSecret,
     areVotesClosed: areVotesClosed === 1,
   };
+}
+
+// In the order they were said.
+function aliasesOf(database: DatabaseSync, playId: number): StoredAlias[] {
+  return database
+    .prepare('SELECT id, name, characters FROM aliases WHERE play_id = ? ORDER BY id')
+    .all(playId)
+    .map(({ id, name, characters }) => {
+      if (typeof id !== 'number' || typeof name !== 'string' || typeof characters !== 'string') {
+        throw new Error(
+          `An alias of the stored play with id ${playId} has a column of the wrong type.`,
+        );
+      }
+      return { id, name, characters: characters.split(CHARACTER_SEPARATOR) };
+    });
 }

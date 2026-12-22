@@ -155,7 +155,8 @@ body:not(:has(.play .cut)) .cuts-switch {
   display: none;
 }
 
-.cut-form button {
+.cut-form button,
+.aliases button {
   display: inline-block;
   width: auto;
   margin: 0.25rem 0 0;

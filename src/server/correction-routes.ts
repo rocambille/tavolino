@@ -15,7 +15,7 @@ import { anchorOf, TEACHER_PATH } from './paths.ts';
 
 export function showCorrectionForm({ app, secret, id }: Route): Reply {
   const play = findPlayByTeacherSecret(app.database, secret);
-  const target = play && correctionTargetOf(play.structure, id);
+  const target = play && correctionTargetOf(play.originalStructure, id);
   if (play === undefined || target === undefined) {
     return NOT_FOUND;
   }
@@ -24,11 +24,12 @@ export function showCorrectionForm({ app, secret, id }: Route): Reply {
 }
 
 // The form is read first: the play is then read and saved with nothing in
-// between, so two corrections never undo each other.
+// between, so two corrections never undo each other. A correction changes the
+// text as the book prints it, never the teacher's aliases.
 export async function correctFromForm({ app, secret, id, request }: Route): Promise<Reply> {
   const form = await readForm(request);
   const play = findPlayByTeacherSecret(app.database, secret);
-  const target = play && correctionTargetOf(play.structure, id);
+  const target = play && correctionTargetOf(play.originalStructure, id);
   if (play === undefined || target === undefined) {
     return NOT_FOUND;
   }
@@ -42,8 +43,8 @@ export async function correctFromForm({ app, secret, id, request }: Route): Prom
     text.length > maxLength
       ? undefined
       : isScene
-        ? correctSceneTitle(play.structure, id, text)
-        : correctBlock(play.structure, id, text);
+        ? correctSceneTitle(play.originalStructure, id, text)
+        : correctBlock(play.originalStructure, id, text);
   if (corrected === undefined) {
     const error = isScene
       ? 'Donnez un titre à la scène, sur une seule ligne.'

@@ -8,11 +8,13 @@ import type { StoredPlay } from '../adapters/play-store.ts';
 import { findPlayByTeacherSecret, findPlayByTroupeSecret } from '../adapters/play-store.ts';
 import { removeCuts, strikeCuts } from '../core/cuts.ts';
 import { formatPlay } from '../core/play-structure.ts';
+import { removeAlias, saveAliasFromForm } from './alias-routes.ts';
 import { correctFromForm, showCorrectionForm } from './correction-routes.ts';
 import type { App, ChangeStream, Reply, Route } from './http.ts';
 import { NOT_FOUND, SECURITY_HEADERS, sendReply, sendText } from './http.ts';
 import { renderHomePage, renderImparatoTextPage, renderMessagePage } from './pages.ts';
 import {
+  ALIASES,
   CASTING,
   CHANGES,
   CREATION_PATH,
@@ -158,6 +160,8 @@ const ENDPOINTS: Endpoint[] = [
   endpoint('POST', `${TEACHER}/${VOTE_CLOSING}`, closeVotesOfPlay),
   endpoint('POST', `${TEACHER}/${VOTE_CLOSING}/${DELETION}`, reopenVotesOfPlay),
   endpoint('POST', `${TEACHER}/${CASTING}`, saveCastingFromForm),
+  endpoint('POST', `${TEACHER}/${ALIASES}`, saveAliasFromForm),
+  endpoint('POST', `${TEACHER}/${ALIASES}/:id/${DELETION}`, removeAlias),
   endpoint('POST', `${TEACHER}/${PHOTOS}`, addPhotosFromForm),
   endpoint('POST', `${TEACHER}/${PHOTOS}/${DELETION}`, deletePhotosOfPlay),
   endpoint('GET', `${TEACHER}/${PHOTOS}/:id`, showPhotoPage),

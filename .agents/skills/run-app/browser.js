@@ -1,46 +1,58 @@
 // Drives headless Chromium through its DevTools protocol, for what
 // --dump-dom cannot do: keep a page open while the play changes, lay it out
-// as on a phone narrower than the 500 px window, and take a real screenshot.
+// as on a phone narrower than the 500 px window, follow a form to the page it
+// leads to, and take a real screenshot. It waits on events, never on delays.
 // Usage, from a script in the scratch folder:
-//   import { openPage } from '<repo>/.agents/skills/run-app/browser.js';
+//   const { openPage } = await import(`${process.cwd()}/.agents/skills/run-app/browser.js`);
 //   const page = await openPage(url, folder);           // 360 × 740 by default
 //   await page.evaluate('document.title');              // any expression, awaited
+//   await page.navigateBy(`document.forms[0].requestSubmit()`); // the next page loaded
 //   await page.screenshot(`${folder}/page.png`);        // what is on the screen
 //   await page.close();                                  // always, in a finally
 
 import { spawn } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
-import { setTimeout as wait } from 'node:timers/promises';
 
 // A phone's screen, which the 500 px headless window cannot be.
-export async function openPage(url, folder, { width = 360, height = 740, port = 9333 } = {}) {
-  const devtools = `http://127.0.0.1:${port}`;
-  if (await answers(devtools)) {
-    throw new Error(`Port ${port} is taken: close the other browser or give another port.`);
-  }
-  spawn(
+export async function openPage(url, folder, { width = 360, height = 740 } = {}) {
+  // Port 0: the browser picks a free port, and says which once it listens.
+  const browser = spawn(
     'chromium-browser',
     [
       '--headless=new',
       '--no-sandbox',
       '--disable-gpu',
-      `--remote-debugging-port=${port}`,
-      `--user-data-dir=${folder}/devtools-browser`,
+      '--remote-debugging-port=0',
+      // A profile of its own: a browser left by a stopped run cannot lock it.
+      `--user-data-dir=${folder}/devtools-browser-${process.pid}`,
       'about:blank',
     ],
-    { stdio: 'ignore' },
+    { stdio: ['ignore', 'ignore', 'pipe'] },
   );
-  const target = await retry(() =>
-    fetch(`${devtools}/json/new?about:blank`, { method: 'PUT' }).then((reply) => reply.json()),
-  );
-  const call = await connect(target.webSocketDebuggerUrl);
+  const browserAddress = await listeningAddressOf(browser);
+  // Node cannot kill the snap Chromium (EACCES): it is asked to close, and
+  // is gone once its connection closes. A script stopped by a signal (Ctrl-C,
+  // timeout) closes it too.
+  const close = async () => {
+    const { call: callBrowser, closed } = await connect(browserAddress);
+    callBrowser('Browser.close').catch(() => {});
+    await closed;
+  };
+  for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.once(signal, () => close().finally(() => process.exit(1)));
+  }
+  const devtools = new URL(browserAddress);
+  const target = await fetch(`http://${devtools.host}/json/new?about:blank`, {
+    method: 'PUT',
+  }).then((reply) => reply.json());
+  const { call, nextEvent } = await connect(target.webSocketDebuggerUrl);
+  await call('Page.enable');
   await call('Emulation.setDeviceMetricsOverride', {
     width,
     height,
     deviceScaleFactor: 1,
     mobile: true,
   });
-  await call('Page.navigate', { url });
 
   const evaluate = async (expression) => {
     const { result, exceptionDetails } = await call('Runtime.evaluate', {
@@ -53,36 +65,45 @@ export async function openPage(url, folder, { width = 360, height = 740, port = 
     }
     return result.value;
   };
-  await retry(async () => {
-    const isLoaded = await evaluate(
-      `location.href !== 'about:blank' && document.readyState === 'complete'`,
-    );
-    if (!isLoaded) {
-      throw new Error('The page is still loading.');
-    }
-  });
+  // Asked for before the cause, so the event cannot be missed.
+  const loadedBy = async (cause) => {
+    const isLoaded = nextEvent('Page.loadEventFired');
+    await cause();
+    await isLoaded;
+  };
+  await loadedBy(() => call('Page.navigate', { url }));
 
   return {
     evaluate,
+    // Runs an expression that leads to another page (a form sent, a link
+    // followed), and waits until that page has loaded.
+    navigateBy: (expression) => loadedBy(() => evaluate(expression)),
     async screenshot(path) {
       const { data } = await call('Page.captureScreenshot', { format: 'png' });
       await writeFile(path, Buffer.from(data, 'base64'));
     },
-    // Node cannot kill the snap Chromium (EACCES): it is asked to close.
-    async close() {
-      const version = await fetch(`${devtools}/json/version`).then((reply) => reply.json());
-      const browserCall = await connect(version.webSocketDebuggerUrl);
-      browserCall('Browser.close').catch(() => {});
-      await retry(async () => {
-        if (await answers(devtools)) {
-          throw new Error('The browser is still open.');
-        }
-      });
-    },
+    close,
   };
 }
 
-// Sends a DevTools command and waits for its result.
+// Chromium writes "DevTools listening on ws://…" once it is ready.
+function listeningAddressOf(browser) {
+  return new Promise((resolve, reject) => {
+    let output = '';
+    browser.stderr.on('data', (chunk) => {
+      output += chunk;
+      const [, address] = /DevTools listening on (ws:\/\/\S+)/.exec(output) ?? [];
+      if (address) {
+        browser.stderr.removeAllListeners('data');
+        browser.stderr.resume();
+        resolve(address);
+      }
+    });
+    browser.on('exit', () => reject(new Error(`Chromium stopped before listening:\n${output}`)));
+  });
+}
+
+// Sends DevTools commands and waits for their results, or for an event.
 async function connect(address) {
   const socket = new WebSocket(address);
   await new Promise((resolve, reject) => {
@@ -90,6 +111,7 @@ async function connect(address) {
     socket.addEventListener('error', reject);
   });
   const pending = new Map();
+  const waitingEvents = [];
   let nextId = 1;
   socket.addEventListener('message', ({ data }) => {
     const message = JSON.parse(data);
@@ -102,32 +124,19 @@ async function connect(address) {
         reply.resolve(message.result);
       }
     }
-  });
-  return (method, params = {}) =>
-    new Promise((resolve, reject) => {
-      const id = nextId++;
-      pending.set(id, { resolve, reject });
-      socket.send(JSON.stringify({ id, method, params }));
-    });
-}
-
-function answers(address) {
-  return fetch(`${address}/json/version`).then(
-    () => true,
-    () => false,
-  );
-}
-
-// Ten seconds at most.
-async function retry(attempt) {
-  for (let count = 1; ; count++) {
-    try {
-      return await attempt();
-    } catch (error) {
-      if (count === 50) {
-        throw error;
-      }
-      await wait(200);
+    for (const waiting of waitingEvents.filter(({ method }) => method === message.method)) {
+      waitingEvents.splice(waitingEvents.indexOf(waiting), 1);
+      waiting.resolve(message.params);
     }
-  }
+  });
+  return {
+    call: (method, params = {}) =>
+      new Promise((resolve, reject) => {
+        const id = nextId++;
+        pending.set(id, { resolve, reject });
+        socket.send(JSON.stringify({ id, method, params }));
+      }),
+    nextEvent: (method) => new Promise((resolve) => waitingEvents.push({ method, resolve })),
+    closed: new Promise((resolve) => socket.addEventListener('close', resolve)),
+  };
 }

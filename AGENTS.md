@@ -135,6 +135,7 @@ the source books.
 | `act`              | acte                | Top-level division of a play                                |
 | `scene`            | scène               | Division of an act                                          |
 | `character`        | personnage          | A role in the play (not the actor playing it)               |
+| `alias`            | autre nom           | A speaker name the teacher says stands for other characters in the whole play (`Attale` is `Célie`; `Dupont et Dupont` is `Dupont` and `Et Dupont`): its speeches are theirs |
 | `castList`         | liste des personnages | The list of characters, written to `notes.md`             |
 | `playNotes`        | –                   | `notes.md`: what isn't performed (cast list, statement of intent) |
 | `actTitle`         | titre de l'acte     | The name some acts have (`Acte III : La valse des malheurs`) |

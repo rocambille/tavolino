@@ -98,8 +98,9 @@ To see the screen at a phone's size, use `browser.js` below.
 `browser.js` drives headless Chromium through its DevTools protocol (Node's
 own WebSocket, nothing to install). It lays the page out on a phone's
 screen, 360 × 740 by default, keeps it open while curl changes the play,
-and takes real screenshots, which you can then look at. Write a script in
-the scratch folder, and run it from the project's folder:
+follows a form to the page it leads to, and takes real screenshots, which
+you can then look at. Write a script in the scratch folder, and run it from
+the project's folder:
 
 ```js
 import { execFileSync } from 'node:child_process';
@@ -107,12 +108,26 @@ import { execFileSync } from 'node:child_process';
 const { openPage } = await import(`${process.cwd()}/.agents/skills/run-app/browser.js`);
 
 const [troupeUrl, teacherUrl, folder] = process.argv.slice(2);
-const page = await openPage(troupeUrl, folder); // { width, height, port } to change
+const page = await openPage(troupeUrl, folder); // { width, height } to change
 try {
   await page.screenshot(`${folder}/before.png`);
+  // Ready to see the change before making it: events, not delays. The page
+  // marks <html data-following> once its stream of changes is open.
+  await page.evaluate(`new Promise((resolve) => {
+    const isFollowing = () => 'following' in document.documentElement.dataset && resolve();
+    new MutationObserver(isFollowing).observe(document.documentElement, { attributes: true });
+    isFollowing();
+  })`);
+  await page.evaluate(`window.updated = new Promise((resolve) =>
+    new MutationObserver((changes, observer) => {
+      const notice = document.getElementById('live-update');
+      if (notice) {
+        observer.disconnect();
+        resolve(notice.textContent);
+      }
+    }).observe(document.body, { childList: true, subtree: true })); 'watching'`);
   execFileSync('curl', ['-s', '-o', '/dev/null', '-X', 'POST', `${teacherUrl}/cuts/332`]);
-  await new Promise((resolve) => setTimeout(resolve, 1000));
-  console.log(await page.evaluate(`document.getElementById('live-update')?.textContent`));
+  console.log(await page.evaluate('window.updated'));
 } finally {
   await page.close(); // Node cannot kill the snap Chromium: it is asked to close
 }
@@ -122,7 +137,11 @@ try {
   rather than loading the page afterwards: a live redraw that put the
   reader 1,330 px off only showed this way.
 - `evaluate` takes any expression, awaited; a thrown error comes back as an
-  error. Measure positions with `getBoundingClientRect()`.
+  error. An expression whose value is a promise waits for it: to set a wait
+  up for later, end the expression with another value (`'watching'` above). Measure positions with `getBoundingClientRect()`.
+- `navigateBy(expression)` runs an expression that leads to another page
+  (`form.requestSubmit()`, a link clicked) and waits until it has loaded:
+  that is how a refused form shows what its reply really looks like.
 - To see a page reconnect, call `restart.sh` from the script, then change
   the play.
 
@@ -137,9 +156,9 @@ WCAG 2.2 A and AA (what RGAA 4.1 checks), free:
 .agents/skills/run-app/audit.sh <scratch folder>/run-1    # exits with 1 if a screen fails
 ```
 
-- `states.sh` makes a play with members, a vote, a casting, cuts and notes,
-  one with closed votes, and one in preparation with a failed photo. It
-  lists 18 screens, form errors and the personal link included. A new
+- `states.sh` makes a play with members, a vote, a casting, an alias, cuts
+  and notes, one with closed votes, and one in preparation with a failed
+  photo. It lists 19 screens, form errors and the personal link included. A new
   screen or state goes in its list.
 - `audit.sh` runs axe-core 4.14.1 (fetched once with `npm pack` into the
   folder, never added to the project) on each screen, in light and dark

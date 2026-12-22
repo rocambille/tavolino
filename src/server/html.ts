@@ -50,6 +50,19 @@ export function renderLink(link: string, shareLabel: string): string {
   <button data-share="${escapeHtml(link)}">${escapeHtml(shareLabel)}</button>`;
 }
 
+const FORM_ERROR_ID = 'form-error';
+
+// The message is tied to the field it is about.
+export function renderFormError(error: string | undefined): string {
+  return error === undefined
+    ? ''
+    : `<p class="error" id="${FORM_ERROR_ID}" role="alert">${escapeHtml(error)}</p>`;
+}
+
+export function invalidFieldAttributes(error: string | undefined): string {
+  return error === undefined ? '' : ` aria-invalid="true" aria-describedby="${FORM_ERROR_ID}"`;
+}
+
 export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (character) => HTML_ESCAPES[character] ?? character);
 }

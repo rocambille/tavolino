@@ -7,7 +7,14 @@ import { charactersOfSpeech } from '../core/characters.ts';
 import { displayedSpeakerOf, speakerLabelOf } from '../core/imparato-lines.ts';
 import type { Block, PlayStructure, Scene } from '../core/play-structure.ts';
 import { renderContents } from './contents.ts';
-import { escapeHtml, renderLayout, renderLink, renderOpenedLinkMark } from './html.ts';
+import {
+  escapeHtml,
+  invalidFieldAttributes,
+  renderFormError,
+  renderLayout,
+  renderLink,
+  renderOpenedLinkMark,
+} from './html.ts';
 import type { NoteWriter, ShownNote } from './note-html.ts';
 import { renderNotes } from './note-html.ts';
 import {
@@ -45,7 +52,6 @@ type PlayDisplay = {
   roles?: SceneRoles[];
 };
 
-const FORM_ERROR_ID = 'form-error';
 // After the speaker's name, so that the mark does not rely on color alone.
 const OWN_SPEECH_MARK = '· vous';
 export const MAX_NOTE_LENGTH = 2000;
@@ -423,17 +429,6 @@ function withCutClass(className: string, isCut: boolean): string {
 // Struck text says nothing to a screen reader: the words say it.
 function renderCutLabel(isCut: boolean): string {
   return isCut ? '<span class="visually-hidden">Passage coupé.</span>' : '';
-}
-
-// The message is tied to the field it is about.
-function renderFormError(error: string | undefined): string {
-  return error === undefined
-    ? ''
-    : `<p class="error" id="${FORM_ERROR_ID}" role="alert">${escapeHtml(error)}</p>`;
-}
-
-function invalidFieldAttributes(error: string | undefined): string {
-  return error === undefined ? '' : ` aria-invalid="true" aria-describedby="${FORM_ERROR_ID}"`;
 }
 
 function renderParagraph(textLine: string): string {

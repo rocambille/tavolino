@@ -4,12 +4,14 @@ import { openDatabase } from '../../src/adapters/database.ts';
 import {
   closeVotes,
   createPlay,
+  deleteAlias,
   deleteCut,
   findPlayByTeacherSecret,
   findPlayByTroupeSecret,
   reopenVotes,
   replaceTeacherSecret,
   replaceTroupeSecret,
+  saveAlias,
   saveCut,
 } from '../../src/adapters/play-store.ts';
 import { parsePlay } from '../../src/core/play-structure.ts';
@@ -25,7 +27,14 @@ describe('play store', () => {
     const database = openDatabase(':memory:');
     const { playId, teacherSecret, troupeSecret } = createPlay(database, newPlay);
 
-    const expectedPlay = { id: playId, troupeSecret, areVotesClosed: false, ...newPlay };
+    const expectedPlay = {
+      id: playId,
+      troupeSecret,
+      areVotesClosed: false,
+      ...newPlay,
+      originalStructure: newPlay.structure,
+      aliases: [],
+    };
     assert.deepEqual(findPlayByTeacherSecret(database, teacherSecret), expectedPlay);
     assert.deepEqual(findPlayByTroupeSecret(database, troupeSecret), expectedPlay);
   });
@@ -109,6 +118,40 @@ describe('play store', () => {
 
     assert.deepEqual(whenClosed, [true, false]);
     assert.deepEqual(areVotesClosed(), [false, false]);
+  });
+
+  it('applies a play’s aliases to its text, keeping the original apart', () => {
+    const database = openDatabase(':memory:');
+    const { playId, teacherSecret } = createPlay(database, newPlay);
+
+    saveAlias(database, playId, { name: 'Molière', characters: ['Jean-Baptiste'] });
+    const play = findPlayByTeacherSecret(database, teacherSecret);
+
+    assert.deepEqual(play?.aliases, [{ id: 1, name: 'Molière', characters: ['Jean-Baptiste'] }]);
+    assert.equal(
+      play?.structure.acts[0]?.scenes[0]?.blocks[0]?.textLines[0],
+      '@Molière:Jean-Baptiste',
+    );
+    assert.deepEqual(play?.originalStructure, newPlay.structure);
+  });
+
+  it('replaces an alias said again for the same name, and deletes it', () => {
+    const database = openDatabase(':memory:');
+    const { playId, teacherSecret } = createPlay(database, newPlay);
+    const otherPlay = createPlay(database, newPlay);
+    saveAlias(database, playId, { name: 'Molière', characters: ['Jean-Baptiste'] });
+    saveAlias(database, playId, { name: 'Molière', characters: ['Poquelin', 'Jean-Baptiste'] });
+
+    const replaced = findPlayByTeacherSecret(database, teacherSecret)?.aliases;
+    const isDeletedElsewhere = deleteAlias(database, otherPlay.playId, 1);
+    const isDeleted = deleteAlias(database, playId, 1);
+
+    assert.deepEqual(replaced, [
+      { id: 1, name: 'Molière', characters: ['Poquelin', 'Jean-Baptiste'] },
+    ]);
+    assert.equal(isDeletedElsewhere, false);
+    assert.equal(isDeleted, true);
+    assert.deepEqual(findPlayByTeacherSecret(database, teacherSecret)?.aliases, []);
   });
 
   it('keeps the cuts of each play apart', () => {

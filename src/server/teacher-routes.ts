@@ -11,6 +11,7 @@ import {
   removeMember,
   replaceMemberSecret,
 } from '../adapters/member-store.ts';
+import type { StoredPlay } from '../adapters/play-store.ts';
 import {
   closeVotes,
   createPlay,
@@ -23,7 +24,8 @@ import {
 } from '../adapters/play-store.ts';
 import { rehearsalNotesOf } from '../adapters/rehearsal-note-store.ts';
 import { votesOf } from '../adapters/vote-store.ts';
-import { speaksIn } from '../core/characters.ts';
+import type { Alias } from '../core/aliases.ts';
+import { charactersOfPlay, speaksIn } from '../core/characters.ts';
 import { hasSceneOrBlock, parseStruckCuts, removeCuts } from '../core/cuts.ts';
 import { parsePlay } from '../core/play-structure.ts';
 import type { App, Reply, Route } from './http.ts';
@@ -238,7 +240,21 @@ export function showCastingPage({ app, secret, request }: Route): Reply {
   if (play === undefined) {
     return NOT_FOUND;
   }
-  const html = renderCastingPage({
+  const html = renderCastingPageOf(app, play, secret, {
+    ...(isAfterSaving(request) ? { message: 'La distribution est enregistrée.' } : {}),
+  });
+  return { status: 200, html };
+}
+
+// The casting page, with a message once the casting is saved, or what was
+// wrong with an alias the teacher sent.
+export function renderCastingPageOf(
+  app: App,
+  play: StoredPlay,
+  secret: string,
+  { message, aliasError, sentAlias }: { message?: string; aliasError?: string; sentAlias?: Alias },
+): string {
+  return renderCastingPage({
     title: play.title,
     adaptedPlay: removeCuts(play.structure, play.cutIds),
     members: membersOf(app.database, play.id),
@@ -246,9 +262,14 @@ export function showCastingPage({ app, secret, request }: Route): Reply {
     castings: castingsOf(app.database, play.id),
     areVotesClosed: play.areVotesClosed,
     teacherPath: `${TEACHER_PATH}/${secret}`,
-    ...(isAfterSaving(request) ? { message: 'La distribution est enregistrée.' } : {}),
+    ...(message === undefined ? {} : { message }),
+    aliasBoard: {
+      aliases: play.aliases,
+      characters: charactersOfPlay(play.structure),
+      ...(aliasError === undefined ? {} : { error: aliasError }),
+      ...(sentAlias === undefined ? {} : { sent: sentAlias }),
+    },
   });
-  return { status: 200, html };
 }
 
 function isAfterSaving(request: IncomingMessage): boolean {

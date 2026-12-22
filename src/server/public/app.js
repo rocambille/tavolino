@@ -282,7 +282,8 @@ function followReading(contents) {
 // The server only says that the play changed: the page then asks for itself
 // again, as whoever opened it sees it, and draws the play anew. A phone that
 // slept asks again once it reconnects. Changes that come while the page is
-// being drawn are drawn once, after.
+// being drawn are drawn once, after. The page is marked while it follows,
+// which a check can wait for before changing the play.
 function followChanges(address) {
   const changes = new EventSource(address);
   let isConnected = false;
@@ -316,10 +317,14 @@ function followChanges(address) {
 
   changes.addEventListener('message', drawAgain);
   changes.addEventListener('open', () => {
+    document.documentElement.dataset.following = '';
     if (isConnected) {
       drawAgain();
     }
     isConnected = true;
+  });
+  changes.addEventListener('error', () => {
+    delete document.documentElement.dataset.following;
   });
 }
 
