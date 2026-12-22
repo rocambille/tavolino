@@ -1,6 +1,6 @@
 ---
 name: run-app
-description: Run Tavolino's web app on a throwaway database that can never cost money, and drive it with curl and headless Chromium to see a change working end to end. Use before saying a change to the server, its pages or its browser script is done, and when asked to run, try or check the app.
+description: Run Tavolino's web app on a throwaway database that can never cost money, drive it with curl and headless Chromium to see a change working end to end, and audit every screen's accessibility (RGAA/WCAG) with axe-core. Use before saying a change to the server, its pages, its style sheet or its browser script is done, and when asked to run, try, check or audit the app.
 ---
 
 # Run the app without paying
@@ -90,7 +90,36 @@ $B "$PUBLIC_URL/" 2>/dev/null | grep -o '<ul class="opened-links".*</ul>'
 ```
 
 On this machine `--screenshot` gives a blank image: check the DOM instead,
-and say in the report that the screen itself was not seen.
+and say in the report that the screen itself was not seen. The window is
+never narrower than 500 px, whatever `--window-size` says: a "phone size"
+run is a 500 px run.
+
+## Audit accessibility
+
+After a change to a page or the style sheet, audit every screen against
+WCAG 2.2 A and AA (what RGAA 4.1 checks), free:
+
+```bash
+.agents/skills/run-app/start.sh <scratch folder>/run-1
+.agents/skills/run-app/states.sh <scratch folder>/run-1   # every state, listed in screens.txt
+.agents/skills/run-app/audit.sh <scratch folder>/run-1    # exits with 1 if a screen fails
+```
+
+- `states.sh` makes a play with members, a vote, a casting, cuts and notes,
+  one with closed votes, and one in preparation with a failed photo. It
+  lists 18 screens, form errors and the personal link included. A new
+  screen or state goes in its list.
+- `audit.sh` runs axe-core 4.14.1 (fetched once with `npm pack` into the
+  folder, never added to the project) on each screen, in light and dark
+  mode. A zoom lays each page out as on a screen 320 px wide, where it also
+  fails a page that scrolls sideways.
+- Before trusting a clean result, look at a page it saved
+  (`<folder>/audit/pages/`): an address with a wrong id audits a 404 page.
+  A dark-mode contrast failure against `#ffffff` means the page lost its
+  own background (`html { background: Canvas }`), not that a colour is
+  wrong.
+- What axe cannot judge is listed in `docs/accessibilite.md`: screen
+  readers, the whole keyboard path, enlarged text. Say so in the report.
 
 ## Stop, or restart after a change
 
