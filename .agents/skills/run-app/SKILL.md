@@ -1,0 +1,95 @@
+---
+name: run-app
+description: Run Tavolino's web app on a throwaway database that can never cost money, and drive it with curl and headless Chromium to see a change working end to end. Use before saying a change to the server, its pages or its browser script is done, and when asked to run, try or check the app.
+---
+
+# Run the app without paying
+
+`npm run check` proves the code; this skill shows the app working, with the
+whole book if needed. Every run stays free: never point it at
+`data/tavolino.sqlite`, never give the server real credentials.
+
+## Start
+
+```bash
+.agents/skills/run-app/start.sh <scratch folder>/run-1 [port]   # port 3990 by default
+```
+
+The script refuses a folder that is not empty and a port that is taken. It:
+
+- creates a database in the folder, and a creation link;
+- seeds it with the pages `npm run convert` already read (`output/page-cache/`),
+  for the photos of `test/fixtures/*/` and `input/*/`: those photos are read
+  from the cache, at no cost;
+- starts the server with a fake key, so any other photo fails with a 401 in
+  `server.log`, for free. To test a failed reading, send a fixture photo
+  with one byte changed near its end: it is no longer in the cache.
+
+Shell variables don't last between commands: begin each later command with
+`source <folder>/env.sh`, which sets `PUBLIC_URL`, `CREATION_LINK` and
+`APP_FOLDER`.
+
+## Drive it with curl
+
+A POST answers 303 with the next address; `-w '%{redirect_url}'` gives it.
+
+```bash
+# A play from a text (the whole book: output/moliere-et-ses-masques/play.md)
+T=$(curl -s -o /dev/null -w '%{redirect_url}' --form-string "title=Essai" \
+  -F "play=@output/moliere-et-ses-masques/play.md" "$CREATION_LINK")
+TR=$(curl -s "$T" | grep -o "$PUBLIC_URL/troupe/[A-Za-z0-9_-]*" | head -1)
+
+# A play from photos: no play file, then photos sent as "photos" fields
+P=$(curl -s -o /dev/null -w '%{redirect_url}' --form-string "title=Photos" "$CREATION_LINK" | sed 's/#.*//')
+curl -s -o /dev/null -F "photos=@test/fixtures/act-change/page-01.jpeg" "$P/photos"
+sleep 1; curl -s "$P" | grep -o 'class="progress">[^<]*'
+
+# A member, and the cookie that makes this "device" theirs
+curl -s -o /dev/null --data-urlencode $'firstNames=Marie\nPaul' "$T/membres"
+ID=$(curl -s "$TR/votes" | grep -o 'choisir/[0-9]*' | head -1 | grep -o '[0-9]*')
+C=$(curl -s -D - -o /dev/null -X POST "$TR/choisir/$ID" | grep -i '^set-cookie' | sed 's/^[^:]*: //; s/;.*//')
+curl -s -H "Cookie: $C" "$TR" | grep -c 'Noter'
+```
+
+Ids in paths (`/couper/4`, `/noter/4`) are those of the `id="p4"` anchors in
+the pages: read them from the page rather than guessing, since a scene and its
+first speech have different ids. `curl -s "$T" | grep -n -A3 'id="p4"'` shows
+what an id is.
+
+Two more checks:
+
+- Weight: `-w '%{size_download}'` with `-H 'Accept-Encoding: br'`, then without
+  the header, gives the compressed and the plain size.
+- Reading progress: `curl -s "$P" | grep -o 'class="progress">[^<]*'`, after
+  a second or two for photos found in the cache.
+
+## Check the browser script
+
+The script in `src/server/public/app.js` runs in headless Chromium. Keep a
+profile in the folder, so storage lasts from one page to the next, and read
+the DOM:
+
+```bash
+B="chromium-browser --headless=new --no-sandbox --disable-gpu \
+  --user-data-dir=$APP_FOLDER/browser --virtual-time-budget=3000 --dump-dom"
+$B "$T" >/dev/null 2>&1
+$B "$PUBLIC_URL/" 2>/dev/null | grep -o '<ul class="opened-links".*</ul>'
+```
+
+On this machine `--screenshot` gives a blank image: check the DOM instead,
+and say in the report that the screen itself was not seen.
+
+## Stop
+
+```bash
+source <folder>/env.sh; kill "$(cat "$APP_FOLDER/server.pid")"
+```
+
+## What a run cannot show
+
+Say so in the report rather than implying it was checked:
+
+- the layout on a phone screen, and sending real photos from one;
+- WhatsApp's own browser (cookies, storage);
+- a real reading by Claude: it costs money, so ask the user first, and run it
+  with real credentials on a database of its own.
