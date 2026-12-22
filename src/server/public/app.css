@@ -20,11 +20,13 @@
 
 /* Said, so that every checker and browser draws the same. A scene reached
    from the menu, or a field reached with the keyboard, scrolls clear of the
-   scene menu and the casting's save button, which stay on screen. */
+   scene menu and the casting's save button, which stay on screen. The
+   page's script gives the menu's height, which the notice and the switch
+   for cut passages make taller. */
 html {
   background: Canvas;
   color: CanvasText;
-  scroll-padding: 3.5rem 0 4.5rem;
+  scroll-padding: var(--contents-height, 3.5rem) 0 4.5rem;
 }
 
 /* Shown only when reached with the keyboard, above the scene menu. */
@@ -148,9 +150,9 @@ body:has(#show-cuts:not(:checked)) .cut {
   display: none;
 }
 
-#show-cuts {
-  display: inline;
-  width: auto;
+/* The request is offered only while the play has cut passages. */
+body:not(:has(.play .cut)) .cuts-switch {
+  display: none;
 }
 
 .cut-form button {
@@ -270,6 +272,17 @@ select {
 
 .contents a[aria-current] {
   font-weight: bold;
+}
+
+.contents .checkbox {
+  margin: 0.25rem 0 0;
+}
+
+/* Already in sight in the menu, which stays on screen: reaching them must
+   not scroll the play. */
+.contents summary,
+.contents input {
+  scroll-margin-top: calc(-1 * var(--contents-height, 3.5rem));
 }
 
 /* When the play was last drawn again, after a change made elsewhere. */

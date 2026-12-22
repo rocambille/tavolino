@@ -25,6 +25,10 @@ describe('renderContents', () => {
     assert.match(renderContents(play), /^<nav class="contents" aria-label="Scènes">\n<details>/);
   });
 
+  it('has no switch for cut passages unless asked', () => {
+    assert.doesNotMatch(renderContents(play), /show-cuts/);
+  });
+
   it('marks cut scenes', () => {
     assert.match(renderContents(play, { cutIds: new Set([3]) }), /<li class="cut"><a href="#p3"/);
   });

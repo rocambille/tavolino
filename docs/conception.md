@@ -89,7 +89,10 @@ les saisit.
   texte d'origine pour le rendre fidèle au livre.
 - Corriger, couper ou rétablir un passage ne fait perdre ni note, ni vote, ni
   distribution.
-- La troupe lit la version adaptée et peut afficher les passages coupés, barrés.
+- La troupe lit la version adaptée et peut afficher les passages coupés,
+  barrés, d'où qu'elle en soit : l'interrupteur reste en haut de l'écran,
+  sous le menu des scènes, tant que la pièce a des coupes, et le lecteur
+  garde le passage qu'il lisait.
 - Le menu des scènes reste en haut de l'écran et nomme la scène en cours de
   lecture ; ouvert, il la signale dans la liste.
 - Une page de la pièce ouverte se met à jour sans être rechargée quand la

@@ -46,6 +46,12 @@ if (contents) {
     }
   });
   followReading(contents);
+  keepClearOf(contents);
+}
+
+const cutsSwitch = document.getElementById('show-cuts');
+if (cutsSwitch) {
+  keepPlaceOnSwitch(cutsSwitch);
 }
 
 const changesMark = document.querySelector('[data-changes]');
@@ -318,8 +324,7 @@ function followChanges(address) {
 }
 
 // The reader stays where they were: the passage at the top of the screen
-// keeps its place, or the next one shown if it is now hidden. Showing the
-// cut passages stays as the reader chose.
+// keeps its place, or the next one shown if it is now hidden.
 function drawPlay(newDocument) {
   const main = document.querySelector('main');
   const newMain = newDocument.querySelector('main');
@@ -327,12 +332,7 @@ function drawPlay(newDocument) {
     return;
   }
   const readPassage = passageAtTop(main);
-  const showCuts = document.getElementById('show-cuts')?.checked ?? false;
   main.replaceChildren(...newMain.childNodes);
-  const showCutsSwitch = document.getElementById('show-cuts');
-  if (showCutsSwitch) {
-    showCutsSwitch.checked = showCuts;
-  }
   const sceneList = document.querySelector('.contents details > ol');
   const newSceneList = newDocument.querySelector('.contents details > ol');
   if (sceneList && newSceneList) {
@@ -344,6 +344,37 @@ function drawPlay(newDocument) {
     keepInPlace(main, readPassage);
   }
   dispatchEvent(new Event('scroll'));
+}
+
+// What scrolls into sight stops under the menu, at the height it has when
+// closed: a scene chosen in the open menu is shown once the menu closes.
+function keepClearOf(contents) {
+  const details = contents.querySelector('details');
+  const measure = () => {
+    if (!details.open) {
+      document.documentElement.style.setProperty(
+        '--contents-height',
+        `${contents.getBoundingClientRect().height}px`,
+      );
+    }
+  };
+  new ResizeObserver(measure).observe(contents);
+  details.addEventListener('toggle', measure);
+}
+
+// Showing or hiding the cut passages keeps the reader on the passage they
+// were reading. The page is measured as it was before the switch, by turning
+// it back for a moment, then as it is.
+function keepPlaceOnSwitch(cutsSwitch) {
+  const main = document.querySelector('main');
+  cutsSwitch.addEventListener('change', () => {
+    cutsSwitch.checked = !cutsSwitch.checked;
+    const readPassage = passageAtTop(main);
+    cutsSwitch.checked = !cutsSwitch.checked;
+    if (readPassage) {
+      keepInPlace(main, readPassage);
+    }
+  });
 }
 
 // Passages are scenes and blocks, whose ids are "p" and a number.

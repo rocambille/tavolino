@@ -104,13 +104,12 @@ const reader = {
 };
 
 describe('renderTroupePage', () => {
-  it('lets the troupe show cut passages only when there are some', () => {
+  it('lets the troupe show cut passages from the bar of the scene menu', () => {
     const shownPlay = { id: 1, title: 'Titre', structure: play, cutIds: new Set<number>() };
 
-    assert.doesNotMatch(renderTroupePage({ ...reader, play: shownPlay }), /show-cuts/);
     assert.match(
-      renderTroupePage({ ...reader, play: { ...shownPlay, cutIds: new Set([2]) } }),
-      /Afficher les passages coupés/,
+      renderTroupePage({ ...reader, play: shownPlay }),
+      /<\/details>\n<label class="checkbox cuts-switch"><input type="checkbox" id="show-cuts">\n {2}Afficher les passages coupés<\/label>\n<\/nav>/,
     );
   });
 });

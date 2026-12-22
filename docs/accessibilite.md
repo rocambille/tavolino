@@ -39,7 +39,8 @@ et AA, plus les critères AA ajoutés par les WCAG 2.2. Audit du 22 décembre
   d'écran.
 - **Focus masqué.** Un champ atteint au clavier, ou une scène atteinte depuis
   le menu, ne se cache pas sous le menu ni sous le bouton d'enregistrement de
-  la distribution.
+  la distribution, même quand l'avis de mise à jour et l'interrupteur des
+  coupes rendent le menu plus haut.
 
 ## Conforme sans changement
 

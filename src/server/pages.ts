@@ -45,7 +45,6 @@ type PlayDisplay = {
   roles?: SceneRoles[];
 };
 
-const SHOW_CUTS_ID = 'show-cuts';
 const FORM_ERROR_ID = 'form-error';
 // After the speaker's name, so that the mark does not rely on color alone.
 const OWN_SPEECH_MARK = '· vous';
@@ -165,11 +164,6 @@ export function renderTroupePage({
       ? `<p>Pour prendre des notes, choisissez votre prénom sur la page ${votesLink}.</p>`
       : `<p>Vous êtes <strong>${escapeHtml(firstName)}</strong>. « ✎ Noter », sous une réplique
 ou une scène, garde une indication du professeur à sa place.${roles.length === 0 ? '' : ` Vos répliques sont signalées par « ${OWN_SPEECH_MARK} ».`}</p>`;
-  const cutsSwitch =
-    play.cutIds.size === 0
-      ? ''
-      : `<input type="checkbox" id="${SHOW_CUTS_ID}">
-<label for="${SHOW_CUTS_ID}">Afficher les passages coupés</label>`;
   return renderLayout(
     play.title,
     `${renderOpenedLinkMark({ playId: play.id, title: play.title, kind: 'troupeLink' })}
@@ -178,9 +172,8 @@ ${renderChangesMark(troupePath)}
 <p>${votesLink}</p>
 ${identityLine}
 ${renderImparatoLinks(troupePath)}
-${cutsSwitch}
 ${renderPlay(play.structure, { cutIds: play.cutIds, shownNotes, noteWriter, roles })}`,
-    renderContents(play.structure, { cutIds: play.cutIds }),
+    renderContents(play.structure, { cutIds: play.cutIds, hasCutsSwitch: true }),
   );
 }
 
