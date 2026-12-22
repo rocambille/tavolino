@@ -428,6 +428,42 @@ describe('web app', () => {
     assert.doesNotMatch(anonymousPage, /speech own/);
   });
 
+  it('closes the votes, then shows the troupe only the casting, until they reopen', async (context) => {
+    const app = await startApp(context);
+    const { teacherPath, troupePath, cookie } = await createPlayWithMarie(app);
+    const vote = () =>
+      app.open(`${troupePath}/votes`, {
+        method: 'POST',
+        headers: { cookie },
+        body: new URLSearchParams({ scene: '', character: 'Molière', level: 'love' }),
+      });
+    await vote();
+
+    const closeReply = await app.open(`${teacherPath}/vote-closing`, { method: 'POST' });
+    await app.open(`${teacherPath}/vote-closing`, { method: 'POST' });
+    const closedVotesPage = await (
+      await app.open(`${troupePath}/votes`, { headers: { cookie } })
+    ).text();
+    const closedPlayPage = await (await app.open(troupePath)).text();
+    const castingPage = await (await app.open(`${teacherPath}/casting`)).text();
+    const lateVoteReply = await vote();
+    await app.open(`${teacherPath}/vote-closing/deletion`, { method: 'POST' });
+    const reopenedVotesPage = await (
+      await app.open(`${troupePath}/votes`, { headers: { cookie } })
+    ).text();
+
+    assert.equal(closeReply.status, 303);
+    assert.equal(closeReply.headers.get('location'), `${teacherPath}/casting`);
+    assert.match(closedVotesPage, /Les votes sont clos : voici la distribution/);
+    assert.match(closedVotesPage, /Molière<\/strong> — pas encore distribué/);
+    assert.doesNotMatch(closedVotesPage, /vote-form|class="votes"|❤️/);
+    assert.match(closedPlayPage, /votes">Distribution<\/a>/);
+    assert.match(castingPage, /Rouvrir les votes/);
+    assert.match(castingPage, /❤️/);
+    assert.equal(lateVoteReply.status, 409);
+    assert.match(reopenedVotesPage, /vote-form/);
+  });
+
   it('saves no casting when a row names a character the scene does not have', async (context) => {
     const app = await startApp(context);
     const { teacherPath } = await createPlayWithMembers(app, 'Marie\n');

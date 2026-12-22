@@ -57,6 +57,11 @@ const SCHEMA = `
     is_shared INTEGER NOT NULL DEFAULT 0
   ) STRICT;
 
+  -- A play is here while its votes are closed.
+  CREATE TABLE IF NOT EXISTS vote_closings (
+    play_id INTEGER PRIMARY KEY REFERENCES plays (id) ON DELETE CASCADE
+  ) STRICT;
+
   -- page is what was read from the photo, as JSON, and stays NULL until then.
   CREATE TABLE IF NOT EXISTS photos (
     id INTEGER PRIMARY KEY,

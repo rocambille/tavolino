@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { openDatabase } from '../../src/adapters/database.ts';
 import {
+  closeVotes,
   createPlay,
   deleteCut,
   findPlayByTeacherSecret,
   findPlayByTroupeSecret,
+  reopenVotes,
   replaceTeacherSecret,
   replaceTroupeSecret,
   saveCut,
@@ -23,7 +25,7 @@ describe('play store', () => {
     const database = openDatabase(':memory:');
     const { playId, teacherSecret, troupeSecret } = createPlay(database, newPlay);
 
-    const expectedPlay = { id: playId, troupeSecret, ...newPlay };
+    const expectedPlay = { id: playId, troupeSecret, areVotesClosed: false, ...newPlay };
     assert.deepEqual(findPlayByTeacherSecret(database, teacherSecret), expectedPlay);
     assert.deepEqual(findPlayByTroupeSecret(database, troupeSecret), expectedPlay);
   });
@@ -88,6 +90,25 @@ describe('play store', () => {
     deleteCut(database, playId, 3);
 
     assert.deepEqual(findPlayByTroupeSecret(database, troupeSecret)?.cutIds, new Set([2]));
+  });
+
+  it('closes and reopens the votes of one play, twice harmlessly', () => {
+    const database = openDatabase(':memory:');
+    const first = createPlay(database, newPlay);
+    const second = createPlay(database, newPlay);
+    const areVotesClosed = () =>
+      [first, second].map(
+        ({ troupeSecret }) => findPlayByTroupeSecret(database, troupeSecret)?.areVotesClosed,
+      );
+
+    closeVotes(database, first.playId);
+    closeVotes(database, first.playId);
+    const whenClosed = areVotesClosed();
+    reopenVotes(database, first.playId);
+    reopenVotes(database, first.playId);
+
+    assert.deepEqual(whenClosed, [true, false]);
+    assert.deepEqual(areVotesClosed(), [false, false]);
   });
 
   it('keeps the cuts of each play apart', () => {

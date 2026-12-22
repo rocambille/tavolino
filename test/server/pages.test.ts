@@ -94,6 +94,7 @@ const reader = {
   noteWriter: undefined,
   firstName: undefined,
   roles: [],
+  areVotesClosed: false,
 };
 
 describe('renderTroupePage', () => {

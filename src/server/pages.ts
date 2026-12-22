@@ -140,6 +140,7 @@ export function renderTeacherLinkSection(teacherPath: string, teacherLink: strin
 // shared ones.
 export function renderTroupePage({
   play,
+  areVotesClosed,
   troupePath,
   shownNotes,
   noteWriter,
@@ -147,13 +148,15 @@ export function renderTroupePage({
   roles,
 }: {
   play: ShownPlay;
+  areVotesClosed: boolean;
   troupePath: string;
   shownNotes: ShownNote[];
   noteWriter: NoteWriter | undefined;
   firstName: string | undefined;
   roles: SceneRoles[];
 }): string {
-  const votesLink = `<a href="${escapeHtml(troupePath)}/${VOTES}">Votes et distribution</a>`;
+  const votesLabel = areVotesClosed ? 'Distribution' : 'Votes et distribution';
+  const votesLink = `<a href="${escapeHtml(troupePath)}/${VOTES}">${votesLabel}</a>`;
   const identityLine =
     firstName === undefined
       ? `<p>Pour prendre des notes, choisissez votre prénom sur la page ${votesLink}.</p>`

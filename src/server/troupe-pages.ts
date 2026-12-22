@@ -17,6 +17,7 @@ import {
   MEMBERS,
   PERSONAL_LINK,
   TROUPE_ANCHOR,
+  VOTE_CLOSING,
   VOTES,
   WHOLE_PLAY_ANCHOR,
 } from './paths.ts';
@@ -25,12 +26,14 @@ import {
 export type Identity = { member: Member; memberSecret: string; personalLink: string };
 
 // What the votes and casting pages show.
+// Once the votes are closed, the troupe sees only the casting.
 type Board = {
   title: string;
   adaptedPlay: PlayStructure;
   members: Member[];
   votes: Vote[];
   castings: Casting[];
+  areVotesClosed: boolean;
 };
 
 // The whole play, or one scene, with the characters one can vote for there.
@@ -106,14 +109,19 @@ export function renderVotesPage({
     identity === undefined
       ? renderFirstNamePicker(board.members, troupePath)
       : renderIdentity(identity, renderRoles(identity.member, board, sections, troupePath));
+  const content = board.areVotesClosed
+    ? `<p class="status">Les votes sont clos : voici la distribution.</p>
+${identityHtml}
+${sections.map((section) => renderCastSection(section, board)).join('\n')}`
+    : `${identityHtml}
+${renderMembersWithoutVote(board)}
+${sections.map((section) => renderVoteSection(section, board, voter)).join('\n')}`;
   return renderLayout(
     board.title,
     `${renderBoardContents(board)}
 <h1>${escapeHtml(board.title)}</h1>
 <p><a href="${escapeHtml(troupePath)}">Lire la pièce</a></p>
-${identityHtml}
-${renderMembersWithoutVote(board)}
-${sections.map((section) => renderVoteSection(section, board, voter)).join('\n')}`,
+${content}`,
   );
 }
 
@@ -139,6 +147,7 @@ ${sectionsOf(board.adaptedPlay)
 <h1>${escapeHtml(board.title)}</h1>
 <p><a href="${escapeHtml(teacherPath)}">Retour à la pièce</a></p>
 ${message === undefined ? '' : `<p class="saved" role="status">${escapeHtml(message)}</p>`}
+${renderVoteClosingForm(teacherPath, board.areVotesClosed)}
 <p>Le vote donné pour une scène l’emporte, dans cette scène, sur le vote pour
 toute la pièce. Il en va de même pour la distribution.</p>
 ${content}`,
@@ -171,7 +180,7 @@ function renderFirstNamePicker(members: Member[], troupePath: string): string {
   );
   return `<section class="identity">
 <h2>Qui êtes-vous ?</h2>
-<p>Choisissez votre prénom pour voter. Sur cet appareil, vous ne le choisirez qu’une fois.</p>
+<p>Choisissez votre prénom. Sur cet appareil, vous ne le choisirez qu’une fois.</p>
 ${buttons.join('\n')}
 </section>`;
 }
@@ -264,6 +273,37 @@ ${voter === undefined ? '' : renderVoteForm(subject, board.votes, voter)}
 <h2>${escapeHtml(title)}</h2>
 ${rows.join('\n')}
 </section>`;
+}
+
+// What the troupe sees once the votes are closed.
+function renderCastSection({ anchor, title, sceneId, characters }: Section, board: Board): string {
+  const rows = characters.map(
+    (character) =>
+      `<p><strong>${escapeHtml(character)}</strong>${renderCastMember({ sceneId, character }, board) || ' — pas encore distribué'}</p>`,
+  );
+  return `<section class="vote-section" id="${anchor}">
+<h2>${escapeHtml(title)}</h2>
+${rows.length === 0 ? '<p>Personne ne parle dans cette scène.</p>' : rows.join('\n')}
+</section>`;
+}
+
+// The teacher still sees the votes once they are closed.
+function renderVoteClosingForm(teacherPath: string, areVotesClosed: boolean): string {
+  const [action, status, label] = areVotesClosed
+    ? [
+        `${VOTE_CLOSING}/${DELETION}`,
+        'Les votes sont clos : la troupe ne voit plus que la distribution.',
+        'Rouvrir les votes',
+      ]
+    : [
+        VOTE_CLOSING,
+        'Les votes sont ouverts. Une fois la distribution faite, vous pouvez les clore : la troupe ne verra plus que la distribution.',
+        'Clore les votes',
+      ];
+  return `<form class="vote-closing" method="post" action="${escapeHtml(teacherPath)}/${action}">
+<p>${status}</p>
+<button class="secondary">${label}</button>
+</form>`;
 }
 
 // Each row carries its scene, its character and the member chosen.

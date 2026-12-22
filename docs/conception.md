@@ -106,7 +106,9 @@ les saisit.
 - La troupe voit qui a voté quoi, et qui n'a pas voté.
 - Le professeur clôt les votes quand la distribution est faite, et peut les
   rouvrir. Votes clos, la page des votes devient celle de la distribution :
-  la troupe n'y voit plus les votes, le professeur les voit toujours.
+  la troupe n'y voit plus les votes, le professeur les voit toujours. Elle y
+  lit, pour chaque personnage, qui le joue ou qu'il n'est pas encore
+  distribué, et un vote envoyé est refusé.
 
 ### Distribution
 

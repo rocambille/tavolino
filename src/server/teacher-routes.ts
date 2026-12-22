@@ -2,6 +2,7 @@
 // list the troupe and cast the characters.
 
 import type { IncomingMessage } from 'node:http';
+import type { DatabaseSync } from 'node:sqlite';
 import { castingsOf, deleteCasting, saveCasting } from '../adapters/casting-store.ts';
 import { isCreationSecret } from '../adapters/creation-links.ts';
 import {
@@ -11,9 +12,11 @@ import {
   replaceMemberSecret,
 } from '../adapters/member-store.ts';
 import {
+  closeVotes,
   createPlay,
   deleteCut,
   findPlayByTeacherSecret,
+  reopenVotes,
   replaceTeacherSecret,
   replaceTroupeSecret,
   saveCut,
@@ -23,7 +26,7 @@ import { votesOf } from '../adapters/vote-store.ts';
 import { speaksIn } from '../core/characters.ts';
 import { hasSceneOrBlock, parseStruckCuts, removeCuts } from '../core/cuts.ts';
 import { parsePlay } from '../core/play-structure.ts';
-import type { Reply, Route } from './http.ts';
+import type { App, Reply, Route } from './http.ts';
 import {
   BAD_FORM,
   NOT_FOUND,
@@ -204,6 +207,28 @@ export function removeMemberOfTroupe({ app, secret, id }: Route): Reply {
   return redirect(`${TEACHER_PATH}/${secret}#${TROUPE_ANCHOR}`);
 }
 
+// Once the casting is done, the troupe sees it instead of the votes.
+export function closeVotesOfPlay({ app, secret }: Route): Reply {
+  return changeVoteClosing(app, secret, closeVotes);
+}
+
+export function reopenVotesOfPlay({ app, secret }: Route): Reply {
+  return changeVoteClosing(app, secret, reopenVotes);
+}
+
+function changeVoteClosing(
+  app: App,
+  secret: string,
+  change: (database: DatabaseSync, playId: number) => void,
+): Reply {
+  const play = findPlayByTeacherSecret(app.database, secret);
+  if (play === undefined) {
+    return NOT_FOUND;
+  }
+  change(app.database, play.id);
+  return redirect(`${TEACHER_PATH}/${secret}/${CASTING}`);
+}
+
 export function showCastingPage({ app, secret, request }: Route): Reply {
   const play = findPlayByTeacherSecret(app.database, secret);
   if (play === undefined) {
@@ -215,6 +240,7 @@ export function showCastingPage({ app, secret, request }: Route): Reply {
     members: membersOf(app.database, play.id),
     votes: votesOf(app.database, play.id),
     castings: castingsOf(app.database, play.id),
+    areVotesClosed: play.areVotesClosed,
     teacherPath: `${TEACHER_PATH}/${secret}`,
     ...(isAfterSaving(request) ? { message: 'La distribution est enregistrée.' } : {}),
   });

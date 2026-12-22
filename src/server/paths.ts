@@ -17,6 +17,7 @@ export const MEMBERS = 'members';
 export const PERSONAL_LINK = 'personal-link';
 export const CASTING = 'casting';
 export const VOTES = 'votes';
+export const VOTE_CLOSING = 'vote-closing';
 export const IDENTITY = 'identity';
 export const NOTES = 'notes';
 export const PHOTOS = 'photos';

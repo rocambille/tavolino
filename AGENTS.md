@@ -161,6 +161,7 @@ the source books.
 | `personalLink`     | lien personnel      | The link that identifies one member on a new device |
 | `secret`           | –                   | The random part of a link, which proves who may open it |
 | `vote`             | vote                | How much a member wants a scene, or a character (in the whole play or in one scene) |
+| `voteClosing`      | clôture des votes   | The teacher closes the votes: the troupe then sees only the casting. It can be reopened |
 | `casting`          | distribution        | Which member plays which character in which scene   |
 | `role`             | rôle                | A character one member plays in one scene, according to the casting |
 | `rehearsalNote`    | note de répétition  | A member's note on a speech or a scene (not a `proofreadingNote`) |

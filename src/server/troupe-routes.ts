@@ -67,6 +67,7 @@ export function showTroupePage({ app, secret, request }: Route): Reply {
   const rehearsalNotes = rehearsalNotesOf(app.database, play.id);
   const html = renderTroupePage({
     play,
+    areVotesClosed: play.areVotesClosed,
     troupePath,
     shownNotes: withFirstNames(rehearsalNotesSeenBy(rehearsalNotes, identity?.member.id), members),
     noteWriter: identity && { memberId: identity.member.id, troupePath },
@@ -100,6 +101,7 @@ export function showVotesPage({ app, secret, request }: Route): Reply {
     members: membersOf(app.database, play.id),
     votes: votesOf(app.database, play.id),
     castings: castingsOf(app.database, play.id),
+    areVotesClosed: play.areVotesClosed,
     troupePath: `${TROUPE_PATH}/${secret}`,
     identity,
   });
@@ -131,6 +133,10 @@ export async function voteFromForm({ app, secret, request }: Route): Promise<Rep
   const member = play && identityOf(app, play, request)?.member;
   if (play === undefined || member === undefined) {
     return NOT_IDENTIFIED;
+  }
+  if (play.areVotesClosed) {
+    const message = 'Les votes sont clos. Votre professeur peut les rouvrir.';
+    return { status: 409, html: renderMessagePage(message) };
   }
   const form = await readForm(request);
   const subject = voteSubjectOf(play, textFieldOf(form, 'scene'), textFieldOf(form, 'character'));

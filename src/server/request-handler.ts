@@ -36,6 +36,7 @@ import {
   TEACHER_PATH,
   TROUPE_LINK,
   TROUPE_PATH,
+  VOTE_CLOSING,
   VOTES,
 } from './paths.ts';
 import {
@@ -51,9 +52,11 @@ import {
 } from './photo-routes.ts';
 import {
   addMembersFromForm,
+  closeVotesOfPlay,
   createPlayFromForm,
   cut,
   removeMemberOfTroupe,
+  reopenVotesOfPlay,
   replaceTeacherLink,
   replaceTroupeLink,
   restore,
@@ -150,6 +153,8 @@ const ENDPOINTS: Endpoint[] = [
   endpoint('POST', `${TEACHER}/${MEMBERS}/:id/${PERSONAL_LINK}`, showNewPersonalLink),
   endpoint('POST', `${TEACHER}/${MEMBERS}/:id/${DELETION}`, removeMemberOfTroupe),
   endpoint('GET', `${TEACHER}/${CASTING}`, showCastingPage),
+  endpoint('POST', `${TEACHER}/${VOTE_CLOSING}`, closeVotesOfPlay),
+  endpoint('POST', `${TEACHER}/${VOTE_CLOSING}/${DELETION}`, reopenVotesOfPlay),
   endpoint('POST', `${TEACHER}/${CASTING}`, saveCastingFromForm),
   endpoint('POST', `${TEACHER}/${PHOTOS}`, addPhotosFromForm),
   endpoint('POST', `${TEACHER}/${PHOTOS}/${DELETION}`, deletePhotosOfPlay),

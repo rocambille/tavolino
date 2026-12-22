@@ -8,10 +8,11 @@ import { parseStructureJson } from '../core/play-structure-json.ts';
 import { createSecret, hashSecret } from './secrets.ts';
 
 export type NewPlay = { title: string; structure: PlayStructure; cutIds: Set<number> };
-export type StoredPlay = NewPlay & { id: number; troupeSecret: string };
+export type StoredPlay = NewPlay & { id: number; troupeSecret: string; areVotesClosed: boolean };
 export type PlaySecrets = { teacherSecret: string; troupeSecret: string };
 
-const SELECT_PLAY = 'SELECT id, title, structure, troupe_secret AS troupeSecret FROM plays';
+const SELECT_PLAY = `SELECT id, title, structure, troupe_secret AS troupeSecret,
+  EXISTS (SELECT 1 FROM vote_closings WHERE play_id = plays.id) AS areVotesClosed FROM plays`;
 
 export function createPlay(
   database: DatabaseSync,
@@ -87,6 +88,15 @@ export function saveStructure(
     .run(JSON.stringify(structure), playId);
 }
 
+// Closing or reopening twice changes nothing.
+export function closeVotes(database: DatabaseSync, playId: number): void {
+  database.prepare('INSERT OR IGNORE INTO vote_closings (play_id) VALUES (?)').run(playId);
+}
+
+export function reopenVotes(database: DatabaseSync, playId: number): void {
+  database.prepare('DELETE FROM vote_closings WHERE play_id = ?').run(playId);
+}
+
 // The old link stops working at once.
 export function replaceTeacherSecret(database: DatabaseSync, playId: number): string {
   const teacherSecret = createSecret();
@@ -117,13 +127,14 @@ function updatePlay(
 
 function storedPlayOf(
   database: DatabaseSync,
-  { id, title, structure, troupeSecret }: Record<string, SQLOutputValue>,
+  { id, title, structure, troupeSecret, areVotesClosed }: Record<string, SQLOutputValue>,
 ): StoredPlay {
   if (
     typeof id !== 'number' ||
     typeof title !== 'string' ||
     typeof structure !== 'string' ||
-    typeof troupeSecret !== 'string'
+    typeof troupeSecret !== 'string' ||
+    typeof areVotesClosed !== 'number'
   ) {
     throw new Error(`The stored play with id ${String(id)} has a column of the wrong type.`);
   }
@@ -140,5 +151,6 @@ function storedPlayOf(
     structure: parseStructureJson(structure),
     cutIds: new Set(cutIds),
     troupeSecret,
+    areVotesClosed: areVotesClosed === 1,
   };
 }
