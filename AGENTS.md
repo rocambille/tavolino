@@ -35,7 +35,8 @@ tests do.
   found by the photo's content. Delete that folder to read photos again
   after changing the skills.
 - `npm start`: run the web app (`PORT`, default 3000; `PUBLIC_URL`, the
-  address people open, used to write full links; `DATABASE_PATH`, default
+  address people open, used to write full links: without it, they lead to
+  localhost, and the app warns when it starts; `DATABASE_PATH`, default
   `data/tavolino.sqlite`). It reads the photos teachers send with Claude,
   which **costs money** for each photo not read before; without credentials,
   the readings fail and can be started again.

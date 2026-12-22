@@ -13,6 +13,9 @@ if (label === '') {
   console.error('Usage: npm run creation-link -- "who the link is for"');
   process.exit(1);
 }
+for (const warning of settings.warnings) {
+  console.warn(warning);
+}
 mkdirSync(dirname(settings.databasePath), { recursive: true });
 const secret = createCreationLink(openDatabase(settings.databasePath), label);
 console.log(`${settings.publicUrl}${CREATION_PATH}/${secret}`);

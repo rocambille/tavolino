@@ -2,11 +2,31 @@
 
 const DEFAULT_PORT = 3000;
 
-const port = Number(process.env.PORT ?? DEFAULT_PORT);
+type Environment = Record<string, string | undefined>;
 
-export const settings = {
-  port,
+export type Settings = {
+  port: number;
   // The address people open, used to write full links.
-  publicUrl: process.env.PUBLIC_URL ?? `http://localhost:${port}`,
-  databasePath: process.env.DATABASE_PATH ?? 'data/tavolino.sqlite',
+  publicUrl: string;
+  databasePath: string;
+  // What whoever runs the app should fix, said when it starts.
+  warnings: string[];
 };
+
+export function settingsOf(environment: Environment): Settings {
+  const port = Number(environment.PORT ?? DEFAULT_PORT);
+  const localUrl = `http://localhost:${port}`;
+  return {
+    port,
+    publicUrl: environment.PUBLIC_URL ?? localUrl,
+    databasePath: environment.DATABASE_PATH ?? 'data/tavolino.sqlite',
+    warnings:
+      environment.PUBLIC_URL === undefined
+        ? [
+            `PUBLIC_URL is not set: the links given to people start with ${localUrl}, which opens only on this machine. Set it to the address people open, such as https://tavolino.example.org.`,
+          ]
+        : [],
+  };
+}
+
+export const settings = settingsOf(process.env);

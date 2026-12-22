@@ -14,6 +14,9 @@ import { settings } from '../settings.ts';
 import { createLiveUpdates } from './live-updates.ts';
 import { createRequestHandler } from './request-handler.ts';
 
+for (const warning of settings.warnings) {
+  console.warn(warning);
+}
 mkdirSync(dirname(settings.databasePath), { recursive: true });
 const database = openDatabase(settings.databasePath);
 // Credentials come from `ant auth login` or ANTHROPIC_API_KEY. Without them,
