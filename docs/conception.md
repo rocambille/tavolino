@@ -104,6 +104,9 @@ les saisit.
 - Si un membre fait les deux pour un même personnage, le vote donné pour une
   scène l'emporte dans cette scène.
 - La troupe voit qui a voté quoi, et qui n'a pas voté.
+- Le professeur clôt les votes quand la distribution est faite, et peut les
+  rouvrir. Votes clos, la page des votes devient celle de la distribution :
+  la troupe n'y voit plus les votes, le professeur les voit toujours.
 
 ### Distribution
 
@@ -111,6 +114,8 @@ les saisit.
   par un seul dans une scène donnée.
 - La distribution est visible par tous et reste modifiable jusqu'au dernier
   jour.
+- Un membre voit ce qu'il joue, et ses répliques sont signalées dans le
+  texte.
 
 ### Notes de répétition
 
