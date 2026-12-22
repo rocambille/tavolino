@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Casting } from '../../src/core/casting.ts';
-import { castMemberIdOf, rolesOf } from '../../src/core/casting.ts';
+import { castMemberIdOf, isCastInEveryScene, rolesOf } from '../../src/core/casting.ts';
 import { parsePlay } from '../../src/core/play-structure.ts';
 
 const castings: Casting[] = [
@@ -23,9 +23,8 @@ describe('castMemberIdOf', () => {
   });
 });
 
-describe('rolesOf', () => {
-  // Scenes 1 and 4; speeches 2, 3, 5 and 6.
-  const play = parsePlay(`# Scène 1
+// Scenes 1 and 4; speeches 2, 3, 5 and 6.
+const play = parsePlay(`# Scène 1
 
 @Molière
 Oui.
@@ -42,6 +41,7 @@ Si.
 Soit.
 `);
 
+describe('rolesOf', () => {
   it('lists the scenes a member plays in, with their characters', () => {
     const marieAndPaul: Casting[] = [
       { sceneId: undefined, character: 'Molière', memberId: 1 },
@@ -55,5 +55,25 @@ Soit.
     ]);
     assert.deepEqual(rolesOf(play, marieAndPaul, 2), [{ sceneId: 4, characters: ['Molière'] }]);
     assert.deepEqual(rolesOf(play, marieAndPaul, 3), []);
+  });
+});
+
+describe('isCastInEveryScene', () => {
+  it('finds a character cast for the whole play, or in each of its scenes', () => {
+    const castings: Casting[] = [
+      { sceneId: undefined, character: 'Molière', memberId: 1 },
+      { sceneId: 1, character: 'Le baron', memberId: 2 },
+      { sceneId: 4, character: 'Le baron', memberId: 1 },
+    ];
+
+    assert.equal(isCastInEveryScene(play, castings, 'Molière'), true);
+    assert.equal(isCastInEveryScene(play, castings, 'Le baron'), true);
+  });
+
+  it('finds a character nobody plays in one of its scenes', () => {
+    const castings: Casting[] = [{ sceneId: 1, character: 'Le baron', memberId: 2 }];
+
+    assert.equal(isCastInEveryScene(play, castings, 'Le baron'), false);
+    assert.equal(isCastInEveryScene(play, castings, 'Molière'), false);
   });
 });

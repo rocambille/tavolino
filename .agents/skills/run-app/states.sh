@@ -80,6 +80,7 @@ votes-without-first-name|$TR/votes||
 votes|$TR/votes|$C|
 votes-closed|$TRC/votes|$CC|
 casting|$T/casting||
+casting-hiding-cast|$T/casting?hide-cast||
 casting-alias-error|$T/aliases||--data-urlencode name=Prusias
 note|$TR/passages/7/notes|$C|
 note-error|$TR/passages/7/notes|$C|--data-urlencode text=

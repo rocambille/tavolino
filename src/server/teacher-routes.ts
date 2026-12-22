@@ -44,6 +44,7 @@ import {
   anchorOf,
   CASTING,
   CREATION_PATH,
+  HIDE_CAST_PARAMETER,
   MEMBER_PATH,
   PHOTOS_ANCHOR,
   SAVED_PARAMETER,
@@ -242,6 +243,7 @@ export function showCastingPage({ app, secret, request }: Route): Reply {
   }
   const html = renderCastingPageOf(app, play, secret, {
     ...(isAfterSaving(request) ? { message: 'La distribution est enregistrée.' } : {}),
+    hidesCast: searchParamsOf(request).has(HIDE_CAST_PARAMETER),
   });
   return { status: 200, html };
 }
@@ -252,7 +254,12 @@ export function renderCastingPageOf(
   app: App,
   play: StoredPlay,
   secret: string,
-  { message, aliasError, sentAlias }: { message?: string; aliasError?: string; sentAlias?: Alias },
+  {
+    message,
+    aliasError,
+    sentAlias,
+    hidesCast = false,
+  }: { message?: string; aliasError?: string; sentAlias?: Alias; hidesCast?: boolean },
 ): string {
   return renderCastingPage({
     title: play.title,
@@ -263,6 +270,7 @@ export function renderCastingPageOf(
     areVotesClosed: play.areVotesClosed,
     teacherPath: `${TEACHER_PATH}/${secret}`,
     ...(message === undefined ? {} : { message }),
+    hidesCast,
     aliasBoard: {
       aliases: play.aliases,
       characters: charactersOfPlay(play.structure),
@@ -273,7 +281,11 @@ export function renderCastingPageOf(
 }
 
 function isAfterSaving(request: IncomingMessage): boolean {
-  return new URL(request.url ?? '/', 'http://localhost').searchParams.has(SAVED_PARAMETER);
+  return searchParamsOf(request).has(SAVED_PARAMETER);
+}
+
+function searchParamsOf(request: IncomingMessage): URLSearchParams {
+  return new URL(request.url ?? '/', 'http://localhost').searchParams;
 }
 
 // Each row of the form names a scene (empty for the whole play), a character
@@ -310,5 +322,6 @@ export async function saveCastingFromForm({ app, secret, request }: Route): Prom
     }
   }
   app.liveUpdates.notify(play.id);
-  return redirect(`${TEACHER_PATH}/${secret}/${CASTING}?${SAVED_PARAMETER}`);
+  const hiding = form.has(HIDE_CAST_PARAMETER) ? `&${HIDE_CAST_PARAMETER}` : '';
+  return redirect(`${TEACHER_PATH}/${secret}/${CASTING}?${SAVED_PARAMETER}${hiding}`);
 }

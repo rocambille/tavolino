@@ -5,7 +5,7 @@ import type { StoredAlias } from '../adapters/play-store.ts';
 import type { Alias } from '../core/aliases.ts';
 import { MAX_CHARACTER_NAME_LENGTH } from '../core/aliases.ts';
 import type { Casting } from '../core/casting.ts';
-import { castMemberIdOf, rolesOf } from '../core/casting.ts';
+import { castMemberIdOf, isCastInEveryScene, rolesOf } from '../core/casting.ts';
 import { charactersOfPlay, charactersOfScene } from '../core/characters.ts';
 import type { PlayStructure } from '../core/play-structure.ts';
 import type { Vote, VoteLevel, VoteSubject } from '../core/votes.ts';
@@ -23,6 +23,7 @@ import {
   ALIASES_ANCHOR,
   anchorOf,
   CASTING,
+  CASTING_FORM_ID,
   DELETION,
   IDENTITY,
   MEMBERS,
@@ -56,6 +57,7 @@ type Section = {
 };
 
 const WHOLE_PLAY_TITLE = 'Les personnages, pour toute la pièce';
+const WHOLE_PLAY_ENTRY = { anchor: WHOLE_PLAY_ANCHOR, title: WHOLE_PLAY_TITLE };
 // A scene before the first heading.
 const UNTITLED_SCENE_TITLE = 'Début de la pièce';
 
@@ -147,20 +149,33 @@ export type AliasBoard = {
 };
 
 // One form for the whole page: a single button saves every scene.
+// The teacher may hide what is cast, to spot the roles nobody plays yet.
 export function renderCastingPage({
   teacherPath,
   message,
   aliasBoard,
+  hidesCast,
   ...board
-}: Board & { teacherPath: string; message?: string; aliasBoard: AliasBoard }): string {
+}: Board & {
+  teacherPath: string;
+  message?: string;
+  aliasBoard: AliasBoard;
+  hidesCast: boolean;
+}): string {
+  const sections = sectionsOf(board.adaptedPlay);
+  const castAnchors = new Set(
+    sections.filter((section) => isSectionCast(section, board)).map(({ anchor }) => anchor),
+  );
+  const allCast =
+    castAnchors.size === sections.length
+      ? '<p class="all-cast">Tous les rôles sont distribués.</p>\n'
+      : '';
   const content =
     board.members.length === 0
       ? '<p>Ajoutez d’abord les prénoms de la troupe, sur la page de la pièce.</p>'
       : `${renderMembersWithoutVote(board)}
-<form method="post" action="${escapeHtml(teacherPath)}/${CASTING}">
-${sectionsOf(board.adaptedPlay)
-  .map((section) => renderCastingSection(section, board))
-  .join('\n')}
+<form method="post" action="${escapeHtml(teacherPath)}/${CASTING}" id="${CASTING_FORM_ID}" class="casting">
+${allCast}${sections.map((section) => renderCastingSection(section, board, castAnchors)).join('\n')}
 <button class="save">Enregistrer la distribution</button>
 </form>`;
   return renderLayout(
@@ -173,7 +188,10 @@ ${renderAliasSection(teacherPath, aliasBoard)}
 <p>Le vote donné pour une scène l’emporte, dans cette scène, sur le vote pour
 toute la pièce. Il en va de même pour la distribution.</p>
 ${content}`,
-    renderBoardContents(board),
+    renderContents(board.adaptedPlay, {
+      entries: [WHOLE_PLAY_ENTRY],
+      ...(board.members.length === 0 ? {} : { castSwitch: { castAnchors, hidesCast } }),
+    }),
   );
 }
 
@@ -249,9 +267,7 @@ function renderMembersWithoutVote({ members, votes }: Board): string {
 }
 
 function renderBoardContents({ adaptedPlay }: Board): string {
-  return renderContents(adaptedPlay, {
-    entries: [{ anchor: WHOLE_PLAY_ANCHOR, title: WHOLE_PLAY_TITLE }],
-  });
+  return renderContents(adaptedPlay, { entries: [WHOLE_PLAY_ENTRY] });
 }
 
 function sectionsOf(adaptedPlay: PlayStructure): Section[] {
@@ -391,16 +407,30 @@ function renderVoteClosingForm(teacherPath: string, areVotesClosed: boolean): st
 }
 
 // Each row carries its scene, its character and the member chosen.
-function renderCastingSection(
-  { anchor, title, sceneId, characters }: Section,
-  board: Board,
-): string {
+// Someone plays the character there: in a scene, cast there or for the whole
+// play; for the whole play, cast in every scene the character speaks in.
+function isCast(
+  { sceneId }: Section,
+  character: string,
+  { adaptedPlay, castings }: Board,
+): boolean {
+  return sceneId === undefined
+    ? isCastInEveryScene(adaptedPlay, castings, character)
+    : castMemberIdOf(castings, { sceneId, character }) !== undefined;
+}
+
+function isSectionCast(section: Section, board: Board): boolean {
+  return section.characters.every((character) => isCast(section, character, board));
+}
+
+function renderCastingSection(section: Section, board: Board, castAnchors: Set<string>): string {
+  const { anchor, title, sceneId, characters } = section;
   const sceneVotes =
     sceneId === undefined
       ? ''
       : `<p><strong>La scène</strong> : ${renderVoteSummary(votesFor(board.votes, { sceneId, character: undefined }), board.members)}</p>`;
   const rows = characters.map(
-    (character) => `<div class="vote-row">
+    (character) => `<div class="vote-row${isCast(section, character, board) ? ' cast' : ''}">
 <input type="hidden" name="scene" value="${sceneId ?? ''}">
 <input type="hidden" name="character" value="${escapeHtml(character)}">
 <label><strong>${escapeHtml(character)}</strong>
@@ -409,7 +439,7 @@ function renderCastingSection(
 <p class="votes">${renderVoteSummary(votesFor(board.votes, { sceneId, character }), board.members)}</p>
 </div>`,
   );
-  return `<section class="vote-section" id="${anchor}">
+  return `<section class="vote-section${castAnchors.has(anchor) ? ' cast' : ''}" id="${anchor}">
 <h2>${escapeHtml(title)}</h2>
 ${sceneVotes}
 ${rows.join('\n')}

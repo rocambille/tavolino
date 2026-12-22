@@ -20,6 +20,18 @@ export function castMemberIdOf(
   return (castingIn(sceneId) ?? castingIn(undefined))?.memberId;
 }
 
+// Someone plays the character in each scene it speaks in, cast for the whole
+// play or scene by scene. Give the adapted play: nobody plays a cut scene.
+export function isCastInEveryScene(
+  structure: PlayStructure,
+  castings: Casting[],
+  character: string,
+): boolean {
+  return scenesOf(structure)
+    .filter((scene) => charactersOfScene(scene).includes(character))
+    .every((scene) => castMemberIdOf(castings, { sceneId: scene.id, character }) !== undefined);
+}
+
 // The roles of one member in one scene: the characters they play there.
 export type SceneRoles = { sceneId: number; characters: string[] };
 

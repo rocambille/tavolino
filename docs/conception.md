@@ -132,6 +132,11 @@ les saisit.
   ([décision 0008](decisions/0008-des-noms-qui-designent-d-autres-personnages.md)).
 - La distribution est visible par tous et reste modifiable jusqu'au dernier
   jour.
+- Pour repérer les rôles que personne ne joue encore, le professeur peut
+  masquer les rôles distribués. Un personnage est distribué pour toute la
+  pièce quand quelqu'un le joue dans chacune de ses scènes ; une scène où
+  tout est distribué disparaît, de la page comme du menu. Ce qu'il vient de
+  choisir reste affiché jusqu'à l'enregistrement, et le masquage reste après.
 - Un membre voit ce qu'il joue, scène par scène, sur la page des votes. Dans
   le texte, ses répliques sont signalées par un trait de couleur et
   « · vous » après le nom du personnage.

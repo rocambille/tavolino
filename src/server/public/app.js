@@ -49,9 +49,8 @@ if (contents) {
   keepClearOf(contents);
 }
 
-const cutsSwitch = document.getElementById('show-cuts');
-if (cutsSwitch) {
-  keepPlaceOnSwitch(cutsSwitch);
+for (const placeSwitch of document.querySelectorAll('#show-cuts, #hide-cast')) {
+  keepPlaceOnSwitch(placeSwitch);
 }
 
 const changesMark = document.querySelector('[data-changes]');
@@ -370,12 +369,12 @@ function keepClearOf(contents) {
 // Showing or hiding the cut passages keeps the reader on the passage they
 // were reading. The page is measured as it was before the switch, by turning
 // it back for a moment, then as it is.
-function keepPlaceOnSwitch(cutsSwitch) {
+function keepPlaceOnSwitch(placeSwitch) {
   const main = document.querySelector('main');
-  cutsSwitch.addEventListener('change', () => {
-    cutsSwitch.checked = !cutsSwitch.checked;
+  placeSwitch.addEventListener('change', () => {
+    placeSwitch.checked = !placeSwitch.checked;
     const readPassage = passageAtTop(main);
-    cutsSwitch.checked = !cutsSwitch.checked;
+    placeSwitch.checked = !placeSwitch.checked;
     if (readPassage) {
       keepInPlace(main, readPassage);
     }

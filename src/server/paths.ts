@@ -33,6 +33,11 @@ export const CHANGES = 'changes';
 
 // Added to an address once its form is saved, to say so on the page.
 export const SAVED_PARAMETER = 'saved';
+// On the casting page: the roles already cast are hidden.
+export const HIDE_CAST_PARAMETER = 'hide-cast';
+// The switch that hides what is cast is submitted with this form, to keep
+// hiding once the casting is saved.
+export const CASTING_FORM_ID = 'casting';
 
 // Anchors on the pages, to come back where the teacher or the member was.
 export const TROUPE_ANCHOR = 'troupe';

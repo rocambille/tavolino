@@ -1,12 +1,12 @@
 // The list of scenes, at the top of the screen from the moment the page
 // opens, to reach any scene without scrolling through the play. Each link
 // names its place in the play, which the page's script shows while reading.
-// The troupe's page adds the switch that shows cut passages, there too to be
-// reached from anywhere in the play.
+// The troupe's page adds the switch that shows cut passages, and the casting
+// page the one that hides what is cast: there too to be reached from anywhere.
 
 import type { PlayStructure } from '../core/play-structure.ts';
 import { escapeHtml } from './html.ts';
-import { anchorOf } from './paths.ts';
+import { anchorOf, CASTING_FORM_ID, HIDE_CAST_PARAMETER } from './paths.ts';
 
 // A link that comes before the scenes, such as the characters of the whole
 // play on the votes page.
@@ -20,18 +20,28 @@ export function renderContents(
     cutIds = new Set(),
     entries = [],
     hasCutsSwitch = false,
-  }: { cutIds?: Set<number>; entries?: Entry[]; hasCutsSwitch?: boolean } = {},
+    castSwitch,
+  }: {
+    cutIds?: Set<number>;
+    entries?: Entry[];
+    hasCutsSwitch?: boolean;
+    // The anchors of the sections where everyone is cast, which the switch hides.
+    castSwitch?: { castAnchors: Set<string>; hidesCast: boolean };
+  } = {},
 ): string {
+  const castClass = (anchor: string) =>
+    castSwitch?.castAnchors.has(anchor) ? ' class="cast"' : '';
   const topItem = '<li><a href="#top">↑ Haut de la page</a></li>';
   const entryItems = entries.map(
-    ({ anchor, title }) => `<li>${renderLink(anchor, title, title)}</li>`,
+    ({ anchor, title }) => `<li${castClass(anchor)}>${renderLink(anchor, title, title)}</li>`,
   );
   const actItems = acts.map((act) => {
     const sceneItems = act.scenes.map((scene) => {
-      const cutClass = cutIds.has(scene.id) ? ' class="cut"' : '';
+      const anchor = anchorOf(scene.id);
+      const itemClass = cutIds.has(scene.id) ? ' class="cut"' : castClass(anchor);
       const title = scene.title ?? 'Début';
       const place = [act.title, title].filter((part) => part !== undefined).join(' · ');
-      return `<li${cutClass}>${renderLink(anchorOf(scene.id), title, place)}</li>`;
+      return `<li${itemClass}>${renderLink(anchor, title, place)}</li>`;
     });
     const sceneList = `<ol>${sceneItems.join('')}</ol>`;
     return act.title === undefined
@@ -43,7 +53,14 @@ export function renderContents(
 <summary>Aller à une scène</summary>
 <ol>${[topItem, ...entryItems, ...actItems].join('\n')}</ol>
 </details>
-${hasCutsSwitch ? renderCutsSwitch() : ''}</nav>`;
+${hasCutsSwitch ? renderCutsSwitch() : ''}${castSwitch === undefined ? '' : renderCastSwitch(castSwitch.hidesCast)}</nav>`;
+}
+
+// The style sheet hides it while nothing is cast.
+function renderCastSwitch(hidesCast: boolean): string {
+  return `<label class="checkbox cast-switch"><input type="checkbox" id="${HIDE_CAST_PARAMETER}" name="${HIDE_CAST_PARAMETER}" form="${CASTING_FORM_ID}"${hidesCast ? ' checked' : ''}>
+  Masquer les rôles distribués</label>
+`;
 }
 
 // Always there, so that a cut made while the page is open can show it: the

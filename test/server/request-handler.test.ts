@@ -378,6 +378,63 @@ describe('web app', () => {
     assert.match(votesPage, /id="p1">[\s\S]*Molière<\/strong> — joué par Paul/);
   });
 
+  it('marks what is cast, for the switch that hides it, and keeps hiding after a save', async (context) => {
+    const app = await startApp(context);
+    const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
+    // Scene 1 and its speeches 2 and 3, scene 4 and its speech 5.
+    const created = await app.open(`/creation-links/${creationSecret}/plays`, {
+      method: 'POST',
+      body: playForm(
+        'Deux scènes',
+        '# Scène 1\n\n@Molière\nOui.\n\n@Le baron\nNon.\n\n# Scène 2\n\n@Molière\nSi.\n',
+      ),
+    });
+    const teacherPath = created.headers.get('location') ?? '';
+    await app.open(`${teacherPath}/members`, {
+      method: 'POST',
+      body: new URLSearchParams({ firstNames: 'Marie\nPaul\n' }),
+    });
+    const castingPage = await (await app.open(`${teacherPath}/casting`)).text();
+    const [, marieId = ''] = /<option value="(\d+)">Marie/.exec(castingPage) ?? [];
+    const save = (rows: [string, string][]) =>
+      app.open(`${teacherPath}/casting`, { method: 'POST', body: new URLSearchParams(rows) });
+    const rowOf = (page: string, scene: string, character: string) =>
+      new RegExp(
+        `<div class="([^"]*)">\\n<input type="hidden" name="scene" value="${scene}">\\n<input type="hidden" name="character" value="${character}">`,
+      ).exec(page)?.[1];
+
+    const hiding = await save([
+      ['scene', ''],
+      ['character', 'Molière'],
+      ['member', marieId],
+      ['hide-cast', 'on'],
+    ]);
+    const hidingPage = await (await app.open(hiding.headers.get('location') ?? '')).text();
+    const shownPage = await (await app.open(`${teacherPath}/casting`)).text();
+    await save([
+      ['scene', '1'],
+      ['character', 'Le baron'],
+      ['member', marieId],
+    ]);
+    const allCastPage = await (await app.open(`${teacherPath}/casting`)).text();
+
+    assert.match(castingPage, /id="hide-cast" name="hide-cast" form="casting">/);
+    assert.match(hiding.headers.get('location') ?? '', /\?saved&hide-cast$/);
+    assert.match(hidingPage, /id="hide-cast" name="hide-cast" form="casting" checked>/);
+    assert.match(shownPage, /id="hide-cast" name="hide-cast" form="casting">/);
+    assert.equal(rowOf(hidingPage, '', 'Molière'), 'vote-row cast');
+    assert.equal(rowOf(hidingPage, '', 'Le baron'), 'vote-row');
+    assert.equal(rowOf(hidingPage, '1', 'Molière'), 'vote-row cast');
+    assert.equal(rowOf(hidingPage, '1', 'Le baron'), 'vote-row');
+    assert.match(hidingPage, /<section class="vote-section cast" id="p4">/);
+    assert.match(hidingPage, /<section class="vote-section" id="p1">/);
+    assert.match(hidingPage, /<li class="cast"><a href="#p4"/);
+    assert.match(hidingPage, /<li><a href="#p1"/);
+    assert.doesNotMatch(hidingPage, /all-cast/);
+    assert.equal(rowOf(allCastPage, '', 'Le baron'), 'vote-row cast');
+    assert.match(allCastPage, /<p class="all-cast">Tous les rôles sont distribués.<\/p>/);
+  });
+
   it('shows members what they play, scene by scene, and marks their speeches', async (context) => {
     const app = await startApp(context);
     const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
