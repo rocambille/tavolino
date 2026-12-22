@@ -152,6 +152,8 @@ try {
   that screen (its third field), then load it again:
   `await page.evaluate(\`document.cookie = '${cookie}; path=/'; 'set'\`)`,
   then `await page.navigateBy('location.reload()')`.
+- Two devices: call `openPage` twice with different folders. Each gets its
+  own profile, so its own cookies.
 - Pick a form by its `action` (`form[action$="/aliases"]`), never by its
   position: a script that took the first form of the aliases section
   pressed "Annuler" and undid the alias. After a submission that may have
