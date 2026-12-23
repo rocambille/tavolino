@@ -44,6 +44,23 @@ html {
   top: 0.5rem;
 }
 
+/* The way back to the list of plays: on every page, without asking for
+   attention, and still large enough to touch. */
+.page-header {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.home-link {
+  display: inline-block;
+  min-width: 2.75rem;
+  line-height: 2.75rem;
+  color: var(--muted);
+  font-weight: bold;
+  text-decoration: none;
+}
+
 /* Read by screen readers, not shown. */
 .visually-hidden {
   position: absolute;
@@ -263,7 +280,18 @@ select {
   border-bottom: 1px solid #8888;
 }
 
+/* In the corner of the menu, before the scene being read. */
+.contents .home-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  min-width: 2rem;
+  line-height: 2rem;
+  text-align: center;
+}
+
 .contents summary {
+  margin-left: 1.75rem;
   cursor: pointer;
   font-weight: bold;
   /* It names the scene being read, on one line. */
@@ -290,6 +318,7 @@ select {
 
 /* Already in sight in the menu, which stays on screen: reaching them must
    not scroll the play. */
+.contents .home-link,
 .contents summary,
 .contents input {
   scroll-margin-top: calc(-1 * var(--contents-height, 3.5rem));

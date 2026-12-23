@@ -9,14 +9,20 @@ const HTML_ESCAPES: Record<string, string> = {
   "'": '&#39;',
 };
 
-// A page with a navigation, such as the list of scenes, puts it before its
-// main content, with a link to skip it that shows on keyboard focus.
-export function renderLayout(title: string, body: string, navigation = ''): string {
-  const navigationHtml =
-    navigation === ''
-      ? ''
+// Every page leads back to the list of plays from its header, without asking
+// for attention: a "T", which screen readers name in full.
+export const HOME_LINK = '<a class="home-link" href="/" aria-label="Tavolino : vos pièces">T</a>';
+
+// A page with a header of its own, such as the one holding the list of
+// scenes, puts it before its main content, with a link to skip it that shows
+// on keyboard focus. Other pages get a header with the way back only.
+export function renderLayout(title: string, body: string, header = ''): string {
+  const headerHtml =
+    header === ''
+      ? `<header class="page-header">${HOME_LINK}</header>
+`
       : `<a class="skip-link" href="#main">Aller au contenu</a>
-${navigation}
+${header}
 `;
   return `<!doctype html>
 <html lang="fr">
@@ -29,7 +35,7 @@ ${navigation}
 <script src="/app.js" defer></script>
 </head>
 <body>
-${navigationHtml}<main id="main">
+${headerHtml}<main id="main">
 ${body}
 </main>
 </body>

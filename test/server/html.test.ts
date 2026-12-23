@@ -1,6 +1,22 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { escapeHtml } from '../../src/server/html.ts';
+import { escapeHtml, renderLayout } from '../../src/server/html.ts';
+
+describe('renderLayout', () => {
+  it('leads back to the list of plays above the content of a page without a menu', () => {
+    assert.match(
+      renderLayout('Titre', '<p>Texte</p>'),
+      /<body>\n<header class="page-header"><a class="home-link" href="\/" aria-label="Tavolino : vos pièces">T<\/a><\/header>\n<main/,
+    );
+  });
+
+  it('leaves the way back to the header of a page that has one', () => {
+    assert.doesNotMatch(
+      renderLayout('Titre', '<p>Texte</p>', '<header>Scènes</header>'),
+      /page-header/,
+    );
+  });
+});
 
 describe('escapeHtml', () => {
   it('escapes what could open a tag or close an attribute', () => {

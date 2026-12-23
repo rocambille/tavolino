@@ -110,7 +110,7 @@ describe('renderTroupePage', () => {
 
     assert.match(
       renderTroupePage({ ...reader, play: shownPlay }),
-      /<\/details>\n<label class="checkbox cuts-switch"><input type="checkbox" id="show-cuts">\n {2}Afficher les passages coupés<\/label>\n<\/nav>/,
+      /<\/details>\n<\/nav>\n<label class="checkbox cuts-switch"><input type="checkbox" id="show-cuts">\n {2}Afficher les passages coupés<\/label>\n<\/header>/,
     );
   });
 });
@@ -131,7 +131,7 @@ describe('accessibility', () => {
 
     assert.match(
       renderTroupePage({ ...reader, play: shownPlay }),
-      /<body>\n<a class="skip-link" href="#main">Aller au contenu<\/a>\n<nav class="contents"[\s\S]*<\/nav>\n<main id="main">/,
+      /<body>\n<a class="skip-link" href="#main">Aller au contenu<\/a>\n<header class="contents">[\s\S]*<\/header>\n<main id="main">/,
     );
     assert.doesNotMatch(renderMessagePage('Non.'), /skip-link/);
   });

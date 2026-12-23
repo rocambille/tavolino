@@ -26,7 +26,10 @@ et AA, plus les critères AA ajoutés par les WCAG 2.2. Audit du 22 décembre
 - **Titre de niveau 1** sur chaque page, pages de message comprises.
 - **Menu des scènes.** C'est une zone de navigation, placée avant le contenu
   principal, avec un lien d'évitement « Aller au contenu » qui apparaît au
-  clavier.
+  clavier. Elle ne contient que les scènes : le lien « T » vers la liste des
+  pièces, que les lecteurs d'écran lisent « Tavolino : vos pièces », et les
+  interrupteurs des coupes et des rôles distribués sont dans l'en-tête de la
+  page, qui l'entoure. Chaque page a cet en-tête.
 - **Passages coupés.** Les lecteurs d'écran entendent « Passage coupé » : le
   texte barré ne leur dit rien.
 - **Symboles de vote.** Dans les résumés, ❤️ est lu « J'adorerais », et non

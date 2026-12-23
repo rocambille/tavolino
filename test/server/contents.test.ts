@@ -21,8 +21,23 @@ describe('renderContents', () => {
     );
   });
 
-  it('is a navigation landmark of its own', () => {
-    assert.match(renderContents(play), /^<nav class="contents" aria-label="Scènes">\n<details>/);
+  it('is the page header: the way back to the list of plays, then the scenes in a navigation landmark', () => {
+    assert.match(
+      renderContents(play),
+      /^<header class="contents">\n<a class="home-link" href="\/"[^>]*>T<\/a>\n<nav aria-label="Scènes">\n<details>[\s\S]*<\/nav>\n<\/header>$/,
+    );
+  });
+
+  it('puts its switches in the header, after the scenes: they are settings, not links', () => {
+    const switches = {
+      hasCutsSwitch: true,
+      castSwitch: { castAnchors: new Set<string>(), hidesCast: false },
+    };
+
+    assert.match(
+      renderContents(play, switches),
+      /<\/details>\n<\/nav>\n<label class="checkbox cuts-switch">[\s\S]*hide-cast[\s\S]*<\/label>\n<\/header>$/,
+    );
   });
 
   it('has no switch for cut passages unless asked', () => {

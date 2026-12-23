@@ -5,7 +5,7 @@
 // page the one that hides what is cast: there too to be reached from anywhere.
 
 import type { PlayStructure } from '../core/play-structure.ts';
-import { escapeHtml } from './html.ts';
+import { escapeHtml, HOME_LINK } from './html.ts';
 import { anchorOf, CASTING_FORM_ID, HIDE_CAST_PARAMETER } from './paths.ts';
 
 // A link that comes before the scenes, such as the characters of the whole
@@ -48,12 +48,15 @@ export function renderContents(
       ? `<li>${sceneList}</li>`
       : `<li>${escapeHtml(act.title)}${sceneList}</li>`;
   });
-  return `<nav class="contents" aria-label="Scènes">
+  return `<header class="contents">
+${HOME_LINK}
+<nav aria-label="Scènes">
 <details>
 <summary>Aller à une scène</summary>
 <ol>${[topItem, ...entryItems, ...actItems].join('\n')}</ol>
 </details>
-${hasCutsSwitch ? renderCutsSwitch() : ''}${castSwitch === undefined ? '' : renderCastSwitch(castSwitch.hidesCast)}</nav>`;
+</nav>
+${hasCutsSwitch ? renderCutsSwitch() : ''}${castSwitch === undefined ? '' : renderCastSwitch(castSwitch.hidesCast)}</header>`;
 }
 
 // The style sheet hides it while nothing is cast.
