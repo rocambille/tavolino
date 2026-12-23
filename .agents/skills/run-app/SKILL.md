@@ -192,6 +192,18 @@ for (const name of ['a', 'b']) {
 
 Implausible sizes (21 px buttons) mean the style sheet did not load.
 
+Compare what a screen reader hears too, not only what shows: a link placed
+inside the « Scènes » navigation looked right, and was announced as one of
+the scenes. In `measure.mjs`, list each landmark with its controls:
+
+```js
+console.log(name, await page.evaluate(`[...document.querySelectorAll('header, nav, main, aside, footer')]
+  .map((landmark) => landmark.tagName.toLowerCase() + ' «' + (landmark.getAttribute('aria-label') ?? '') + '» : '
+    + [...landmark.querySelectorAll('a, button, input, summary, select, textarea')].slice(0, 4)
+      .map((control) => (control.getAttribute('aria-label') ?? control.labels?.[0]?.textContent ?? control.textContent).trim())
+      .join(' | ')).join('\\n')`));
+```
+
 ## Audit accessibility
 
 After a change to a page or the style sheet, audit every screen against
