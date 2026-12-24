@@ -34,9 +34,17 @@ nouveau, ce qui annule l'ancien.
 
 ## Conservation de la clé
 
-La clé est gardée dans un cookie que les scripts ne peuvent pas lire, envoyé
-seulement depuis l'application elle-même, un par pièce. Il vaut 400 jours (le
-maximum de Chrome) et se renouvelle à chaque visite de la page des votes.
+La clé est gardée dans un cookie que les scripts ne peuvent pas lire, un par
+pièce. Il vaut 400 jours (le maximum de Chrome) et se renouvelle à chaque
+visite de la pièce ou des votes.
+
+Il accompagne un lien suivi depuis un autre site (`SameSite=Lax`), mais
+jamais un formulaire envoyé depuis un autre site. Les membres arrivent par un
+lien venu de WhatsApp, d'une messagerie ou d'un courriel : avec
+`SameSite=Strict`, cette première page les montrerait comme non identifiés
+(choix du prénom, pas de navigation entre leurs répliques), jusqu'à ce qu'ils
+la rechargent. Ce serait sans gain de sécurité, puisqu'une page ouverte par
+un lien ne change jamais rien.
 
 Reste à vérifier, en ouvrant le lien de la troupe depuis WhatsApp sur iPhone
 et sur Android, que le cookie survit à la fermeture de WhatsApp. Sinon, le

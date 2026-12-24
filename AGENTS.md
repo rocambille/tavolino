@@ -16,6 +16,10 @@ casts it. The app is designed in `docs/` (in French):
 - `docs/feuille-de-route.md`: the order of construction.
 - `docs/accessibilite.md`: the accessibility audit (RGAA), and what only a
   person can check.
+- `docs/securite.md`: the security audit (OWASP Top 10), and what depends on
+  the hosting.
+- `docs/rgpd.md`: the personal data audit (GDPR): what is kept, for how long,
+  and what is still to be decided.
 
 These documents never describe tables, routes or folders: the code and the
 tests do.
@@ -88,6 +92,11 @@ rules. In short:
   abstractions, options or layers.
 - Names come from the domain glossary below. Use one word per concept.
 - Keep functions small, doing one thing at one level of abstraction.
+
+Every change keeps three things in mind, not only when asked: accessibility,
+security and personal data. A new page, form, route, stored field or
+service is checked against the audit it touches (`docs/accessibilite.md`,
+`docs/securite.md`, `docs/rgpd.md`), and that audit is updated with it.
 
 ## Architecture
 

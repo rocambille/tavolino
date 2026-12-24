@@ -1,0 +1,97 @@
+# Sécurité
+
+Référentiel : OWASP Top 10 (2021), complété par l'OWASP API Security Top 10
+(2023) pour la consommation de ressources. Audit du 24 décembre 2026, sur le
+code et sur l'application lancée (`run-app`).
+
+## Méthode
+
+- **Lecture du code** de chaque route : ce qu'elle vérifie avant d'agir, dans
+  quel ordre, et ce qu'elle renvoie quand le lien est faux.
+- **Lecture de chaque requête SQL** et de tout ce qui écrit du HTML.
+- **Application lancée** : en-têtes d'une vraie page, cookie reçu en
+  choisissant un prénom, formulaire envoyé depuis un autre site.
+- **`npm audit`** : aucune vulnérabilité connue dans les dépendances.
+
+## Conforme
+
+- **Contrôle d'accès (A01).** Le secret du lien est le seul contrôle
+  (décision 0001), et chaque route le vérifie. Chaque identifiant d'une adresse
+  ou d'un formulaire (passage, membre, photo, note, autre nom) est cherché dans
+  la pièce du lien : un identifiant d'une autre pièce donne « lien qui ne
+  fonctionne pas ». Seul l'auteur d'une note la change. Une requête GET ne
+  change rien.
+- **Secrets (A02, A07).** 128 bits tirés par `crypto.randomBytes` : ni
+  devinables, ni attaquables par force brute. Liens de création, du professeur
+  et personnels gardés sous forme d'empreinte SHA-256. Liens du professeur, de
+  la troupe et personnels remplaçables, l'ancien cessant aussitôt de
+  fonctionner.
+- **Cookie du membre.** `HttpOnly`, `SameSite=Lax`, et `Secure` dès que
+  `PUBLIC_URL` est en HTTPS. Un formulaire envoyé depuis un autre site arrive
+  donc sans lui, et il lui faudrait de toute façon le secret de l'adresse.
+- **Injections (A03).** Toutes les requêtes SQL sont paramétrées ; le seul nom
+  de colonne composé est choisi parmi deux constantes. Tout texte affiché est
+  échappé. Le texte lu par le modèle est vérifié (`parsePage`), puis échappé
+  comme le reste.
+- **En-têtes (A05).** `Content-Security-Policy` stricte (aucun script en
+  ligne, rien d'un autre site, pas d'affichage dans un cadre),
+  `Referrer-Policy: no-referrer` (un lien ne fuit pas vers un autre site),
+  `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`,
+  `X-Robots-Tag: noindex`. Les pages d'erreur ne montrent ni pile ni détail.
+- **Composants (A06).** Une seule dépendance d'exécution, version figée par
+  `package-lock.json`.
+- **Journal (A09).** Les erreurs sont écrites sans l'adresse demandée : aucun
+  secret dans le journal de l'application.
+- **Requêtes sortantes (A10).** Le serveur n'appelle que l'API de Claude, à
+  une adresse fixe : aucune adresse ne vient d'un utilisateur.
+- **Photos.** Seul le format JPEG est accepté. Les métadonnées (lieu, date,
+  téléphone) sont retirées avant l'enregistrement et avant l'envoi à Claude.
+- **Clé d'API.** Elle reste sur le serveur.
+- **Tailles bornées.** Formulaires de 2 Mo au plus, photos de 3,75 Mo, et
+  longueur maximale pour le titre, les prénoms, les notes et les corrections.
+
+## Risques acceptés
+
+- **Liens qui circulent.** Qui a un lien en a les droits : c'est le choix de
+  la décision 0001. WhatsApp ouvre les liens pour en faire un aperçu, et les
+  voit donc. Le remède est de remplacer le lien.
+- **Prénom pris par un autre.** Qui a le lien de la troupe peut choisir un
+  prénom que son membre n'a pas encore choisi (décision 0004). Le professeur
+  donne alors un nouveau lien personnel au vrai membre.
+- **Lien de la troupe lisible dans la base.** Le professeur doit pouvoir le
+  recopier (décision 0001). Qui lit la base peut donc ouvrir les pièces.
+
+## À corriger
+
+1. **Coût sans limite (A04, API4).** Qui a un lien de création crée autant de
+   pièces qu'il veut, et qui a un lien de professeur envoie autant de photos
+   qu'il veut. Chaque photo nouvelle est lue par Claude et coûte de l'argent.
+   Un lien qui fuit peut donc coûter cher. Proposé : un nombre maximal de
+   photos par pièce et de lectures par jour. **[à valider]** : les limites.
+2. **Liens de création irrévocables.** Rien ne liste ni ne retire un lien de
+   création donné. Proposé : une commande qui les liste avec leur destinataire
+   et en retire un.
+3. **Connexions en direct sans limite (API4).** Qui a le lien de la troupe
+   peut ouvrir des milliers de flux de mises à jour, qui restent ouverts.
+   Proposé : un nombre maximal de flux par pièce et sur tout le serveur.
+4. **En-têtes manquants (A05).** `Strict-Transport-Security` quand
+   `PUBLIC_URL` est en HTTPS, pour qu'un navigateur ne repasse jamais en HTTP.
+   `Permissions-Policy` pour refuser caméra, micro et position, dont
+   l'application ne se sert pas.
+5. **Réponse incohérente.** Un vote envoyé avec un lien de troupe faux reçoit
+   « Choisissez d'abord votre prénom » (403) au lieu de « Ce lien ne fonctionne
+   pas » (404). Rien ne fuit, mais la réponse trompe.
+
+## Ce qui dépend de l'hébergement
+
+L'application est servie en HTTPS à `https://tavolino.codecollectif.fr`, chez
+Ikoula : le cookie du membre y porte donc `Secure`. À vérifier sur le serveur :
+
+- **HTTPS** partout, avec redirection depuis HTTP.
+- **Journal du serveur frontal.** Il écrit d'ordinaire l'adresse demandée,
+  donc les secrets des liens, et l'adresse IP. Ne pas écrire le chemin des
+  adresses, ou le masquer, et ne garder le journal que le temps utile.
+- **Fichier de la base** lisible par le seul compte qui fait tourner
+  l'application, sauvegardes comprises : il contient les liens de la troupe.
+- **Délais du serveur frontal** compatibles avec les mises à jour en direct
+  (décision 0007), sans laisser une connexion lente bloquer les autres.
