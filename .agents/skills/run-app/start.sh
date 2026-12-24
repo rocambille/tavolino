@@ -32,6 +32,7 @@ cat >"$folder/env.sh" <<EOF
 export PUBLIC_URL=$PUBLIC_URL
 export CREATION_LINK=$creation_link
 export APP_FOLDER=$folder
+export DATABASE_PATH=$DATABASE_PATH
 EOF
 .agents/skills/run-app/restart.sh "$folder"
 echo "In each later command: source $folder/env.sh"

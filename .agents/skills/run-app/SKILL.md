@@ -26,8 +26,8 @@ The script refuses a folder that is not empty and a port that is taken. It:
   with one byte changed near its end: it is no longer in the cache.
 
 Shell variables don't last between commands: begin each later command with
-`source <folder>/env.sh`, which sets `PUBLIC_URL`, `CREATION_LINK` and
-`APP_FOLDER`.
+`source <folder>/env.sh`, which sets `PUBLIC_URL`, `CREATION_LINK`,
+`APP_FOLDER` and `DATABASE_PATH`.
 
 ## Drive it with curl
 
@@ -160,6 +160,34 @@ try {
   succeeded, check what it changed, and undo it before measuring anything.
 - To see a page reconnect, call `restart.sh` from the script, then change
   the play.
+
+## Reach a state the pages can't
+
+Some states take a day or a hundred photos: write them into the run's
+database with the app's own store functions, while the server runs. Run the
+script from the repository, which it imports from.
+
+```js
+// state.mjs: node <scratch folder>/state.mjs "$DATABASE_PATH" "$TEACHER"
+import { DatabaseSync } from 'node:sqlite';
+const [databasePath, teacherLink] = process.argv.slice(2);
+const adapter = (name) => import(`${process.cwd()}/src/adapters/${name}.ts`);
+const { findPlayByTeacherSecret } = await adapter('play-store');
+const { saveReadingTime } = await adapter('photo-store');
+const { READING_LIMIT } = await adapter('photo-reader');
+const { savePlayOpening } = await adapter('dormant-plays');
+const database = new DatabaseSync(databasePath);
+const play = findPlayByTeacherSecret(database, teacherLink.split('/').at(-1));
+// The reading limit reached: the next new photo fails.
+for (let count = 0; count < READING_LIMIT; count++) saveReadingTime(database, Date.now());
+// Nobody opened the play for a year: restart.sh erases its troupe.
+savePlayOpening(database, play.id, '2000-01-01');
+```
+
+Keep every link you make: the database holds only a hash of most secrets,
+and a play's address can't be found again from it. What the server does
+when it starts, such as erasing the troupes of dormant plays, needs
+`restart.sh`.
 
 ## Compare versions of a screen
 
