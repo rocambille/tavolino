@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { openDatabase } from '../../src/adapters/database.ts';
 import type { Photo } from '../../src/adapters/local-files.ts';
-import { createPhotoReader } from '../../src/adapters/photo-reader.ts';
+import { createPhotoReader, READING_LIMIT } from '../../src/adapters/photo-reader.ts';
 import {
   addPhoto,
   correctPage,
@@ -11,6 +11,7 @@ import {
   removePhoto,
   replacePhoto,
   retryFailedReadings,
+  saveReadingTime,
 } from '../../src/adapters/photo-store.ts';
 import { createPlay } from '../../src/adapters/play-store.ts';
 import type { TranscribedPage } from '../../src/core/page-transcription.ts';
@@ -47,6 +48,12 @@ function fakeTranscriber() {
   return { readPhotoNames, transcribePhoto };
 }
 
+const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
+
+function stateOf({ page, hasFailed }: { page?: TranscribedPage; hasFailed: boolean }): string {
+  return page?.text ?? (hasFailed ? 'failed' : 'waiting');
+}
+
 function bytesOf(text: string): Uint8Array {
   return new TextEncoder().encode(text);
 }
@@ -69,6 +76,37 @@ describe('photo store and reader', () => {
       ['page a', 'page a', 'page b', 'page a'],
     );
     assert.equal(readPhotoNames.includes('again-a.jpg'), false);
+  });
+
+  it('stops asking the model once the reading limit is reached, but still reads photos read before', async () => {
+    const { database, playId } = startPlay();
+    const { readPhotoNames, transcribePhoto } = fakeTranscriber();
+    const reader = createPhotoReader(database, transcribePhoto);
+    addPhoto(database, playId, { name: 'a.jpg', bytes: bytesOf('page a') });
+    await reader.wake();
+    for (let count = 1; count < READING_LIMIT; count++) {
+      saveReadingTime(database, Date.now());
+    }
+
+    addPhoto(database, playId, { name: 'copy-of-a.jpg', bytes: bytesOf('page a') });
+    addPhoto(database, playId, { name: 'b.jpg', bytes: bytesOf('page b') });
+    await reader.wake();
+
+    assert.deepEqual(photosOf(database, playId).map(stateOf), ['page a', 'page a', 'failed']);
+    assert.deepEqual(readPhotoNames, ['a.jpg']);
+  });
+
+  it('counts only the readings of the last 24 hours', async () => {
+    const { database, playId } = startPlay();
+    const reader = createPhotoReader(database, fakeTranscriber().transcribePhoto);
+    for (let count = 0; count < READING_LIMIT; count++) {
+      saveReadingTime(database, Date.now() - DAY_MILLISECONDS - 1000);
+    }
+
+    addPhoto(database, playId, { name: 'b.jpg', bytes: bytesOf('page b') });
+    await reader.wake();
+
+    assert.deepEqual(photosOf(database, playId).map(stateOf), ['page b']);
   });
 
   it('marks a photo that could not be read, and reads it again when asked', async () => {

@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { createCreationLink } from '../../src/adapters/creation-links.ts';
 import type { Photo } from '../../src/adapters/local-files.ts';
+import { READING_LIMIT } from '../../src/adapters/photo-reader.ts';
+import { addPhoto, photosOf, saveReadingTime } from '../../src/adapters/photo-store.ts';
+import { findPlayByTeacherSecret } from '../../src/adapters/play-store.ts';
+import { withoutJpegMetadata } from '../../src/core/jpeg.ts';
 import type { TranscribedPage } from '../../src/core/page-transcription.ts';
 import type { TestApp } from './test-app.ts';
 import { startApp } from './test-app.ts';
@@ -201,5 +205,75 @@ describe('a play read from photos', () => {
     assert.match(teacherPage, /1 photo : 0 lue, 1 en échec\./);
     assert.match(teacherPage, /Relancer la lecture/);
     assert.equal(publishReply.status, 409);
+  });
+
+  it('refuses a photo past the most a play can hold', async (context) => {
+    const { app, teacherPath } = await startPlayFromPhotos(context);
+    const play = findPlayByTeacherSecret(app.database, teacherPath.split('/').at(-1) ?? '');
+    const storedPhoto = withoutJpegMetadata(jpegOf(1));
+    assert.ok(play && storedPhoto);
+    for (let count = 0; count < 150; count++) {
+      addPhoto(app.database, play.id, { name: `${count}.jpg`, bytes: storedPhoto });
+    }
+
+    const form = new FormData();
+    form.append('photos', new File([jpegOf(1)], 'one-more.jpg', { type: 'image/jpeg' }));
+    const reply = await app.open(`${teacherPath}/photos`, { method: 'POST', body: form });
+
+    assert.equal(reply.status, 409);
+    assert.match(await reply.text(), /au plus 150 photos/);
+  });
+
+  it('counts the photos replaced and deleted, so deleting makes no room', async (context) => {
+    const { app, teacherPath } = await startPlayFromPhotos(context);
+    const play = findPlayByTeacherSecret(app.database, teacherPath.split('/').at(-1) ?? '');
+    const storedPhoto = withoutJpegMetadata(jpegOf(1));
+    assert.ok(play && storedPhoto);
+    for (let count = 0; count < 148; count++) {
+      addPhoto(app.database, play.id, { name: `${count}.jpg`, bytes: storedPhoto });
+    }
+    const [first, second] = photosOf(app.database, play.id);
+    assert.ok(first && second);
+    const send = (path: string) => {
+      const form = new FormData();
+      form.append('photos', new File([jpegOf(1)], 'new.jpg', { type: 'image/jpeg' }));
+      return app.open(path, { method: 'POST', body: form });
+    };
+
+    const replaced = await send(`${teacherPath}/photos/${first.id}`);
+    const deleted = await app.open(`${teacherPath}/photos/${second.id}/deletion`, {
+      method: 'POST',
+    });
+    const added = await send(`${teacherPath}/photos`);
+    const addedPastTheLimit = await send(`${teacherPath}/photos`);
+    const replacedPastTheLimit = await send(`${teacherPath}/photos/${first.id}`);
+
+    assert.deepEqual(
+      [replaced, deleted, added, addedPastTheLimit, replacedPastTheLimit].map(
+        ({ status }) => status,
+      ),
+      [303, 303, 303, 409, 409],
+    );
+    assert.match(await addedPastTheLimit.text(), /remplacements compris/);
+  });
+
+  it('says when the reading limit is reached, instead of offering to start the readings again', async (context) => {
+    const { app, teacherPath } = await startPlayFromPhotos(context);
+    for (let count = 0; count < READING_LIMIT; count++) {
+      saveReadingTime(app.database, Date.now());
+    }
+
+    await sendPhotos(app, `${teacherPath}/photos`, { 'a.jpg': 1 });
+    const teacherPage = await (await app.open(teacherPath)).text();
+    const retryReply = await app.open(`${teacherPath}/readings`, { method: 'POST' });
+
+    assert.match(teacherPage, /1 photo : 0 lue, 1 en échec\./);
+    assert.match(
+      teacherPage,
+      new RegExp(`a lu ${READING_LIMIT} photos ces dernières 24\u00a0heures`),
+    );
+    assert.doesNotMatch(teacherPage, /Relancer la lecture/);
+    assert.equal(retryReply.status, 429);
+    assert.match(await retryReply.text(), /Relancez la lecture demain/);
   });
 });

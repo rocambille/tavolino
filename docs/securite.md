@@ -49,6 +49,11 @@ code et sur l'application lancée (`run-app`).
 - **Clé d'API.** Elle reste sur le serveur.
 - **Tailles bornées.** Formulaires de 2 Mo au plus, photos de 3,75 Mo, et
   longueur maximale pour le titre, les prénoms, les notes et les corrections.
+- **Coût borné (A04, API4).** Une pièce reçoit au plus 150 photos,
+  remplacements et photos supprimées compris, et Claude
+  lit au plus 300 photos en 24 heures pour toutes les pièces : 15 à 30 dollars
+  par jour au plus (estimation : la consommation n'est pas mesurée), même si un
+  lien de création ou de professeur fuit.
 
 ## Risques acceptés
 
@@ -63,22 +68,17 @@ code et sur l'application lancée (`run-app`).
 
 ## À corriger
 
-1. **Coût sans limite (A04, API4).** Qui a un lien de création crée autant de
-   pièces qu'il veut, et qui a un lien de professeur envoie autant de photos
-   qu'il veut. Chaque photo nouvelle est lue par Claude et coûte de l'argent.
-   Un lien qui fuit peut donc coûter cher. Proposé : un nombre maximal de
-   photos par pièce et de lectures par jour. **[à valider]** : les limites.
-2. **Liens de création irrévocables.** Rien ne liste ni ne retire un lien de
+1. **Liens de création irrévocables.** Rien ne liste ni ne retire un lien de
    création donné. Proposé : une commande qui les liste avec leur destinataire
    et en retire un.
-3. **Connexions en direct sans limite (API4).** Qui a le lien de la troupe
+2. **Connexions en direct sans limite (API4).** Qui a le lien de la troupe
    peut ouvrir des milliers de flux de mises à jour, qui restent ouverts.
    Proposé : un nombre maximal de flux par pièce et sur tout le serveur.
-4. **En-têtes manquants (A05).** `Strict-Transport-Security` quand
+3. **En-têtes manquants (A05).** `Strict-Transport-Security` quand
    `PUBLIC_URL` est en HTTPS, pour qu'un navigateur ne repasse jamais en HTTP.
    `Permissions-Policy` pour refuser caméra, micro et position, dont
    l'application ne se sert pas.
-5. **Réponse incohérente.** Un vote envoyé avec un lien de troupe faux reçoit
+4. **Réponse incohérente.** Un vote envoyé avec un lien de troupe faux reçoit
    « Choisissez d'abord votre prénom » (403) au lieu de « Ce lien ne fonctionne
    pas » (404). Rien ne fuit, mais la réponse trompe.
 

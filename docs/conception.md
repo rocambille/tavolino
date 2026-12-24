@@ -172,8 +172,13 @@ les saisit.
 
 - Chaque photo lue coûte quelques centimes. Seul le lien du professeur permet
   d'en envoyer.
-- Le nombre de photos par pièce n'est pas limité pour l'instant. S'il faut une
-  limite, ce sera 150 (le premier livre converti en compte 69).
+- Une pièce reçoit au plus 150 photos, remplacements et photos supprimées
+  compris (le premier livre converti en compte 69) : supprimer des photos ne
+  permet pas d'en envoyer d'autres.
+- Tavolino lit au plus 300 photos en 24 heures, toutes pièces confondues : un
+  lien qui fuit ne peut pas coûter plus que cela. Au-delà, la lecture d'une
+  photo échoue, et le professeur la relance le lendemain. Une photo déjà lue ne
+  compte pas.
 - Une photo déjà lue n'est pas payée deux fois.
 - Dans l'application, seul le professeur voit les photos. Elles lui servent à
   relire le texte. Il peut remplacer une mauvaise photo, ce qui relance la

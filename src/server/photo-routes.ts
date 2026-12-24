@@ -3,12 +3,14 @@
 // Until it is published, a play has no text and the troupe cannot read it.
 
 import type { IncomingMessage } from 'node:http';
+import { isReadingLimitReached, READING_LIMIT } from '../adapters/photo-reader.ts';
 import {
   addPhoto,
   correctPage,
   deletePhotos,
   photoBytesOf,
   photosOf,
+  receivedPhotoCountOf,
   removePhoto,
   replacePhoto,
   retryFailedReadings,
@@ -36,11 +38,23 @@ import {
 } from './http.ts';
 import { renderMessagePage } from './pages.ts';
 import { PHOTOS, PHOTOS_ANCHOR, SAVED_PARAMETER, TEACHER_PATH } from './paths.ts';
-import { MAX_PAGE_TEXT_LENGTH, renderPhotoPage, renderPreparationPage } from './photo-pages.ts';
+import {
+  MAX_PAGE_TEXT_LENGTH,
+  readingLimitMessage,
+  renderPhotoPage,
+  renderPreparationPage,
+} from './photo-pages.ts';
 
 // The model takes images up to 5 MB, encoded in base64.
 const MAX_PHOTO_BYTES = 3_750_000;
 const MAX_PHOTO_NAME_LENGTH = 200;
+// Each photo received may cost a reading, replacements included, and
+// deleting photos makes no room. The first book converted had 69.
+const MAX_PHOTOS_PER_PLAY = 150;
+const PHOTO_LIMIT_REACHED = messageReply(
+  409,
+  `Une pièce reçoit au plus ${MAX_PHOTOS_PER_PLAY} photos, remplacements compris, et celle-ci les a reçues. Corrigez plutôt à la main les pages mal lues.`,
+);
 const PUBLISHED = messageReply(409, 'La pièce est publiée : ses photos ne changent plus.');
 
 type SentPhoto = { name: string; bytes: Uint8Array };
@@ -56,6 +70,9 @@ export function renderPreparation(app: App, play: StoredPlay, teacherSecret: str
   );
   const isAllRead = readPages.length === photos.length;
   return renderPreparationPage({
+    reachedReadingLimit: isReadingLimitReached(app.database, Date.now())
+      ? READING_LIMIT
+      : undefined,
     playId: play.id,
     title: play.title,
     photos,
@@ -78,6 +95,9 @@ export async function addPhotosFromForm({ app, secret, request }: Route): Promis
   const sentPhotos = await readSentPhotos(request);
   if (!Array.isArray(sentPhotos)) {
     return sentPhotos;
+  }
+  if (receivedPhotoCountOf(app.database, play.id) + sentPhotos.length > MAX_PHOTOS_PER_PLAY) {
+    return PHOTO_LIMIT_REACHED;
   }
   for (const sentPhoto of sentPhotos) {
     addPhoto(app.database, play.id, sentPhoto);
@@ -138,6 +158,9 @@ export async function replacePhotoFromForm({ app, secret, id, request }: Route):
   if (!Array.isArray(sentPhotos)) {
     return sentPhotos;
   }
+  if (receivedPhotoCountOf(app.database, play.id) >= MAX_PHOTOS_PER_PLAY) {
+    return PHOTO_LIMIT_REACHED;
+  }
   const [sentPhoto] = sentPhotos;
   if (
     sentPhoto === undefined ||
@@ -164,6 +187,9 @@ export function retryReading({ app, secret }: Route): Reply {
   const play = playInPreparation(app, secret);
   if ('status' in play) {
     return play;
+  }
+  if (isReadingLimitReached(app.database, Date.now())) {
+    return messageReply(429, readingLimitMessage(READING_LIMIT));
   }
   retryFailedReadings(app.database, play.id);
   void app.photoReader.wake();

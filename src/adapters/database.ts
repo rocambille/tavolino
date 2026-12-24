@@ -83,6 +83,19 @@ const SCHEMA = `
     has_failed INTEGER NOT NULL DEFAULT 0
   ) STRICT;
 
+  -- How many photos a play received, replaced and deleted ones included: what
+  -- the photo limit counts.
+  CREATE TABLE IF NOT EXISTS received_photo_counts (
+    play_id INTEGER PRIMARY KEY REFERENCES plays (id) ON DELETE CASCADE,
+    count INTEGER NOT NULL
+  ) STRICT;
+
+  -- When the model was asked to read a photo, to stay within the reading
+  -- limit. Kept a day.
+  CREATE TABLE IF NOT EXISTS readings (
+    read_at INTEGER NOT NULL
+  ) STRICT;
+
   -- Every page the model read, found by its photo's content, whatever play
   -- it was sent for: a photo is never paid for twice.
   CREATE TABLE IF NOT EXISTS read_pages (

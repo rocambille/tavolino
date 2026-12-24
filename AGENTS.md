@@ -163,6 +163,8 @@ the source books.
 | `excerpt`          | extrait             | Consecutive pages of a play; may start mid-scene            |
 | `photo`            | photo               | One image file, as sent by the teacher                      |
 | `reading`          | lecture             | The vision model reading one photo; a failed one can be started again |
+| `photoLimit`       | limite de photos    | How many photos a play may receive, replacements and deleted photos included |
+| `readingLimit`     | limite de lectures  | How many photos the vision model may read in 24 hours, for all plays together: what bounds the cost. A photo read before doesn't count |
 | `page`             | page                | One book page, as read from a photo: `{ photoName, pageNumber, kind, startsMidParagraph, text, proofreadingNotes }` |
 | `transcribedPage`  | –                   | A page as the vision model returns it, before it knows its `photoName` |
 | `frontMatter`      | pages liminaires    | Title page, cast list, author's note: they go to `notes.md` |

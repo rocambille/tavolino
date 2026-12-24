@@ -6,6 +6,9 @@ import type { TranscribedPage } from '../core/page-transcription.ts';
 import { parsePage } from '../core/page-transcription.ts';
 import { contentHashOf } from './page-cache.ts';
 
+// The reading limit counts the readings of the last 24 hours.
+const READING_PERIOD_MILLISECONDS = 24 * 60 * 60 * 1000;
+
 // A photo as the pages show it: its bytes are served apart. Its page is
 // undefined until the photo is read.
 export type StoredPhoto = {
@@ -24,6 +27,7 @@ export function addPhoto(
   database
     .prepare('INSERT INTO photos (play_id, name, bytes, content_hash) VALUES (?, ?, ?, ?)')
     .run(playId, name, bytes, contentHashOf(bytes));
+  countReceivedPhoto(database, playId);
 }
 
 // The new photo is read again, and its page replaces the old one.
@@ -36,7 +40,25 @@ export function replacePhoto(
       'UPDATE photos SET bytes = ?, content_hash = ?, page = NULL, has_failed = 0 WHERE id = ? AND play_id = ?',
     )
     .run(bytes, contentHashOf(bytes), photoId, playId);
+  if (changes > 0) {
+    countReceivedPhoto(database, playId);
+  }
   return changes > 0;
+}
+
+export function receivedPhotoCountOf(database: DatabaseSync, playId: number): number {
+  const row = database
+    .prepare('SELECT count FROM received_photo_counts WHERE play_id = ?')
+    .get(playId);
+  return typeof row?.count === 'number' ? row.count : 0;
+}
+
+function countReceivedPhoto(database: DatabaseSync, playId: number): void {
+  database
+    .prepare(
+      'INSERT INTO received_photo_counts (play_id, count) VALUES (?, 1) ON CONFLICT (play_id) DO UPDATE SET count = count + 1',
+    )
+    .run(playId);
 }
 
 export function removePhoto(database: DatabaseSync, playId: number, photoId: number): boolean {
@@ -107,6 +129,22 @@ export function saveReadingFailure(database: DatabaseSync, photo: PhotoToRead): 
   database
     .prepare('UPDATE photos SET has_failed = 1 WHERE id = ? AND content_hash = ?')
     .run(photo.id, photo.contentHash);
+}
+
+// A reading is counted when the model is asked, since a failed reading may
+// cost too. Readings that no longer count are forgotten.
+export function saveReadingTime(database: DatabaseSync, time: number): void {
+  database
+    .prepare('DELETE FROM readings WHERE read_at <= ?')
+    .run(time - READING_PERIOD_MILLISECONDS);
+  database.prepare('INSERT INTO readings (read_at) VALUES (?)').run(time);
+}
+
+export function readingCountAt(database: DatabaseSync, time: number): number {
+  const row = database
+    .prepare('SELECT COUNT(*) AS count FROM readings WHERE read_at > ?')
+    .get(time - READING_PERIOD_MILLISECONDS);
+  return typeof row?.count === 'number' ? row.count : 0;
 }
 
 export function readPageOf(

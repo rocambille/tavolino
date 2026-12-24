@@ -8,9 +8,11 @@ import type { Photo } from './local-files.ts';
 import type { PhotoToRead } from './photo-store.ts';
 import {
   photosToRead,
+  readingCountAt,
   readPageOf,
   savePage,
   saveReadingFailure,
+  saveReadingTime,
   saveReadPage,
 } from './photo-store.ts';
 
@@ -18,6 +20,10 @@ import {
 export type PhotoReader = { wake: () => Promise<void> };
 
 const PHOTOS_READ_AT_ONCE = 4;
+// Two whole books a day. A page costs an estimated 5 to 10 cents (usage is
+// not recorded): 15 to 30 dollars a day at most, even if a link reaches the
+// wrong hands.
+export const READING_LIMIT = 300;
 
 export function createPhotoReader(
   database: DatabaseSync,
@@ -26,11 +32,16 @@ export function createPhotoReader(
   // One reading at a time: a wake during a reading starts another after it,
   // which finds the photos sent meanwhile.
   let reading = Promise.resolve();
+  // Past the reading limit, a photo never read before fails: the teacher
+  // starts it again later.
   const readOnePhoto = async (photo: PhotoToRead) => {
     try {
-      const page =
-        readPageOf(database, photo.contentHash) ??
-        (await transcribeAndKeep(database, transcribePhoto, photo));
+      const readPage = readPageOf(database, photo.contentHash);
+      if (readPage === undefined && isReadingLimitReached(database, Date.now())) {
+        saveReadingFailure(database, photo);
+        return;
+      }
+      const page = readPage ?? (await transcribeAndKeep(database, transcribePhoto, photo));
       savePage(database, photo, page);
     } catch (error) {
       console.error(error);
@@ -54,11 +65,16 @@ export function createPhotoReader(
   };
 }
 
+export function isReadingLimitReached(database: DatabaseSync, now: number): boolean {
+  return readingCountAt(database, now) >= READING_LIMIT;
+}
+
 async function transcribeAndKeep(
   database: DatabaseSync,
   transcribePhoto: (photo: Photo) => Promise<TranscribedPage>,
   { name, bytes, contentHash }: PhotoToRead,
 ): Promise<TranscribedPage> {
+  saveReadingTime(database, Date.now());
   const page = await transcribePhoto({ name, mediaType: 'image/jpeg', bytes: Buffer.from(bytes) });
   saveReadPage(database, contentHash, page);
   return page;

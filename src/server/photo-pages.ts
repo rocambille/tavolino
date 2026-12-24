@@ -20,6 +20,7 @@ const PAGE_KIND_LABELS: Record<PageKind, string> = {
 // The play has no text yet: the teacher sends the photos, then proofreads
 // them. Photos come in page order.
 export function renderPreparationPage({
+  reachedReadingLimit,
   playId,
   title,
   photos,
@@ -27,6 +28,8 @@ export function renderPreparationPage({
   teacherPath,
   teacherLink,
 }: {
+  // The reading limit, while it is reached.
+  reachedReadingLimit: number | undefined;
   playId: number;
   title: string;
   photos: StoredPhoto[];
@@ -46,7 +49,7 @@ ${renderTeacherLinkSection(teacherPath, teacherLink)}
 Chaque photo est lue en une minute environ : vous pouvez fermer cette page et
 revenir plus tard.</p>
 ${renderPhotoForm({ action: `${path}/${PHOTOS}`, isMultiple: true, label: 'Envoyer les photos' })}
-${renderReadingProgress(photos, teacherPath)}
+${renderReadingProgress(photos, teacherPath, reachedReadingLimit)}
 ${renderPageGaps(pageGaps)}
 ${renderPhotoList(photos, teacherPath)}
 ${renderPublishing(photos, teacherPath)}
@@ -112,7 +115,17 @@ function renderPhotoForm({
 </form>`;
 }
 
-function renderReadingProgress(photos: StoredPhoto[], teacherPath: string): string {
+export function readingLimitMessage(readingLimit: number): string {
+  return `Tavolino a lu ${readingLimit} photos ces dernières 24\u00a0heures, pour toutes les pièces : c’est sa limite. Relancez la lecture demain.`;
+}
+
+// Past the reading limit, starting the readings again would fail them at
+// once: the page says when to come back instead.
+function renderReadingProgress(
+  photos: StoredPhoto[],
+  teacherPath: string,
+  reachedReadingLimit: number | undefined,
+): string {
   if (photos.length === 0) {
     return '';
   }
@@ -129,12 +142,15 @@ function renderReadingProgress(photos: StoredPhoto[], teacherPath: string): stri
     waitingCount > 0
       ? ` <a href="${path}#${PHOTOS_ANCHOR}">Actualiser</a> pour suivre la lecture.`
       : '';
-  const retry =
-    failedCount > 0
-      ? `<form method="post" action="${path}/${READINGS}">
+  const retryForm = `<form method="post" action="${path}/${READINGS}">
   <button class="secondary">Relancer la lecture des photos en échec</button>
-</form>`
-      : '';
+</form>`;
+  const retry =
+    failedCount === 0
+      ? ''
+      : reachedReadingLimit === undefined
+        ? retryForm
+        : `<p class="hint">${escapeHtml(readingLimitMessage(reachedReadingLimit))}</p>`;
   return `<p class="progress">${counts.join(', ')}.${refresh}</p>\n${retry}`;
 }
 

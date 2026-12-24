@@ -153,6 +153,9 @@ async function sendPhotos(form) {
   const status = form.querySelector('.upload-status');
   const files = [...input.files];
   const failedNames = [];
+  // Why the server refused a photo, such as a play that has all its photos:
+  // sending it again would not help.
+  let refusal;
   button.disabled = true;
   for (const [index, file] of files.entries()) {
     status.textContent = `Envoi de la photo ${index + 1} sur ${files.length}…`;
@@ -161,14 +164,21 @@ async function sendPhotos(form) {
     const reply = await fetch(form.action, { method: 'POST', body }).catch(() => undefined);
     if (!reply?.ok) {
       failedNames.push(file.name);
+      refusal = reply === undefined ? refusal : await refusalOf(reply);
     }
   }
   if (failedNames.length === 0) {
     window.location.reload();
   } else {
-    status.textContent = `Ces photos n’ont pas pu être envoyées : ${failedNames.join(', ')}. Envoyez-les à nouveau.`;
+    status.textContent = `Ces photos n’ont pas pu être envoyées : ${failedNames.join(', ')}. ${refusal ?? 'Envoyez-les à nouveau.'}`;
     button.disabled = false;
   }
+}
+
+// The message of the page the server answered with.
+async function refusalOf(reply) {
+  const page = new DOMParser().parseFromString(await reply.text(), 'text/html');
+  return page.querySelector('.message')?.textContent ?? undefined;
 }
 
 // Drawing the photo again turns it the right way up, removes its metadata
