@@ -31,6 +31,7 @@ import { parsePlay } from '../core/play-structure.ts';
 import type { App, Reply, Route } from './http.ts';
 import {
   BAD_FORM,
+  keepAwake,
   NOT_FOUND,
   parseForm,
   readBody,
@@ -103,6 +104,7 @@ export function showTeacherPage({ app, secret }: Route): Reply {
   if (play === undefined) {
     return NOT_FOUND;
   }
+  keepAwake(app, play.id);
   if (isInPreparation(play.structure)) {
     return { status: 200, html: renderPreparation(app, play, secret) };
   }
@@ -241,6 +243,7 @@ export function showCastingPage({ app, secret, request }: Route): Reply {
   if (play === undefined) {
     return NOT_FOUND;
   }
+  keepAwake(app, play.id);
   const html = renderCastingPageOf(app, play, secret, {
     ...(isAfterSaving(request) ? { message: 'La distribution est enregistrée.' } : {}),
     hidesCast: searchParamsOf(request).has(HIDE_CAST_PARAMETER),

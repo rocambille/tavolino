@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { createCreationLink } from '../../src/adapters/creation-links.ts';
+import {
+  dayOf,
+  eraseTroupesOfDormantPlays,
+  savePlayOpening,
+} from '../../src/adapters/dormant-plays.ts';
+import { membersOf } from '../../src/adapters/member-store.ts';
+import { findPlayByTeacherSecret } from '../../src/adapters/play-store.ts';
 import type { TestApp } from './test-app.ts';
 import { startApp } from './test-app.ts';
 
@@ -738,3 +745,29 @@ async function pickFirstNameOn(app: TestApp, troupePath: string, firstName: stri
     new RegExp(`members/(\\d+)/identity"><button>${firstName}<`).exec(playPage) ?? [];
   return cookieOf(await app.open(`${troupePath}/members/${memberId}/identity`, { method: 'POST' }));
 }
+
+describe('dormant plays', () => {
+  it('keeps the troupe of a play whose pages are opened, and tells the teacher', async (context) => {
+    const app = await startApp(context);
+    const { teacherPath, troupePath } = await createPlayWithMembers(app, 'Marie\n');
+    const play = findPlayByTeacherSecret(app.database, teacherPath.split('/').at(-1) ?? '');
+    assert.ok(play);
+    const today = dayOf(Date.now());
+    const pages = [teacherPath, `${teacherPath}/casting`, troupePath, `${troupePath}/votes`];
+
+    const membersAfterOpening = [];
+    for (const page of pages) {
+      savePlayOpening(app.database, play.id, '2000-01-01');
+      await app.open(page);
+      eraseTroupesOfDormantPlays(app.database, today);
+      membersAfterOpening.push(membersOf(app.database, play.id).length);
+    }
+    const teacherPage = await (await app.open(teacherPath)).text();
+    savePlayOpening(app.database, play.id, '2000-01-01');
+    eraseTroupesOfDormantPlays(app.database, today);
+
+    assert.deepEqual(membersAfterOpening, [1, 1, 1, 1]);
+    assert.equal(membersOf(app.database, play.id).length, 0);
+    assert.match(teacherPage, /Si personne n’ouvre la pièce pendant un an, Tavolino efface/);
+  });
+});

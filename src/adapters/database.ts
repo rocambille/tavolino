@@ -83,6 +83,13 @@ const SCHEMA = `
     has_failed INTEGER NOT NULL DEFAULT 0
   ) STRICT;
 
+  -- The last day a play's page was opened, as YYYY-MM-DD: a year later, its
+  -- troupe is erased.
+  CREATE TABLE IF NOT EXISTS play_openings (
+    play_id INTEGER PRIMARY KEY REFERENCES plays (id) ON DELETE CASCADE,
+    opened_on TEXT NOT NULL
+  ) STRICT;
+
   -- How many photos a play received, replaced and deleted ones included: what
   -- the photo limit counts.
   CREATE TABLE IF NOT EXISTS received_photo_counts (

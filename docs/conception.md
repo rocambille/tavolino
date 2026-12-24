@@ -195,7 +195,11 @@ les saisit.
 - Les pièces sont généralement protégées par le droit d'auteur : le texte n'est
   accessible que par lien, et les photos que par le lien du professeur. Le
   professeur peut supprimer la pièce et tout ce qui s'y rattache.
-- La seule donnée personnelle demandée est un prénom.
+- Les seules données personnelles sont celles de la troupe : les prénoms, et
+  avec eux les votes, la distribution et les notes.
+- Quand personne n'a ouvert une pièce depuis un an, sa troupe est effacée. La
+  pièce, ses corrections, ses coupes et ses autres noms restent, pour qu'une
+  troupe puisse la reprendre des années plus tard (décision 0009).
 
 ## Hors périmètre
 

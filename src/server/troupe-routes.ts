@@ -27,6 +27,7 @@ import { isVoteLevel } from '../core/votes.ts';
 import type { App, Reply, Route } from './http.ts';
 import {
   BAD_FORM,
+  keepAwake,
   memberCookieOf,
   memberSecretOf,
   NOT_FOUND,
@@ -57,6 +58,7 @@ export function showTroupePage({ app, secret, request }: Route): Reply {
   if (play === undefined) {
     return NOT_FOUND;
   }
+  keepAwake(app, play.id);
   if (isInPreparation(play.structure)) {
     const message = 'La pièce n’est pas encore prête : votre professeur relit son texte.';
     return { status: 200, html: renderMessagePage(message) };
@@ -98,6 +100,7 @@ export function showVotesPage({ app, secret, request }: Route): Reply {
   if (play === undefined) {
     return NOT_FOUND;
   }
+  keepAwake(app, play.id);
   const identity = identityOf(app, play, request);
   const html = renderVotesPage({
     title: play.title,

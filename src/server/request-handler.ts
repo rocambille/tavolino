@@ -1,6 +1,7 @@
 // Answers the web app's requests. The secret in a link is the only access
 // check (decision 0001). GET never changes anything, because WhatsApp opens
-// links to show a preview.
+// links to show a preview, except the day a play was last opened (decision
+// 0009).
 
 import { readFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';

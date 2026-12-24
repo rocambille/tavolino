@@ -111,7 +111,7 @@ The rules below keep the conversion reusable in a browser later:
 - `src/server/` is the web app: pages drawn as HTML by pure functions, and a
   request handler that wires them to the adapters. Every text in a page is
   escaped, and a GET request never changes anything (WhatsApp opens links to
-  preview them). French text in pages keeps guillemets with their words,
+  preview them), except the day a play was last opened (decision 0009). French text in pages keeps guillemets with their words,
   `«&nbsp;…&nbsp;»`, or `«\u00a0…\u00a0»` in text that gets escaped: a «
   once ended a line on its own. A landmark (`header`, `nav`, `main`) holds
   only what its name says: screen readers announce every control inside it
@@ -185,6 +185,7 @@ the source books.
 | `casting`          | distribution        | Which member plays which character in which scene   |
 | `role`             | rôle                | A character one member plays in one scene, according to the casting |
 | `rehearsalNote`    | note de répétition  | A member's note on a speech or a scene (not a `proofreadingNote`) |
+| `dormantPlay`      | pièce en sommeil    | A play nobody opened for a year: its troupe is erased (first names, votes, casting, notes), the play itself stays |
 | `liveUpdate`       | mise à jour en direct | An open play page redrawing itself when the play changes, without reloading |
 | `addition`         | ajout               | Future: content the teacher adds to the play                |
 

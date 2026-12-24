@@ -90,6 +90,9 @@ ${memberList}
   </label>
   <button>Ajouter</button>
 </form>
+<p class="hint">Si personne n’ouvre la pièce pendant un an, Tavolino efface la
+troupe : prénoms, votes, distribution et notes. La pièce, ses corrections et
+ses coupes restent.</p>
 </section>`;
 }
 

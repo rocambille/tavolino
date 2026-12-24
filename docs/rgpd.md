@@ -9,10 +9,11 @@ Les mesures de sécurité de l'article 32 sont dans
 
 | Donnée | Qui la donne | Où elle est | Durée |
 |---|---|---|---|
-| Prénom d'un membre | le professeur | base | tant que la pièce existe |
-| Votes d'un membre | le membre | base | tant que la pièce existe |
-| Distribution (qui joue quel rôle) | le professeur | base | tant que la pièce existe |
-| Notes de répétition (texte libre) | le membre | base | jusqu'à ce qu'il les supprime |
+| Prénom d'un membre | le professeur | base | un an après la dernière ouverture de la pièce |
+| Votes d'un membre | le membre | base | comme son prénom |
+| Distribution (qui joue quel rôle) | le professeur | base | comme les prénoms |
+| Notes de répétition (texte libre) | le membre | base | comme son prénom, ou jusqu'à ce qu'il les supprime |
+| Jour de la dernière ouverture d'une pièce | l'application | base | tant que la pièce existe |
 | Destinataire d'un lien de création | le responsable de l'application | base | toujours |
 | Clé du membre | l'application | cookie de l'appareil, empreinte dans la base | 400 jours, renouvelés à chaque visite |
 | Liens des pièces ouvertes | l'application | `localStorage` de l'appareil | jusqu'à ce qu'on les retire |
@@ -33,6 +34,11 @@ mesure d'audience ni service tiers dans les pages.
 - **Droits du membre.** Il voit tout ce qui le concerne sur la pièce et ses
   votes. Il supprime ses notes et reprend ses votes lui-même. Le professeur
   retire un membre, et avec lui ses votes, ses rôles et ses notes.
+- **Durée de conservation (art. 5.1.e).** Quand personne n'a ouvert une pièce
+  depuis un an, sa troupe est effacée : prénoms, votes, distribution et notes
+  (décision 0009). La pièce reste, pour qu'une troupe la reprenne des années
+  plus tard : son texte n'est pas une donnée personnelle. La page du
+  professeur le dit. Seul le jour de la dernière ouverture est gardé.
 - **Cookie et `localStorage`.** Ils servent ce que la personne demande : être
   reconnue après avoir choisi son prénom, retrouver les pièces ouvertes. Ils
   sont donc exemptés de consentement (CNIL, lignes directrices du
@@ -49,27 +55,22 @@ mesure d'audience ni service tiers dans les pages.
    mais l'application ne le permet pas. Proposé : « Supprimer la pièce » sur la
    page du professeur, qui efface aussi les membres, votes, distribution,
    notes et photos.
-2. **Aucune durée de conservation (art. 5.1.e).** Une pièce abandonnée reste
-   pour toujours. Proposé : effacer une pièce que personne n'a ouverte depuis
-   un an, et le dire dans l'information. **[à valider]** : la durée.
-3. **Aucune information des personnes (art. 13).** Rien ne dit qui garde les
+2. **Aucune information des personnes (art. 13).** Rien ne dit qui garde les
    données, pourquoi, combien de temps, ni comment exercer ses droits.
    Proposé : une page « Confidentialité », reliée depuis chaque page, qui
    reprend le tableau ci-dessus en langage simple.
-4. **Responsable du traitement à désigner.** **[à valider]** : la troupe (ou
+3. **Responsable du traitement à désigner.** **[à valider]** : la troupe (ou
    son association) décide de ce qui est fait des données de ses membres ; le
    responsable de l'application l'héberge pour elle. Selon le choix, il faut un
    contrat de sous-traitance (art. 28) entre eux, et un contact à donner dans
    l'information.
-5. **Notes en texte libre.** Un membre peut y écrire une donnée sensible
+4. **Notes en texte libre.** Un membre peut y écrire une donnée sensible
    (santé, par exemple : « absent pour mon opération »). Proposé : une phrase
    sous le champ, qui rappelle que la note est lue par la troupe une fois
    partagée et qu'elle ne doit pas contenir d'informations de santé.
-6. **Destinataire des liens de création gardé pour toujours.** Il disparaîtra
+5. **Destinataire des liens de création gardé pour toujours.** Il disparaîtra
    avec la commande qui retire un lien de création (voir
    [securite.md](securite.md)).
-7. **Conception à corriger.** « La seule donnée personnelle demandée est un
-   prénom » oublie les votes, la distribution et les notes, qui en sont aussi.
 
 ## Ce qui dépend de l'hébergement
 

@@ -4,6 +4,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { DatabaseSync } from 'node:sqlite';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
+import { dayOf, savePlayOpening } from '../adapters/dormant-plays.ts';
 import type { PhotoReader } from '../adapters/photo-reader.ts';
 import type { LiveUpdates } from './live-updates.ts';
 import { renderMessagePage } from './pages.ts';
@@ -72,6 +73,13 @@ export const SECURITY_HEADERS = {
   'X-Robots-Tag': 'noindex, nofollow',
   'Cache-Control': 'no-store',
 };
+
+// The pages people open a play by keep it awake: a year without them, its
+// troupe is erased. Keeping the day is the one thing a GET writes; a link
+// preview counts too, since sharing the link is using the play.
+export function keepAwake(app: App, playId: number): void {
+  savePlayOpening(app.database, playId, dayOf(Date.now()));
+}
 
 export function redirect(location: string, cookie?: string): Reply {
   return cookie === undefined ? { status: 303, location } : { status: 303, location, cookie };
