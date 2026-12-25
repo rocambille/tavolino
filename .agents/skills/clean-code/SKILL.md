@@ -74,6 +74,8 @@ Names follow the glossary in `AGENTS.md`.
 - No boolean flag parameters. Write two functions instead.
 - No hidden side effects. A function named `parseX` doesn't write files.
 - Return new values instead of mutating arguments.
+- Keep it flat: an early return rather than a nested `if`, and a small
+  function rather than a nested ternary, which hides its cases.
 
 ## 5. Comments
 

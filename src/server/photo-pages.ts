@@ -119,8 +119,6 @@ export function readingLimitMessage(readingLimit: number): string {
   return `Tavolino a lu ${readingLimit} photos ces dernières 24\u00a0heures, pour toutes les pièces : c’est sa limite. Relancez la lecture demain.`;
 }
 
-// Past the reading limit, starting the readings again would fail them at
-// once: the page says when to come back instead.
 function renderReadingProgress(
   photos: StoredPhoto[],
   teacherPath: string,
@@ -142,16 +140,26 @@ function renderReadingProgress(
     waitingCount > 0
       ? ` <a href="${path}#${PHOTOS_ANCHOR}">Actualiser</a> pour suivre la lecture.`
       : '';
-  const retryForm = `<form method="post" action="${path}/${READINGS}">
+  const retry = renderRetry(path, failedCount, reachedReadingLimit);
+  return `<p class="progress">${counts.join(', ')}.${refresh}</p>\n${retry}`;
+}
+
+// Past the reading limit, starting the readings again would fail them at
+// once: the page says when to come back instead.
+function renderRetry(
+  escapedTeacherPath: string,
+  failedCount: number,
+  reachedReadingLimit: number | undefined,
+): string {
+  if (failedCount === 0) {
+    return '';
+  }
+  if (reachedReadingLimit !== undefined) {
+    return `<p class="hint">${escapeHtml(readingLimitMessage(reachedReadingLimit))}</p>`;
+  }
+  return `<form method="post" action="${escapedTeacherPath}/${READINGS}">
   <button class="secondary">Relancer la lecture des photos en échec</button>
 </form>`;
-  const retry =
-    failedCount === 0
-      ? ''
-      : reachedReadingLimit === undefined
-        ? retryForm
-        : `<p class="hint">${escapeHtml(readingLimitMessage(reachedReadingLimit))}</p>`;
-  return `<p class="progress">${counts.join(', ')}.${refresh}</p>\n${retry}`;
 }
 
 // Gaps are shown once every photo is read: before, they are only photos
