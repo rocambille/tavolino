@@ -78,6 +78,7 @@ DELETED=$(curl -s -o /dev/null -w '%{redirect_url}' -X POST "$D/deletion")
 cat >"$folder/screens.txt" <<SCREENS
 home|$PUBLIC_URL/||
 home-after-deletion|$DELETED||
+privacy|$PUBLIC_URL/privacy||
 creation|$CREATION_LINK||
 teacher|$T||
 troupe-without-first-name|$TR||

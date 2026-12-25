@@ -61,6 +61,20 @@ html {
   text-decoration: none;
 }
 
+/* What is kept about people: at the end of every page, quiet, and still large
+   enough to touch. */
+.page-footer {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 0 1rem 1rem;
+}
+
+.page-footer a {
+  display: inline-block;
+  line-height: 2.75rem;
+  color: var(--muted);
+}
+
 /* Read by screen readers, not shown. */
 .visually-hidden {
   position: absolute;

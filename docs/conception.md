@@ -196,7 +196,9 @@ les saisit.
   accessible que par lien, et les photos que par le lien du professeur. Le
   professeur peut supprimer la pièce et tout ce qui s'y rattache.
 - Les seules données personnelles sont celles de la troupe : les prénoms, et
-  avec eux les votes, la distribution et les notes.
+  avec eux les votes, la distribution et les notes. Une page
+  « Confidentialité », reliée depuis chaque page, dit ce qui est gardé,
+  pourquoi, combien de temps, et à qui s'adresser.
 - Quand personne n'a ouvert une pièce depuis un an, sa troupe est effacée. La
   pièce, ses corrections, ses coupes et ses autres noms restent, pour qu'une
   troupe puisse la reprendre des années plus tard (décision 0009).

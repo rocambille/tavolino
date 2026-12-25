@@ -35,6 +35,7 @@ import {
   PERSONAL_LINK,
   PHOTOS,
   PLAYS,
+  PRIVACY_PATH,
   PUBLICATION,
   READINGS,
   TEACHER_LINK,
@@ -55,6 +56,7 @@ import {
   showPhotoImage,
   showPhotoPage,
 } from './photo-routes.ts';
+import { renderPrivacyPage } from './privacy-page.ts';
 import {
   addMembersFromForm,
   closeVotesOfPlay,
@@ -150,6 +152,7 @@ const ENDPOINTS: Endpoint[] = [
     status: 200,
     html: renderHomePage(deletedPlayIdOf(request)),
   })),
+  endpoint('GET', PRIVACY_PATH, () => ({ status: 200, html: renderPrivacyPage() })),
   endpoint('GET', `${CREATION_PATH}/:secret`, showCreationForm),
   endpoint('POST', `${CREATION_PATH}/:secret/${PLAYS}`, createPlayFromForm),
   endpoint('GET', TEACHER, showTeacherPage),

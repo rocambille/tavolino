@@ -7,6 +7,8 @@ export const CREATION_PATH = '/creation-links';
 export const TEACHER_PATH = '/teacher';
 export const TROUPE_PATH = '/troupe';
 export const MEMBER_PATH = '/member';
+// What is kept about people, why, how long, and whom to ask.
+export const PRIVACY_PATH = '/privacy';
 
 export const PLAYS = 'plays';
 export const TROUPE_LINK = 'troupe-link';

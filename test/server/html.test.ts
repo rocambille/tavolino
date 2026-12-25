@@ -16,6 +16,18 @@ describe('renderLayout', () => {
       /page-header/,
     );
   });
+
+  it('links every page to the privacy page, after its content', () => {
+    for (const page of [
+      renderLayout('Titre', '<p>Texte</p>'),
+      renderLayout('Titre', '<p>Texte</p>', '<header>Scènes</header>'),
+    ]) {
+      assert.match(
+        page,
+        /<\/main>\n<footer class="page-footer"><a href="\/privacy">Confidentialité<\/a><\/footer>\n<\/body>/,
+      );
+    }
+  });
 });
 
 describe('escapeHtml', () => {

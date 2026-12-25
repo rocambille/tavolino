@@ -9,9 +9,9 @@ et AA, plus les critères AA ajoutés par les WCAG 2.2. Audit du 22 décembre
 - **Vérification automatique** avec axe-core 4.14 sur chaque écran : accueil,
   création, page du professeur, pièce pour la troupe avec et sans prénom,
   votes ouverts et clos, distribution, note, correction, préparation, photo,
-  texte pour Imparato, lien personnel, messages et erreurs de formulaire. Les
-  écrans sont testés en thème clair et en thème sombre, et mis en page comme
-  sur un écran de 320 px de large.
+  texte pour Imparato, lien personnel, confidentialité, messages et erreurs
+  de formulaire. Les écrans sont testés en thème clair et en thème sombre, et
+  mis en page comme sur un écran de 320 px de large.
 - **Relecture du code** pour ce qu'un outil ne juge pas : titres, structure,
   formulaires, clavier, sens des symboles.
 
@@ -29,7 +29,8 @@ et AA, plus les critères AA ajoutés par les WCAG 2.2. Audit du 22 décembre
   clavier. Elle ne contient que les scènes : le lien « T » vers la liste des
   pièces, que les lecteurs d'écran lisent « Tavolino : vos pièces », et les
   interrupteurs des coupes et des rôles distribués sont dans l'en-tête de la
-  page, qui l'entoure. Chaque page a cet en-tête.
+  page, qui l'entoure. Chaque page a cet en-tête, et finit par un pied de
+  page qui ne contient que le lien « Confidentialité ».
 - **Passages coupés.** Les lecteurs d'écran entendent « Passage coupé » : le
   texte barré ne leur dit rien.
 - **Symboles de vote.** Dans les résumés, ❤️ est lu « J'adorerais », et non

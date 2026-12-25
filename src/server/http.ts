@@ -46,7 +46,8 @@ const BROTLI_QUALITY = 5;
 // In order of preference.
 const COMPRESSIONS = ['br', 'gzip'] as const;
 // Chrome keeps a cookie 400 days at most.
-const MEMBER_COOKIE_SECONDS = 400 * 24 * 60 * 60;
+export const MEMBER_COOKIE_DAYS = 400;
+const MEMBER_COOKIE_SECONDS = MEMBER_COOKIE_DAYS * 24 * 60 * 60;
 
 export const NOT_FOUND: Reply = { status: 404, html: renderUnknownLinkPage() };
 

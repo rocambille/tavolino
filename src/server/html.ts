@@ -1,6 +1,8 @@
 // The HTML every page shares, and the escaping that keeps texts from being
 // read as HTML.
 
+import { PRIVACY_PATH } from './paths.ts';
+
 const HTML_ESCAPES: Record<string, string> = {
   '&': '&amp;',
   '<': '&lt;',
@@ -15,7 +17,8 @@ export const HOME_LINK = '<a class="home-link" href="/" aria-label="Tavolino : v
 
 // A page with a header of its own, such as the one holding the list of
 // scenes, puts it before its main content, with a link to skip it that shows
-// on keyboard focus. Other pages get a header with the way back only.
+// on keyboard focus. Other pages get a header with the way back only. Every
+// page ends with a link to what is kept about people.
 export function renderLayout(title: string, body: string, header = ''): string {
   const headerHtml =
     header === ''
@@ -38,6 +41,7 @@ ${header}
 ${headerHtml}<main id="main">
 ${body}
 </main>
+<footer class="page-footer"><a href="${PRIVACY_PATH}">Confidentialité</a></footer>
 </body>
 </html>
 `;

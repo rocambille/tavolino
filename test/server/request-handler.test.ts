@@ -226,6 +226,34 @@ describe('web app', () => {
     assert.equal((await app.open('/troupe')).status, 404);
   });
 
+  it('tells people what is kept about them, why, how long, and whom to ask', async (context) => {
+    const app = await startApp(context);
+
+    const reply = await app.open('/privacy');
+    const page = await reply.text();
+
+    assert.equal(reply.status, 200);
+    assert.match(page, /<h1>Confidentialité<\/h1>/);
+    assert.match(page, /intérêt légitime/);
+    assert.match(page, /un an/);
+    assert.match(page, /adressez-vous à votre\s+professeur/);
+    assert.match(page, /href="https:\/\/www\.cnil\.fr\/fr\/plaintes"/);
+  });
+
+  it('keeps a member 400 days, counted again when they open the play or the votes', async (context) => {
+    const app = await startApp(context);
+    const { troupePath, cookie } = await createPlayWithMarie(app);
+    const fourHundredDays = 'Max-Age=34560000;';
+
+    const playReply = await app.open(troupePath, { headers: { cookie } });
+    const votesReply = await app.open(`${troupePath}/votes`, { headers: { cookie } });
+    const textReply = await app.open(`${troupePath}/imparato-text`, { headers: { cookie } });
+
+    assert.match(playReply.headers.get('set-cookie') ?? '', new RegExp(fourHundredDays));
+    assert.match(votesReply.headers.get('set-cookie') ?? '', new RegExp(fourHundredDays));
+    assert.equal(textReply.headers.get('set-cookie'), null);
+  });
+
   it('serves its script and style sheet', async (context) => {
     const app = await startApp(context);
 
