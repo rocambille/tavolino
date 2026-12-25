@@ -7,7 +7,7 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { dayOf, savePlayOpening } from '../adapters/dormant-plays.ts';
 import type { PhotoReader } from '../adapters/photo-reader.ts';
 import type { LiveUpdates } from './live-updates.ts';
-import { renderMessagePage } from './pages.ts';
+import { renderMessagePage, renderUnknownLinkPage } from './pages.ts';
 
 export type App = {
   database: DatabaseSync;
@@ -48,12 +48,7 @@ const COMPRESSIONS = ['br', 'gzip'] as const;
 // Chrome keeps a cookie 400 days at most.
 const MEMBER_COOKIE_SECONDS = 400 * 24 * 60 * 60;
 
-export const NOT_FOUND: Reply = {
-  status: 404,
-  html: renderMessagePage(
-    'Ce lien ne fonctionne pas, ou plus. Demandez le bon lien à votre professeur.',
-  ),
-};
+export const NOT_FOUND: Reply = { status: 404, html: renderUnknownLinkPage() };
 
 // A form the page could not have sent, or sent from a page that was out of
 // date, such as a casting row for a scene cut since.

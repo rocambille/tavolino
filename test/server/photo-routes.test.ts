@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { createCreationLink } from '../../src/adapters/creation-links.ts';
 import type { Photo } from '../../src/adapters/local-files.ts';
+import { contentHashOf } from '../../src/adapters/page-cache.ts';
 import { READING_LIMIT } from '../../src/adapters/photo-reader.ts';
-import { addPhoto, photosOf, saveReadingTime } from '../../src/adapters/photo-store.ts';
+import { addPhoto, photosOf, readPageOf, saveReadingTime } from '../../src/adapters/photo-store.ts';
 import { findPlayByTeacherSecret } from '../../src/adapters/play-store.ts';
 import { withoutJpegMetadata } from '../../src/core/jpeg.ts';
 import type { TranscribedPage } from '../../src/core/page-transcription.ts';
@@ -55,6 +56,10 @@ async function readPhoto(photo: Photo): Promise<TranscribedPage> {
 
 async function startPlayFromPhotos(context: Parameters<typeof startApp>[0]) {
   const app = await startApp(context, readPhoto);
+  return { app, teacherPath: await createPlayFromPhotos(app) };
+}
+
+async function createPlayFromPhotos(app: TestApp): Promise<string> {
   const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
   const form = new FormData();
   form.set('title', 'Molière et ses masques');
@@ -64,7 +69,7 @@ async function startPlayFromPhotos(context: Parameters<typeof startApp>[0]) {
     body: form,
   });
   const [teacherPath = ''] = (reply.headers.get('location') ?? '').split('#');
-  return { app, teacherPath };
+  return teacherPath;
 }
 
 async function sendPhotos(app: TestApp, path: string, photos: Record<string, number>) {
@@ -205,6 +210,22 @@ describe('a play read from photos', () => {
     assert.match(teacherPage, /1 photo : 0 lue, 1 en échec\./);
     assert.match(teacherPage, /Relancer la lecture/);
     assert.equal(publishReply.status, 409);
+  });
+
+  it('forgets the pages read for a deleted play, unless another play has the same photo', async (context) => {
+    const { app, teacherPath } = await startPlayFromPhotos(context);
+    const otherTeacherPath = await createPlayFromPhotos(app);
+    await sendPhotos(app, `${teacherPath}/photos`, { 'a.jpg': 1, 'b.jpg': 2 });
+    await sendPhotos(app, `${otherTeacherPath}/photos`, { 'a.jpg': 1 });
+    const hashOf = (pictureByte: number) =>
+      contentHashOf(withoutJpegMetadata(jpegOf(pictureByte)) ?? new Uint8Array());
+
+    await app.open(`${teacherPath}/deletion`, { method: 'POST' });
+
+    assert.equal(readPageOf(app.database, hashOf(2)), undefined);
+    assert.equal(readPageOf(app.database, hashOf(1))?.pageNumber, 9);
+    await app.open(`${otherTeacherPath}/deletion`, { method: 'POST' });
+    assert.equal(readPageOf(app.database, hashOf(1)), undefined);
   });
 
   it('refuses a photo past the most a play can hold', async (context) => {

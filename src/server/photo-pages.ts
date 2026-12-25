@@ -6,7 +6,7 @@ import type { StoredPhoto } from '../adapters/photo-store.ts';
 import type { PageGap } from '../core/page-order.ts';
 import type { PageKind } from '../core/page-transcription.ts';
 import { escapeHtml, renderLayout, renderOpenedLinkMark } from './html.ts';
-import { renderTeacherLinkSection } from './pages.ts';
+import { renderPlayDeletion, renderTeacherLinkSection } from './pages.ts';
 import { DELETION, IMAGE, PAGE, PHOTOS, PHOTOS_ANCHOR, PUBLICATION, READINGS } from './paths.ts';
 
 export const MAX_PAGE_TEXT_LENGTH = 20_000;
@@ -53,7 +53,8 @@ ${renderReadingProgress(photos, teacherPath, reachedReadingLimit)}
 ${renderPageGaps(pageGaps)}
 ${renderPhotoList(photos, teacherPath)}
 ${renderPublishing(photos, teacherPath)}
-</section>`,
+</section>
+${renderPlayDeletion(teacherPath)}`,
   );
 }
 

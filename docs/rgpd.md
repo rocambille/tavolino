@@ -9,7 +9,7 @@ Les mesures de sécurité de l'article 32 sont dans
 
 | Donnée | Qui la donne | Où elle est | Durée |
 |---|---|---|---|
-| Prénom d'un membre | le professeur | base | un an après la dernière ouverture de la pièce |
+| Prénom d'un membre | le professeur | base | un an après la dernière ouverture de la pièce, ou jusqu'à sa suppression |
 | Votes d'un membre | le membre | base | comme son prénom |
 | Distribution (qui joue quel rôle) | le professeur | base | comme les prénoms |
 | Notes de répétition (texte libre) | le membre | base | comme son prénom, ou jusqu'à ce qu'il les supprime |
@@ -39,6 +39,10 @@ mesure d'audience ni service tiers dans les pages.
   (décision 0009). La pièce reste, pour qu'une troupe la reprenne des années
   plus tard : son texte n'est pas une donnée personnelle. La page du
   professeur le dit. Seul le jour de la dernière ouverture est gardé.
+- **Effacement (art. 17).** Le professeur supprime la pièce depuis sa page,
+  après confirmation : membres, votes, distribution, notes, photos et liens
+  disparaissent avec elle. Les appareils qui l'avaient ouverte la retirent de
+  leur liste.
 - **Cookie et `localStorage`.** Ils servent ce que la personne demande : être
   reconnue après avoir choisi son prénom, retrouver les pièces ouvertes. Ils
   sont donc exemptés de consentement (CNIL, lignes directrices du
@@ -50,25 +54,20 @@ mesure d'audience ni service tiers dans les pages.
 
 ## À corriger
 
-1. **Aucun moyen d'effacer une pièce (art. 5.1.e et 17).** La conception dit
-   que « le professeur peut supprimer la pièce et tout ce qui s'y rattache »,
-   mais l'application ne le permet pas. Proposé : « Supprimer la pièce » sur la
-   page du professeur, qui efface aussi les membres, votes, distribution,
-   notes et photos.
-2. **Aucune information des personnes (art. 13).** Rien ne dit qui garde les
+1. **Aucune information des personnes (art. 13).** Rien ne dit qui garde les
    données, pourquoi, combien de temps, ni comment exercer ses droits.
    Proposé : une page « Confidentialité », reliée depuis chaque page, qui
    reprend le tableau ci-dessus en langage simple.
-3. **Responsable du traitement à désigner.** **[à valider]** : la troupe (ou
+2. **Responsable du traitement à désigner.** **[à valider]** : la troupe (ou
    son association) décide de ce qui est fait des données de ses membres ; le
    responsable de l'application l'héberge pour elle. Selon le choix, il faut un
    contrat de sous-traitance (art. 28) entre eux, et un contact à donner dans
    l'information.
-4. **Notes en texte libre.** Un membre peut y écrire une donnée sensible
+3. **Notes en texte libre.** Un membre peut y écrire une donnée sensible
    (santé, par exemple : « absent pour mon opération »). Proposé : une phrase
    sous le champ, qui rappelle que la note est lue par la troupe une fois
    partagée et qu'elle ne doit pas contenir d'informations de santé.
-5. **Destinataire des liens de création gardé pour toujours.** Il disparaîtra
+4. **Destinataire des liens de création gardé pour toujours.** Il disparaîtra
    avec la commande qui retire un lien de création (voir
    [securite.md](securite.md)).
 

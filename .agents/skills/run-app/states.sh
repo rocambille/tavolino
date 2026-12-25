@@ -70,8 +70,14 @@ if curl -s "$P" | grep -q 'en attente'; then
 fi
 PH=$PUBLIC_URL$(curl -s "$P" | grep -o '/teacher/[A-Za-z0-9_-]*/photos/[0-9]*' | head -1)
 
+# A play deleted at once: the home page then says so.
+D=$(curl -s -o /dev/null -w '%{redirect_url}' --form-string 'title=Supprimée' \
+  "$CREATION_LINK/plays" | sed 's/#.*//')
+DELETED=$(curl -s -o /dev/null -w '%{redirect_url}' -X POST "$D/deletion")
+
 cat >"$folder/screens.txt" <<SCREENS
 home|$PUBLIC_URL/||
+home-after-deletion|$DELETED||
 creation|$CREATION_LINK||
 teacher|$T||
 troupe-without-first-name|$TR||

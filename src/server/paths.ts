@@ -35,6 +35,9 @@ export const CHANGES = 'changes';
 
 // Added to an address once its form is saved, to say so on the page.
 export const SAVED_PARAMETER = 'saved';
+// On the home page, once a play is deleted: its id, for the device to forget
+// its links.
+export const DELETED_PLAY_PARAMETER = 'deleted-play';
 // On the casting page: the roles already cast are hidden.
 export const HIDE_CAST_PARAMETER = 'hide-cast';
 // The switch that hides what is cast is submitted with this form, to keep

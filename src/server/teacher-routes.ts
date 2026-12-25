@@ -16,6 +16,7 @@ import {
   closeVotes,
   createPlay,
   deleteCut,
+  deletePlay,
   findPlayByTeacherSecret,
   reopenVotes,
   replaceTeacherSecret,
@@ -45,7 +46,9 @@ import {
   anchorOf,
   CASTING,
   CREATION_PATH,
+  DELETED_PLAY_PARAMETER,
   HIDE_CAST_PARAMETER,
+  HOME_PATH,
   MEMBER_PATH,
   PHOTOS_ANCHOR,
   SAVED_PARAMETER,
@@ -97,6 +100,18 @@ export async function createPlayFromForm({ app, secret, request }: Route): Promi
   }
   const { teacherSecret } = createPlay(app.database, { title, structure, cutIds });
   return redirect(`${TEACHER_PATH}/${teacherSecret}`);
+}
+
+// The play goes for everyone, with everything attached. Its open pages stop
+// following it, and the device that deleted it forgets its links.
+export function deleteWholePlay({ app, secret }: Route): Reply {
+  const play = findPlayByTeacherSecret(app.database, secret);
+  if (play === undefined) {
+    return NOT_FOUND;
+  }
+  deletePlay(app.database, play.id);
+  app.liveUpdates.notify(play.id);
+  return redirect(`${HOME_PATH}?${DELETED_PLAY_PARAMETER}=${play.id}`);
 }
 
 export function showTeacherPage({ app, secret }: Route): Reply {

@@ -83,6 +83,17 @@ if (openedLinkMark) {
   keepOpenedLink(openedLinkMark);
 }
 
+// A deleted play, or a link that leads nowhere, leaves the device's list.
+const deletedPlayMark = document.querySelector('[data-deleted-play]');
+if (deletedPlayMark) {
+  const { deletedPlay } = deletedPlayMark.dataset;
+  saveOpenedLinks(openedLinks().filter((link) => link.playId !== deletedPlay));
+}
+if (document.querySelector('[data-unknown-link]')) {
+  const path = window.location.pathname;
+  saveOpenedLinks(openedLinks().filter((link) => link.path !== path));
+}
+
 const openedLinksList = document.querySelector('[data-opened-links]');
 if (openedLinksList) {
   listOpenedLinks(openedLinksList);
@@ -330,8 +341,9 @@ function followChanges(address) {
       if (reply.ok) {
         drawPlay(new DOMParser().parseFromString(await reply.text(), 'text/html'));
       } else {
-        // A replaced link no longer opens the play.
+        // A replaced link, or a deleted play, no longer opens the play.
         changes.close();
+        delete document.documentElement.dataset.following;
       }
     } catch {
       // Offline: the page asks again once it reconnects.

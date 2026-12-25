@@ -53,6 +53,27 @@ export function createPlay(
   }
 }
 
+// Everything attached to the play goes with it, through the tables'
+// cascades, and so do the pages read from its photos, unless a photo of
+// another play still has them: they are the book's text.
+export function deletePlay(database: DatabaseSync, playId: number): void {
+  database.exec('BEGIN');
+  try {
+    database
+      .prepare(
+        `DELETE FROM read_pages
+         WHERE content_hash IN (SELECT content_hash FROM photos WHERE play_id = ?)
+         AND content_hash NOT IN (SELECT content_hash FROM photos WHERE play_id <> ?)`,
+      )
+      .run(playId, playId);
+    database.prepare('DELETE FROM plays WHERE id = ?').run(playId);
+    database.exec('COMMIT');
+  } catch (error) {
+    database.exec('ROLLBACK');
+    throw error;
+  }
+}
+
 // Cutting what is already cut changes nothing.
 export function saveCut(database: DatabaseSync, playId: number, sceneOrBlockId: number): void {
   database

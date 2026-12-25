@@ -129,12 +129,27 @@ ${renderChangesMark(teacherPath)}
 ${renderTeacherLinkSection(teacherPath, teacherLink)}
 ${renderMembersSection({ members, teacherPath })}
 ${renderPhotosSection(teacherPath, photoIds)}
+${renderPlayDeletion(teacherPath)}
 <p>«&nbsp;Couper&nbsp;» retire une scène ou une réplique de la version adaptée. Le texte
 d’origine est gardé : «&nbsp;Rétablir&nbsp;» la remet en place.</p>
 ${renderImparatoLinks(teacherPath)}
 ${renderPlay(play.structure, { cutIds: play.cutIds, teacherPath, shownNotes })}`,
     renderContents(play.structure, { cutIds: play.cutIds }),
   );
+}
+
+// The teacher may delete the play and everything attached to it.
+export function renderPlayDeletion(teacherPath: string): string {
+  const confirmation =
+    'La pièce sera supprimée pour tous, avec sa troupe, ses votes, sa distribution, ses notes et ses photos. Ce n’est pas réversible. Continuer ?';
+  return `<section class="deletion">
+<h2>Supprimer la pièce</h2>
+<p>La pièce disparaît pour tous, avec tout ce qui s’y rattache : ses liens ne
+fonctionneront plus.</p>
+<form method="post" action="${escapeHtml(teacherPath)}/${DELETION}" data-confirm="${confirmation}">
+  <button class="secondary">Supprimer la pièce</button>
+</form>
+</section>`;
 }
 
 export function renderTeacherLinkSection(teacherPath: string, teacherLink: string): string {
@@ -321,17 +336,31 @@ function correctedTextOf(target: Scene | Block): string {
 }
 
 // The plays opened on this device, listed by the page's script from what it
-// kept. The server knows nothing of them.
-export function renderHomePage(): string {
+// kept. The server knows nothing of them, except the play just deleted.
+export function renderHomePage(deletedPlayId?: number): string {
+  const deletion =
+    deletedPlayId === undefined
+      ? ''
+      : `<p class="message" role="status" data-deleted-play="${deletedPlayId}">La pièce est supprimée, avec sa troupe, ses votes, sa distribution, ses notes et ses photos.</p>\n`;
   return renderLayout(
     'Tavolino',
     `<h1>Tavolino</h1>
-<h2>Vos pièces</h2>
+${deletion}<h2>Vos pièces</h2>
 <ul class="opened-links" data-opened-links></ul>
 <p class="no-opened-link">Les pièces que vous ouvrez sur cet appareil apparaîtront
 ici. Pour ouvrir une pièce, touchez le lien reçu sur WhatsApp.</p>
 <p class="hint">Cette liste reste sur cet appareil, dans ce navigateur. Sur un
 appareil que d’autres utilisent, retirez-en le lien du professeur.</p>`,
+  );
+}
+
+// The page's script forgets a link that leads nowhere, from the device's
+// list of plays: deleted, or replaced.
+export function renderUnknownLinkPage(): string {
+  return renderLayout(
+    'Tavolino',
+    `<h1>Tavolino</h1>
+<p class="message" data-unknown-link>Ce lien ne fonctionne pas, ou plus. Demandez le bon lien à votre professeur.</p>`,
   );
 }
 

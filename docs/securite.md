@@ -19,7 +19,8 @@ code et sur l'application lancée (`run-app`).
   (décision 0001), et chaque route le vérifie. Chaque identifiant d'une adresse
   ou d'un formulaire (passage, membre, photo, note, autre nom) est cherché dans
   la pièce du lien : un identifiant d'une autre pièce donne « lien qui ne
-  fonctionne pas ». Seul l'auteur d'une note la change. Une requête GET ne
+  fonctionne pas ». Seul l'auteur d'une note la change. Seul le lien du
+  professeur supprime la pièce, après confirmation. Une requête GET ne
   change rien.
 - **Secrets (A02, A07).** 128 bits tirés par `crypto.randomBytes` : ni
   devinables, ni attaquables par force brute. Liens de création, du professeur
@@ -53,7 +54,8 @@ code et sur l'application lancée (`run-app`).
   remplacements et photos supprimées compris, et Claude
   lit au plus 300 photos en 24 heures pour toutes les pièces : 15 à 30 dollars
   par jour au plus (estimation : la consommation n'est pas mesurée), même si un
-  lien de création ou de professeur fuit.
+  lien de création ou de professeur fuit. Supprimer une pièce ne rend
+  aucune lecture : elles sont comptées hors de toute pièce.
 
 ## Risques acceptés
 

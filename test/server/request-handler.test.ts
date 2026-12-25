@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { saveCasting } from '../../src/adapters/casting-store.ts';
 import { createCreationLink } from '../../src/adapters/creation-links.ts';
 import {
   dayOf,
@@ -7,7 +8,15 @@ import {
   savePlayOpening,
 } from '../../src/adapters/dormant-plays.ts';
 import { membersOf } from '../../src/adapters/member-store.ts';
-import { findPlayByTeacherSecret } from '../../src/adapters/play-store.ts';
+import { addPhoto } from '../../src/adapters/photo-store.ts';
+import {
+  closeVotes,
+  findPlayByTeacherSecret,
+  saveAlias,
+  saveCut,
+} from '../../src/adapters/play-store.ts';
+import { saveRehearsalNote } from '../../src/adapters/rehearsal-note-store.ts';
+import { saveVote } from '../../src/adapters/vote-store.ts';
 import type { TestApp } from './test-app.ts';
 import { startApp } from './test-app.ts';
 
@@ -769,5 +778,87 @@ describe('dormant plays', () => {
     assert.deepEqual(membersAfterOpening, [1, 1, 1, 1]);
     assert.equal(membersOf(app.database, play.id).length, 0);
     assert.match(teacherPage, /Si personne n’ouvre la pièce pendant un an, Tavolino efface/);
+  });
+});
+
+// The tables that hold something of a play, with its own rows.
+const PLAY_TABLES = [
+  'plays',
+  'cuts',
+  'members',
+  'votes',
+  'castings',
+  'rehearsal_notes',
+  'aliases',
+  'vote_closings',
+  'photos',
+  'received_photo_counts',
+  'play_openings',
+];
+
+function rowCountsOf(app: TestApp): Record<string, unknown> {
+  return Object.fromEntries(
+    PLAY_TABLES.map((table) => [
+      table,
+      app.database.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get()?.count,
+    ]),
+  );
+}
+
+describe('play deletion', () => {
+  it('deletes the play with everything attached, and its links stop working', async (context) => {
+    const app = await startApp(context);
+    const { teacherPath, troupePath } = await createPlayWithMarie(app);
+    const play = findPlayByTeacherSecret(app.database, teacherPath.split('/').at(-1) ?? '');
+    const [marie] = play ? membersOf(app.database, play.id) : [];
+    assert.ok(play && marie);
+    saveCut(app.database, play.id, 1);
+    saveVote(app.database, { memberId: marie.id, sceneId: 1, character: undefined, level: 'love' });
+    saveCasting(app.database, play.id, {
+      sceneId: undefined,
+      character: 'Molière',
+      memberId: marie.id,
+    });
+    saveRehearsalNote(app.database, {
+      memberId: marie.id,
+      sceneOrBlockId: 2,
+      text: 'Plus fort.',
+      isShared: false,
+    });
+    saveAlias(app.database, play.id, { name: 'Le comédien', characters: ['Molière'] });
+    closeVotes(app.database, play.id);
+    addPhoto(app.database, play.id, { name: 'a.jpg', bytes: new Uint8Array([0xff, 0xd8]) });
+    const filledTables = Object.entries(rowCountsOf(app)).filter(([, count]) => count === 0);
+
+    const teacherPage = await (await app.open(teacherPath)).text();
+    const fromTroupe = await app.open(`${troupePath}/deletion`, { method: 'POST' });
+    const reply = await app.open(`${teacherPath}/deletion`, { method: 'POST' });
+    const homePage = await (await app.open(reply.headers.get('location') ?? '')).text();
+    const statuses = await Promise.all(
+      [teacherPath, troupePath].map(async (path) => (await app.open(path)).status),
+    );
+    const again = await app.open(`${teacherPath}/deletion`, { method: 'POST' });
+
+    assert.deepEqual(filledTables, [], 'Each table holds something of the play before.');
+    assert.match(teacherPage, /<h2>Supprimer la pièce<\/h2>/);
+    assert.equal(fromTroupe.status, 404);
+    assert.equal(reply.status, 303);
+    assert.equal(reply.headers.get('location'), `/?deleted-play=${play.id}`);
+    assert.match(homePage, new RegExp(`data-deleted-play="${play.id}"`));
+    assert.match(homePage, /La pièce est supprimée/);
+    assert.deepEqual(statuses, [404, 404]);
+    assert.deepEqual(
+      Object.values(rowCountsOf(app)),
+      PLAY_TABLES.map(() => 0),
+    );
+    assert.equal(again.status, 404);
+  });
+
+  it('marks a link that leads nowhere, for the device to forget it', async (context) => {
+    const app = await startApp(context);
+
+    const page = await (await app.open('/troupe/unknown-secret')).text();
+
+    assert.match(page, /data-unknown-link/);
   });
 });

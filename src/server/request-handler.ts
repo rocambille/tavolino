@@ -20,6 +20,7 @@ import {
   CHANGES,
   CREATION_PATH,
   CUTS,
+  DELETED_PLAY_PARAMETER,
   DELETION,
   HOME_PATH,
   IDENTITY,
@@ -59,6 +60,7 @@ import {
   closeVotesOfPlay,
   createPlayFromForm,
   cut,
+  deleteWholePlay,
   removeMemberOfTroupe,
   reopenVotesOfPlay,
   replaceTeacherLink,
@@ -144,12 +146,16 @@ const TEACHER = `${TEACHER_PATH}/:secret`;
 const TROUPE = `${TROUPE_PATH}/:secret`;
 
 const ENDPOINTS: Endpoint[] = [
-  endpoint('GET', HOME_PATH, () => ({ status: 200, html: renderHomePage() })),
+  endpoint('GET', HOME_PATH, ({ request }) => ({
+    status: 200,
+    html: renderHomePage(deletedPlayIdOf(request)),
+  })),
   endpoint('GET', `${CREATION_PATH}/:secret`, showCreationForm),
   endpoint('POST', `${CREATION_PATH}/:secret/${PLAYS}`, createPlayFromForm),
   endpoint('GET', TEACHER, showTeacherPage),
   endpoint('POST', `${TEACHER}/${TROUPE_LINK}`, replaceTroupeLink),
   endpoint('POST', `${TEACHER}/${TEACHER_LINK}`, replaceTeacherLink),
+  endpoint('POST', `${TEACHER}/${DELETION}`, deleteWholePlay),
   endpoint('POST', `${TEACHER}/${CUTS}/:id`, cut),
   endpoint('POST', `${TEACHER}/${CUTS}/:id/${DELETION}`, restore),
   endpoint('GET', `${TEACHER}/${PASSAGES}/:id`, showCorrectionForm),
@@ -256,6 +262,13 @@ function methodNotAllowed(methods: Method[]): Reply {
     html: renderMessagePage('Cette adresse ne s’ouvre pas ainsi. Revenez à la page précédente.'),
     allow: allowed.join(', '),
   };
+}
+
+// Returns undefined unless the address names a deleted play by its id.
+function deletedPlayIdOf(request: IncomingMessage): number | undefined {
+  const { searchParams } = new URL(request.url ?? '/', 'http://localhost');
+  const id = Number(searchParams.get(DELETED_PLAY_PARAMETER) ?? '');
+  return Number.isInteger(id) && id > 0 ? id : undefined;
 }
 
 function followChanges(play: StoredPlay | undefined): Reply | ChangeStream {
