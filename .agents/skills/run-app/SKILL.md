@@ -105,15 +105,25 @@ own WebSocket, nothing to install). It lays the page out on a phone's
 screen, 360 × 740 by default, keeps it open while curl changes the play,
 follows a form to the page it leads to, and takes real screenshots, which
 you can then look at. Write a script in the scratch folder, and run it from
-the project's folder:
+the project's folder with the run's folder alone
+(`node <script> <scratch folder>/run-1`):
 
 ```js
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
 const { openPage } = await import(`${process.cwd()}/.agents/skills/run-app/browser.js`);
 
-const [troupeUrl, teacherUrl, folder] = process.argv.slice(2);
-const page = await openPage(troupeUrl, folder); // { width, height } to change
+// The addresses come from screens.txt: the script runs again with the
+// folder alone, even once the line that started it is lost.
+const [folder] = process.argv.slice(2);
+const screens = new Map(
+  readFileSync(`${folder}/screens.txt`, 'utf8')
+    .trim()
+    .split('\n')
+    .map((line) => line.split('|')),
+);
+const page = await openPage(screens.get('troupe'), folder); // { width, height } to change
 try {
   await page.screenshot(`${folder}/before.png`);
   // Ready to see the change before making it: events, not delays. The page
@@ -131,7 +141,7 @@ try {
         resolve(notice.textContent);
       }
     }).observe(document.body, { childList: true, subtree: true })); 'watching'`);
-  execFileSync('curl', ['-s', '-o', '/dev/null', '-X', 'POST', `${teacherUrl}/cuts/332`]);
+  execFileSync('curl', ['-s', '-o', '/dev/null', '-X', 'POST', `${screens.get('teacher')}/cuts/332`]);
   console.log(await page.evaluate('window.updated'));
 } finally {
   await page.close(); // Node cannot kill the snap Chromium: it is asked to close
@@ -145,6 +155,11 @@ try {
   error. An expression whose value is a promise waits for it: to set a wait
   up for later, end the expression with another value (`'watching'` above).
   Measure positions with `getBoundingClientRect()`.
+- Every wait has a limit, 30 s unless `evaluate(expression, { seconds })`
+  says otherwise, and fails naming what it waited for. A wait that runs out
+  is a finding: look at the page before the script. A page once kept
+  `data-following` after closing its stream, and a script waiting for the
+  mark to go hung two minutes without a word.
 - `navigateBy(expression)` runs an expression that leads to another page
   (`form.requestSubmit()`, a link clicked) and waits until it has loaded:
   that is how a refused form shows what its reply really looks like.
@@ -261,9 +276,14 @@ WCAG 2.2 A and AA (what RGAA 4.1 checks), free:
   ResizeObserver or a `hashchange` says when it is done.
 - Before trusting a clean result, look at a page it saved
   (`<folder>/audit/pages/`): an address with a wrong id audits a 404 page.
+  A count lower than a fresh run's means screens went missing.
   A dark-mode contrast failure against `#ffffff` means the page lost its
   own background (`html { background: Canvas }`), not that a colour is
   wrong.
+- A script that deletes or replaces something (a play, a link) runs on a
+  run of its own, and the audit on a fresh one: after a script deleted the
+  main play, the audit said « 45 of 45 screens pass » where a fresh run
+  had 53.
 - What axe cannot judge is listed in `docs/accessibilite.md`: screen
   readers, the whole keyboard path, enlarged text. Say so in the report.
 

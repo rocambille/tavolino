@@ -6,6 +6,7 @@
 //   const { openPage } = await import(`${process.cwd()}/.agents/skills/run-app/browser.js`);
 //   const page = await openPage(url, folder);           // 360 × 740 by default
 //   await page.evaluate('document.title');              // any expression, awaited
+//   await page.evaluate(waitingExpression, { seconds: 60 }); // 30 s by default
 //   await page.navigateBy(`document.forms[0].requestSubmit()`); // the next page loaded
 //   await page.screenshot(`${folder}/page.png`);        // what is on the screen
 //   await page.close();                                  // always, in a finally
@@ -54,12 +55,12 @@ export async function openPage(url, folder, { width = 360, height = 740 } = {}) 
     mobile: true,
   });
 
-  const evaluate = async (expression) => {
-    const { result, exceptionDetails } = await call('Runtime.evaluate', {
+  const evaluate = async (expression, { seconds = 30 } = {}) => {
+    const { result, exceptionDetails } = await within(
+      seconds,
       expression,
-      awaitPromise: true,
-      returnByValue: true,
-    });
+      call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }),
+    );
     if (exceptionDetails) {
       throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
     }
@@ -69,7 +70,7 @@ export async function openPage(url, folder, { width = 360, height = 740 } = {}) 
   const loadedBy = async (cause) => {
     const isLoaded = nextEvent('Page.loadEventFired');
     await cause();
-    await isLoaded;
+    await within(30, 'the next page to load', isLoaded);
   };
   await loadedBy(() => call('Page.navigate', { url }));
 
@@ -84,6 +85,24 @@ export async function openPage(url, folder, { width = 360, height = 740 } = {}) 
     },
     close,
   };
+}
+
+// Every wait has a limit, and says what it waited for when it runs out: a
+// wait that never ends is a finding. A page once kept data-following after
+// closing its stream, and a script waiting for the mark to go hung silently.
+async function within(seconds, waitedFor, promise) {
+  let timer;
+  const outOfTime = new Promise((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`Still waiting after ${seconds} s for: ${waitedFor}`)),
+      seconds * 1000,
+    );
+  });
+  try {
+    return await Promise.race([promise, outOfTime]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 // Chromium writes "DevTools listening on ws://…" once it is ready.
