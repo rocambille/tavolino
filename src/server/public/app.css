@@ -298,23 +298,25 @@ select {
   max-height: 80vh;
   overflow-y: auto;
   margin: 0 auto;
-  padding: 0.75rem 1rem;
+  /* No room above: the first row is as tall as a touch target already. */
+  padding: 0 1rem 0.75rem;
   background: Canvas;
   border-bottom: 1px solid #8888;
 }
 
-/* In the corner of the menu, before the scene being read. */
+/* In the corner of the menu, before the scene being read, on the first row,
+   which is as tall as the T is to touch. */
 .contents .home-link {
   position: absolute;
-  top: 0.5rem;
+  top: 0;
   left: 0.5rem;
-  min-width: 2rem;
-  line-height: 2rem;
   text-align: center;
 }
 
 .contents summary {
-  margin-left: 1.75rem;
+  /* Clear of the T. */
+  margin-left: var(--touch-target);
+  line-height: var(--touch-target);
   cursor: pointer;
   font-weight: bold;
   /* It names the scene being read, on one line. */
