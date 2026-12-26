@@ -7,6 +7,14 @@
   --own: #1f66b8;
   --error: #b3261e;
   --warning: #8a4500;
+  /* The reading column, which the header, the scene menu and the footer line
+     up with. */
+  --column-width: 40rem;
+  /* Large enough to touch. */
+  --touch-target: 2.75rem;
+  /* Room left under what a scroll brings into view, clear of the bars that
+     stay at the bottom of the screen. */
+  --bottom-bar-clearance: 4.5rem;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -27,7 +35,7 @@
 html {
   background: Canvas;
   color: CanvasText;
-  scroll-padding: var(--contents-height, 3.5rem) 0 4.5rem;
+  scroll-padding: var(--contents-height, 3.5rem) 0 var(--bottom-bar-clearance);
 }
 
 /* Shown only when reached with the keyboard, above the scene menu. */
@@ -47,15 +55,15 @@ html {
 /* The way back to the list of plays: on every page, without asking for
    attention, and still large enough to touch. */
 .page-header {
-  max-width: 40rem;
+  max-width: var(--column-width);
   margin: 0 auto;
   padding: 0 1rem;
 }
 
 .home-link {
   display: inline-block;
-  min-width: 2.75rem;
-  line-height: 2.75rem;
+  min-width: var(--touch-target);
+  line-height: var(--touch-target);
   color: var(--muted);
   font-weight: bold;
   text-decoration: none;
@@ -64,14 +72,14 @@ html {
 /* What is kept about people: at the end of every page, quiet, and still large
    enough to touch. */
 .page-footer {
-  max-width: 40rem;
+  max-width: var(--column-width);
   margin: 0 auto;
   padding: 0 1rem 1rem;
 }
 
 .page-footer a {
   display: inline-block;
-  line-height: 2.75rem;
+  line-height: var(--touch-target);
   color: var(--muted);
 }
 
@@ -86,7 +94,7 @@ html {
 }
 
 main {
-  max-width: 40rem;
+  max-width: var(--column-width);
   margin: 0 auto;
   padding: 1rem;
 }
@@ -285,7 +293,8 @@ select {
   top: 0;
   z-index: 1;
   box-sizing: border-box;
-  max-width: 42rem;
+  /* The column, and the menu's padding on each side. */
+  max-width: calc(var(--column-width) + 2rem);
   max-height: 80vh;
   overflow-y: auto;
   margin: 0 auto;
