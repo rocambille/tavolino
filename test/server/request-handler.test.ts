@@ -349,7 +349,7 @@ describe('web app', () => {
     assert.equal(secondPick.status, 409);
     assert.match(
       await secondPick.text(),
-      /<strong>Marie<\/strong> est déjà choisi sur un autre appareil.<\/p>\n<p>Si c’est vous, sur cet appareil-là, ouvrez la pièce, puis\n«&nbsp;Utiliser un autre appareil&nbsp;» et «&nbsp;M’envoyer mon lien personnel&nbsp;»./,
+      /<strong>Marie<\/strong> est déjà choisi sur un autre appareil.<\/p>\n<p>Si c’est vous, sur cet appareil-là, ouvrez la pièce, puis\n«&nbsp;Utiliser un autre appareil&nbsp;» et «&nbsp;M’envoyer mon lien personnel&nbsp;»\n\(ou «&nbsp;Copier mon lien personnel&nbsp;»\)./,
     );
     assert.match(
       otherDevicePage,
@@ -411,7 +411,7 @@ describe('web app', () => {
     assert.match(
       newDevicePlay,
       new RegExp(
-        `<summary>Utiliser un autre appareil<\\/summary>[\\s\\S]*data-share="[^"]*${personalPath}">M’envoyer mon lien personnel`,
+        `<summary>Utiliser un autre appareil<\\/summary>[\\s\\S]*data-share="[^"]*${personalPath}" data-copy-label="Copier mon lien personnel">M’envoyer mon lien personnel`,
       ),
     );
   });

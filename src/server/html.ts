@@ -55,9 +55,11 @@ export function renderOpenedLinkMark({ playId, title, kind }: OpenedLink): strin
   return `<span hidden data-opened-link="${kind}" data-play-id="${playId}" data-title="${escapeHtml(title)}"></span>`;
 }
 
-export function renderLink(link: string, shareLabel: string): string {
+// The button opens the phone's share menu; where there is none, the page's
+// script gives it the copy label, which says what it does there.
+export function renderLink(link: string, shareLabel: string, copyLabel: string): string {
   return `<input class="link-text" value="${escapeHtml(link)}" readonly aria-label="Lien">
-  <button data-share="${escapeHtml(link)}">${escapeHtml(shareLabel)}</button>`;
+  <button data-share="${escapeHtml(link)}" data-copy-label="${escapeHtml(copyLabel)}">${escapeHtml(shareLabel)}</button>`;
 }
 
 const FORM_ERROR_ID = 'form-error';

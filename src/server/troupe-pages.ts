@@ -110,7 +110,7 @@ export function renderPersonalLinkPage({
     `<h1>Lien personnel de ${escapeHtml(firstName)}</h1>
 <p>Envoyez ce lien à ${escapeHtml(firstName)} seulement : il permet de voter et de
 prendre des notes en son nom. Il ne sera plus affiché ici.</p>
-${renderLink(personalLink, 'Partager ce lien')}
+${renderLink(personalLink, 'Partager ce lien', 'Copier ce lien')}
 <p><a href="${escapeHtml(teacherPath)}#${TROUPE_ANCHOR}">Retour à la pièce</a></p>`,
   );
 }
@@ -136,8 +136,8 @@ export function renderTakenFirstNamePage({
     `<h1>${escapeHtml(title)}</h1>
 <p><strong>${escapeHtml(firstName)}</strong> est déjà choisi sur un autre appareil.</p>
 <p>Si c’est vous, sur cet appareil-là, ouvrez la pièce, puis
-«&nbsp;Utiliser un autre appareil&nbsp;» et «&nbsp;M’envoyer mon lien personnel&nbsp;».
-Ouvrez ensuite ce lien ici : cet appareil sera aussi le vôtre.</p>
+«&nbsp;Utiliser un autre appareil&nbsp;» et «&nbsp;M’envoyer mon lien personnel&nbsp;»
+(ou «&nbsp;Copier mon lien personnel&nbsp;»). Ouvrez ensuite ce lien ici : cet appareil sera aussi le vôtre.</p>
 <p>Si vous n’avez plus cet appareil, demandez un nouveau lien personnel à votre
 professeur.</p>
 <p><a href="${escapeHtml(playPath)}#${IDENTITY_ANCHOR}">Retour</a></p>`,
@@ -275,7 +275,7 @@ export function renderOtherDevice(personalLink: string): string {
   <summary>Utiliser un autre appareil</summary>
   <p>Ouvrez-y votre lien personnel : vous y retrouverez votre prénom, vos votes et vos notes.
   Gardez-le pour vous : il permet d’agir en votre nom.</p>
-  ${renderLink(personalLink, 'M’envoyer mon lien personnel')}
+  ${renderLink(personalLink, 'M’envoyer mon lien personnel', 'Copier mon lien personnel')}
 </details>`;
 }
 

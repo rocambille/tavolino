@@ -120,7 +120,7 @@ ${renderChangesMark(teacherPath)}
 <section class="link">
   <h2>Le lien de la troupe</h2>
   <p>À coller dans le groupe WhatsApp de la troupe. Il permet de lire la pièce.</p>
-  ${renderLink(troupeLink, 'Partager le lien de la troupe')}
+  ${renderLink(troupeLink, 'Partager le lien de la troupe', 'Copier le lien de la troupe')}
   <form method="post" action="${escapeHtml(teacherPath)}/${TROUPE_LINK}"
     data-confirm="L’ancien lien de la troupe cessera de fonctionner. Continuer ?">
     <button class="secondary">Remplacer le lien de la troupe</button>
@@ -157,7 +157,7 @@ export function renderTeacherLinkSection(teacherPath: string, teacherLink: strin
   <h2>Votre lien de professeur</h2>
   <p><strong>Ne le partagez pas :</strong> il permet de tout faire sur la pièce.
   Envoyez-le-vous maintenant pour ne pas le perdre.</p>
-  ${renderLink(teacherLink, 'M’envoyer ce lien')}
+  ${renderLink(teacherLink, 'M’envoyer ce lien', 'Copier ce lien')}
   <form method="post" action="${escapeHtml(teacherPath)}/${TEACHER_LINK}"
     data-confirm="Ce lien cessera de fonctionner, et vous devrez garder le nouveau. Continuer ?">
     <button class="secondary">Remplacer mon lien</button>

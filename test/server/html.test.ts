@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { escapeHtml, renderLayout } from '../../src/server/html.ts';
+import { escapeHtml, renderLayout, renderLink } from '../../src/server/html.ts';
 
 describe('renderLayout', () => {
   it('leads back to the list of plays above the content of a page without a menu', () => {
@@ -27,6 +27,15 @@ describe('renderLayout', () => {
         /<\/main>\n<footer class="page-footer"><a href="\/privacy">Confidentialité<\/a><\/footer>\n<\/body>/,
       );
     }
+  });
+});
+
+describe('renderLink', () => {
+  it('says what the button does where there is no share menu', () => {
+    assert.match(
+      renderLink('https://tavolino.example/troupe/x', 'Partager le lien', 'Copier le lien'),
+      /<button data-share="https:\/\/tavolino.example\/troupe\/x" data-copy-label="Copier le lien">Partager le lien<\/button>/,
+    );
   });
 });
 

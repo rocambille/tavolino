@@ -1,5 +1,5 @@
 // Shares a link through the phone's share menu (WhatsApp included), or copies
-// it where there is no such menu; copies the text for Imparato; asks before
+// it where there is no such menu, and says so on its button; copies the text for Imparato; asks before
 // replacing a link; sends photos one at a time, made smaller; shows in the
 // list of scenes the one being read; and draws the play again when it
 // changes.
@@ -18,6 +18,8 @@ const LINK_KIND_LABELS = {
 // The size of the WhatsApp photos the reading was tested on.
 const PHOTO_LONG_SIDE = 1600;
 const PHOTO_QUALITY = 0.85;
+
+labelShareButtons(document);
 
 document.addEventListener('click', (event) => {
   const shareButton = event.target.closest('[data-share]');
@@ -104,6 +106,16 @@ for (const form of document.querySelectorAll('form[data-photos]')) {
     event.preventDefault();
     sendPhotos(form);
   });
+}
+
+// Without a share menu, a share button copies the link: its label says so.
+function labelShareButtons(root) {
+  if (navigator.share) {
+    return;
+  }
+  for (const button of root.querySelectorAll('[data-copy-label]')) {
+    button.textContent = button.dataset.copyLabel;
+  }
 }
 
 // Sharing and copying need HTTPS. Without it, the link is selected, ready to
@@ -374,7 +386,12 @@ function followChanges(address) {
 function drawPlay(newDocument) {
   const main = document.querySelector('main');
   const newMain = newDocument.querySelector('main');
-  if (newMain === null || newMain.innerHTML === main.innerHTML) {
+  if (newMain === null) {
+    return;
+  }
+  // Labelled as the page is, so that an unchanged play is not drawn again.
+  labelShareButtons(newMain);
+  if (newMain.innerHTML === main.innerHTML) {
     return;
   }
   const readPassage = passageAtTop(main);
