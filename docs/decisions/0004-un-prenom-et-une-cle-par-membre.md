@@ -49,3 +49,7 @@ un lien ne change jamais rien.
 Reste à vérifier, en ouvrant le lien de la troupe depuis WhatsApp sur iPhone
 et sur Android, que le cookie survit à la fermeture de WhatsApp. Sinon, le
 lien personnel reste le recours.
+
+Vérifié sur iPhone le 27 décembre 2026 (iPhone 7, iOS 15.8) : WhatsApp ouvre
+le lien dans le navigateur par défaut, ici Firefox, et le prénom y est encore
+reconnu après avoir fermé WhatsApp et Firefox. Reste Android.

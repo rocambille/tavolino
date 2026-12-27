@@ -235,9 +235,11 @@ function keepOpenedLink(mark) {
   saveOpenedLinks([link, ...otherLinks]);
 }
 
-// The most recently opened first. Texts go in as text, never as HTML.
+// The most recently opened first. Texts go in as text, never as HTML. Not
+// toSorted: Safari before iOS 16 lacks it, and the list then stayed empty
+// on an iPhone 7.
 function listOpenedLinks(list) {
-  const links = openedLinks().toSorted((first, second) => second.openedAt - first.openedAt);
+  const links = openedLinks().sort((first, second) => second.openedAt - first.openedAt);
   list.replaceChildren(
     ...links.map((link) => {
       const item = document.createElement('li');

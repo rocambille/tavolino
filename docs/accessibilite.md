@@ -71,3 +71,21 @@ Un outil ne remplace pas ces essais :
 - le parcours complet au clavier sur ordinateur ;
 - le texte agrandi à 200 % dans les réglages du téléphone ;
 - le partage d'un lien, par le menu du téléphone, avec un lecteur d'écran.
+
+### Essayé le 27 décembre 2026
+
+Sur un iPhone 7 (iOS 15.8), dont Firefox est le navigateur par défaut, avec
+la pièce de la troupe :
+
+- VoiceOver annonce le T « Tavolino vos pièces », lien, dans la
+  bannière ; « Aller à une scène » dans la navigation
+  « Scènes » ; « M’envoyer mon lien personnel », bouton.
+- La taille du texte réglée dans le téléphone agrandit le texte de
+  WhatsApp, pas celui des pages web dans Firefox. Le zoom de Firefox ne gêne
+  pas la lecture.
+- La liste « Vos pièces » restait vide : le script y utilisait une
+  fonction qu'iOS n'a qu'à partir de la version 16. Corrigé.
+
+Restent à essayer : si « Aller à une scène » se dit replié ou
+déplié, le menu de partage avec VoiceOver, le zoom à 200 %, et tout le
+reste sur Android, avec TalkBack.
