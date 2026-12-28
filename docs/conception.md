@@ -208,7 +208,6 @@ les saisit.
 - La première lecture sur les photos, l'agenda, les présences, les notifications
   et la discussion : WhatsApp.
 - Le choix de la pièce à monter parmi plusieurs.
-- La mise à jour en direct pendant que la page est ouverte.
 - La coupe d'une partie de réplique et les ajouts de texte, prévus pour plus
   tard.
 
