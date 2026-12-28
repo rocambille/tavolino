@@ -40,7 +40,10 @@ code et sur l'application lancée (`run-app`).
   ligne, rien d'un autre site, pas d'affichage dans un cadre),
   `Referrer-Policy: no-referrer` (un lien ne fuit pas vers un autre site),
   `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`,
-  `X-Robots-Tag: noindex`. Les pages d'erreur ne montrent ni pile ni détail.
+  `X-Robots-Tag: noindex`, `Permissions-Policy` (la caméra pour les seules
+  pages de l'application, ni micro ni position). Quand `PUBLIC_URL` est en
+  HTTPS, `Strict-Transport-Security` pour un an : un navigateur qui l'a vu ne
+  repasse jamais en HTTP. Les pages d'erreur ne montrent ni pile ni détail.
 - **Composants (A06).** Une seule dépendance d'exécution, version figée par
   `package-lock.json`.
 - **Journal (A09).** Les erreurs sont écrites sans l'adresse demandée : aucun
@@ -80,15 +83,12 @@ code et sur l'application lancée (`run-app`).
 1. **Connexions en direct sans limite (API4).** Qui a le lien de la troupe
    peut ouvrir des milliers de flux de mises à jour, qui restent ouverts.
    Proposé : un nombre maximal de flux par pièce et sur tout le serveur.
-2. **En-têtes manquants (A05).** `Strict-Transport-Security` quand
-   `PUBLIC_URL` est en HTTPS, pour qu'un navigateur ne repasse jamais en HTTP.
-   `Permissions-Policy` pour refuser caméra, micro et position, dont
-   l'application ne se sert pas.
 
 ## Ce qui dépend de l'hébergement
 
 L'application est servie en HTTPS à `https://tavolino.codecollectif.fr`, chez
-Ikoula : le cookie du membre y porte donc `Secure`. À vérifier sur le serveur :
+Ikoula, derrière Caddy : le cookie du membre y porte donc `Secure`, et les
+réponses `Strict-Transport-Security`. À vérifier sur le serveur :
 
 - **HTTPS** partout, avec redirection depuis HTTP. Vérifié le 28 décembre
   2026 : une page demandée en HTTP renvoie vers HTTPS (308).
@@ -99,3 +99,7 @@ Ikoula : le cookie du membre y porte donc `Secure`. À vérifier sur le serveur 
   l'application, sauvegardes comprises : il contient les liens de la troupe.
 - **Délais du serveur frontal** compatibles avec les mises à jour en direct
   (décision 0007), sans laisser une connexion lente bloquer les autres.
+  D'après sa documentation, Caddy envoie aussitôt une réponse
+  `text/event-stream` et ne coupe pas un flux par défaut ; sur un iPhone, le
+  27 décembre 2026, les mises à jour sont arrivées, téléphone verrouillé
+  puis déverrouillé compris.

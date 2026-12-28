@@ -60,10 +60,13 @@ export const BAD_FORM: Reply = {
   ),
 };
 
-// Links stay out of other sites (no referrer) and out of search engines.
+// Links stay out of other sites (no referrer) and out of search engines. The
+// app's own pages may use the camera, for photos of a book; nothing may use
+// the microphone or the location.
 export const SECURITY_HEADERS = {
   'Content-Security-Policy':
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  'Permissions-Policy': 'camera=(self), microphone=(), geolocation=()',
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
   'X-Robots-Tag': 'noindex, nofollow',
@@ -129,8 +132,24 @@ export function textFieldOf(form: FormData | undefined, name: string): string | 
 // A device remembers which member it belongs to, one cookie per play, kept out
 // of scripts' reach and of requests from other sites (decision 0004).
 export function memberCookieOf(app: App, playId: number, memberSecret: string): string {
-  const secure = app.publicUrl.startsWith('https:') ? '; Secure' : '';
+  const secure = isServedOverHttps(app) ? '; Secure' : '';
   return `${memberCookieName(playId)}=${memberSecret}; Path=/; Max-Age=${MEMBER_COOKIE_SECONDS}; HttpOnly; SameSite=Lax${secure}`;
+}
+
+const HTTPS_ONLY_SECONDS = 365 * 24 * 60 * 60;
+
+// A browser that saw it opens the app only over HTTPS for a year (RFC 6797).
+// Only an answer over HTTPS may say so: the app itself speaks HTTP, behind
+// whatever serves PUBLIC_URL. Set before the answer, it goes with every one:
+// pages, files, streams of changes and errors.
+export function askForHttpsOnly(app: App, response: ServerResponse): void {
+  if (isServedOverHttps(app)) {
+    response.setHeader('Strict-Transport-Security', `max-age=${HTTPS_ONLY_SECONDS}`);
+  }
+}
+
+function isServedOverHttps(app: App): boolean {
+  return app.publicUrl.startsWith('https:');
 }
 
 export function memberSecretOf(request: IncomingMessage, playId: number): string | undefined {

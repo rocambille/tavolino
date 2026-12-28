@@ -11,18 +11,26 @@ import { createRequestHandler } from '../../src/server/request-handler.ts';
 
 export type TestApp = Awaited<ReturnType<typeof startApp>>;
 
+type AppOptions = {
+  transcribePhoto?: (photo: Photo) => Promise<TranscribedPage>;
+  publicUrl?: string;
+};
+
 export async function startApp(
   context: { after: (cleanUp: () => void) => void },
-  transcribePhoto: (photo: Photo) => Promise<TranscribedPage> = async () => {
-    throw new Error('This test reads no photo.');
-  },
+  {
+    transcribePhoto = async () => {
+      throw new Error('This test reads no photo.');
+    },
+    publicUrl = 'https://tavolino.example',
+  }: AppOptions = {},
 ) {
   const database = openDatabase(':memory:');
   const photoReader = createPhotoReader(database, transcribePhoto);
   const server = createServer(
     createRequestHandler({
       database,
-      publicUrl: 'https://tavolino.example',
+      publicUrl,
       photoReader,
       liveUpdates: createLiveUpdates(),
     }),

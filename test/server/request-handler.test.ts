@@ -189,6 +189,43 @@ describe('web app', () => {
     assert.match(reply.headers.get('content-security-policy') ?? '', /default-src 'none'/);
   });
 
+  it('keeps the microphone and location from every page, and the camera from other sites', async (context) => {
+    const app = await startApp(context);
+
+    const reply = await app.open(await createPlayThroughForm(app));
+
+    assert.equal(
+      reply.headers.get('permissions-policy'),
+      'camera=(self), microphone=(), geolocation=()',
+    );
+  });
+
+  it('tells browsers to keep to HTTPS for a year, on every answer', async (context) => {
+    const app = await startApp(context);
+    const teacherPath = await createPlayThroughForm(app);
+    const changes = await app.open(`${teacherPath}/changes`);
+    await changes.body?.cancel();
+
+    const replies = [
+      await app.open(teacherPath),
+      await app.open('/app.css'),
+      await app.open('/teacher/unknown-secret'),
+      changes,
+    ];
+
+    for (const reply of replies) {
+      assert.equal(reply.headers.get('strict-transport-security'), 'max-age=31536000');
+    }
+  });
+
+  it('never asks for HTTPS when the app is not served over it', async (context) => {
+    const app = await startApp(context, { publicUrl: 'http://localhost:3000' });
+
+    const reply = await app.open(await createPlayThroughForm(app));
+
+    assert.equal(reply.headers.get('strict-transport-security'), null);
+  });
+
   it('compresses pages in the best way the browser takes', async (context) => {
     const app = await startApp(context);
     const teacherPath = await createPlayThroughForm(app);

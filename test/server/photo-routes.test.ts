@@ -55,7 +55,7 @@ async function readPhoto(photo: Photo): Promise<TranscribedPage> {
 }
 
 async function startPlayFromPhotos(context: Parameters<typeof startApp>[0]) {
-  const app = await startApp(context, readPhoto);
+  const app = await startApp(context, { transcribePhoto: readPhoto });
   return { app, teacherPath: await createPlayFromPhotos(app) };
 }
 
@@ -185,8 +185,10 @@ describe('a play read from photos', () => {
   });
 
   it('publishes only once every photo is read', async (context) => {
-    const app = await startApp(context, async () => {
-      throw new Error('Claude stopped.');
+    const app = await startApp(context, {
+      transcribePhoto: async () => {
+        throw new Error('Claude stopped.');
+      },
     });
     const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
     const form = new FormData();

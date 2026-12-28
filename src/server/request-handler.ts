@@ -12,7 +12,7 @@ import { formatPlay } from '../core/play-structure.ts';
 import { removeAlias, saveAliasFromForm } from './alias-routes.ts';
 import { correctFromForm, showCorrectionForm } from './correction-routes.ts';
 import type { App, ChangeStream, Reply, Route } from './http.ts';
-import { NOT_FOUND, SECURITY_HEADERS, sendReply, sendText } from './http.ts';
+import { askForHttpsOnly, NOT_FOUND, SECURITY_HEADERS, sendReply, sendText } from './http.ts';
 import { renderHomePage, renderImparatoTextPage, renderMessagePage } from './pages.ts';
 import {
   ALIASES,
@@ -100,6 +100,7 @@ const ASSETS = new Map(
 
 export function createRequestHandler(app: App) {
   return async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
+    askForHttpsOnly(app, response);
     try {
       await handleRequest(app, request, response);
     } catch (error) {
