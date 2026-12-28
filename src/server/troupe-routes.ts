@@ -144,8 +144,11 @@ export function pickFirstName({ app, secret, id }: Route): Reply {
 // the scene itself) and a level (empty to take the vote back).
 export async function voteFromForm({ app, secret, request }: Route): Promise<Reply> {
   const play = findPlayByTroupeSecret(app.database, secret);
-  const member = play && identityOf(app, play, request)?.member;
-  if (play === undefined || member === undefined) {
+  if (play === undefined) {
+    return NOT_FOUND;
+  }
+  const member = identityOf(app, play, request)?.member;
+  if (member === undefined) {
     return NOT_IDENTIFIED;
   }
   if (play.areVotesClosed) {

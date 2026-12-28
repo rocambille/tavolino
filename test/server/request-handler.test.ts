@@ -374,6 +374,20 @@ describe('web app', () => {
     assert.equal(reply.status, 403);
   });
 
+  it('says a vote’s link does not work when it leads to no play', async (context) => {
+    const app = await startApp(context);
+    const { cookie } = await createPlayWithMarie(app);
+
+    const reply = await app.open('/troupe/unknown-secret/votes', {
+      method: 'POST',
+      headers: { cookie },
+      body: new URLSearchParams({ scene: '', character: 'Molière', level: 'love' }),
+    });
+
+    assert.equal(reply.status, 404);
+    assert.match(await reply.text(), /Ce lien ne fonctionne pas/);
+  });
+
   it('refuses a vote for a character the play does not have', async (context) => {
     const app = await startApp(context);
     const { troupePath, cookie } = await createPlayWithMarie(app);

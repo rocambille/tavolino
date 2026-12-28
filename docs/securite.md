@@ -19,7 +19,8 @@ code et sur l'application lancée (`run-app`).
   (décision 0001), et chaque route le vérifie. Chaque identifiant d'une adresse
   ou d'un formulaire (passage, membre, photo, note, autre nom) est cherché dans
   la pièce du lien : un identifiant d'une autre pièce donne « lien qui ne
-  fonctionne pas ». Seul l'auteur d'une note la change. Seul le lien du
+  fonctionne pas ». Un lien faux le donne aussi, avant toute question de
+  prénom. Seul l'auteur d'une note la change. Seul le lien du
   professeur supprime la pièce, après confirmation. Une requête GET ne
   change rien.
 - **Secrets (A02, A07).** 128 bits tirés par `crypto.randomBytes` : ni
@@ -80,16 +81,14 @@ code et sur l'application lancée (`run-app`).
    `PUBLIC_URL` est en HTTPS, pour qu'un navigateur ne repasse jamais en HTTP.
    `Permissions-Policy` pour refuser caméra, micro et position, dont
    l'application ne se sert pas.
-4. **Réponse incohérente.** Un vote envoyé avec un lien de troupe faux reçoit
-   « Choisissez d'abord votre prénom » (403) au lieu de « Ce lien ne fonctionne
-   pas » (404). Rien ne fuit, mais la réponse trompe.
 
 ## Ce qui dépend de l'hébergement
 
 L'application est servie en HTTPS à `https://tavolino.codecollectif.fr`, chez
 Ikoula : le cookie du membre y porte donc `Secure`. À vérifier sur le serveur :
 
-- **HTTPS** partout, avec redirection depuis HTTP.
+- **HTTPS** partout, avec redirection depuis HTTP. Vérifié le 28 décembre
+  2026 : une page demandée en HTTP renvoie vers HTTPS (308).
 - **Journal du serveur frontal.** Il écrit d'ordinaire l'adresse demandée,
   donc les secrets des liens, et l'adresse IP. Ne pas écrire le chemin des
   adresses, ou le masquer, et ne garder le journal que le temps utile.
