@@ -27,7 +27,8 @@ code et sur l'application lancée (`run-app`).
   devinables, ni attaquables par force brute. Liens de création, du professeur
   et personnels gardés sous forme d'empreinte SHA-256. Liens du professeur, de
   la troupe et personnels remplaçables, l'ancien cessant aussitôt de
-  fonctionner.
+  fonctionner. Un lien de création se retire ; les pièces qu'il a créées
+  restent.
 - **Cookie du membre.** `HttpOnly`, `SameSite=Lax`, et `Secure` dès que
   `PUBLIC_URL` est en HTTPS. Un formulaire envoyé depuis un autre site arrive
   donc sans lui, et il lui faudrait de toute façon le secret de l'adresse.
@@ -66,18 +67,20 @@ code et sur l'application lancée (`run-app`).
 - **Prénom pris par un autre.** Qui a le lien de la troupe peut choisir un
   prénom que son membre n'a pas encore choisi (décision 0004). Le professeur
   donne alors un nouveau lien personnel au vrai membre.
+- **Pièces sans nombre maximal.** Un lien de création crée des pièces tant
+  qu'il n'est pas retiré. Le coût reste borné par les lectures, mais une pièce
+  créée d'un fichier texte n'en demande aucune : un lien qui fuit peut remplir
+  le disque, 2 Mo par envoi. Les liens se donnent un par un : le remède est de
+  le retirer (`npm run creation-link-withdrawal`).
 - **Lien de la troupe lisible dans la base.** Le professeur doit pouvoir le
   recopier (décision 0001). Qui lit la base peut donc ouvrir les pièces.
 
 ## À corriger
 
-1. **Liens de création irrévocables.** Rien ne liste ni ne retire un lien de
-   création donné. Proposé : une commande qui les liste avec leur destinataire
-   et en retire un.
-2. **Connexions en direct sans limite (API4).** Qui a le lien de la troupe
+1. **Connexions en direct sans limite (API4).** Qui a le lien de la troupe
    peut ouvrir des milliers de flux de mises à jour, qui restent ouverts.
    Proposé : un nombre maximal de flux par pièce et sur tout le serveur.
-3. **En-têtes manquants (A05).** `Strict-Transport-Security` quand
+2. **En-têtes manquants (A05).** `Strict-Transport-Security` quand
    `PUBLIC_URL` est en HTTPS, pour qu'un navigateur ne repasse jamais en HTTP.
    `Permissions-Policy` pour refuser caméra, micro et position, dont
    l'application ne se sert pas.

@@ -14,7 +14,7 @@ Les mesures de sécurité de l'article 32 sont dans
 | Distribution (qui joue quel rôle) | le professeur | base | comme les prénoms |
 | Notes de répétition (texte libre) | le membre | base | comme son prénom, ou jusqu'à ce qu'il les supprime |
 | Jour de la dernière ouverture d'une pièce | l'application | base | tant que la pièce existe |
-| Destinataire d'un lien de création | le responsable de l'application | base | toujours |
+| Destinataire d'un lien de création | le responsable de l'application | base | jusqu'au retrait du lien |
 | Clé du membre | l'application | cookie de l'appareil, empreinte dans la base | 400 jours, comptés de nouveau quand le membre ouvre la pièce ou les votes |
 | Liens des pièces ouvertes | l'application | `localStorage` de l'appareil | jusqu'à ce qu'on les retire |
 | Photos des pages du livre, et leur nom de fichier | le professeur | base, sans métadonnées | jusqu'à ce qu'il les supprime |
@@ -78,9 +78,6 @@ mesure d'audience ni service tiers dans les pages.
    (santé, par exemple : « absent pour mon opération »). Proposé : une phrase
    sous le champ, qui rappelle que la note est lue par la troupe une fois
    partagée et qu'elle ne doit pas contenir d'informations de santé.
-4. **Destinataire des liens de création gardé pour toujours.** Il disparaîtra
-   avec la commande qui retire un lien de création (voir
-   [securite.md](securite.md)).
 
 ## Ce qui dépend de l'hébergement
 

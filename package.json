@@ -14,7 +14,9 @@
     "format": "biome check --write",
     "convert": "node src/cli.ts",
     "evaluate": "node scripts/evaluate-fixtures.ts",
-    "creation-link": "node scripts/create-creation-link.ts"
+    "creation-link": "node scripts/create-creation-link.ts",
+    "creation-links": "node scripts/list-creation-links.ts",
+    "creation-link-withdrawal": "node scripts/withdraw-creation-link.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0"

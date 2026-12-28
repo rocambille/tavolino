@@ -46,6 +46,9 @@ tests do.
   the readings fail and can be started again.
 - `npm run creation-link -- "<who it is for>"`: print a new creation link to
   give to a teacher. Free.
+- `npm run creation-links`: list the creation links given, each with its
+  number and who it was for; `npm run creation-link-withdrawal -- <number>`
+  withdraws one, and the plays it created stay. Free.
 - `npm run evaluate`: convert every fixture and compare with its proofread
   expected files; actual outputs go to `output/evaluation/`. **Costs money.**
   Ask the user before running either paid command.
