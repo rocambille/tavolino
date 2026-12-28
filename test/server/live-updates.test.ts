@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
+import { IncomingMessage, ServerResponse } from 'node:http';
+import { Socket } from 'node:net';
 import { describe, it } from 'node:test';
 import { setTimeout as wait } from 'node:timers/promises';
 import { createCreationLink } from '../../src/adapters/creation-links.ts';
+import { createLiveUpdates } from '../../src/server/live-updates.ts';
 import type { TestApp } from './test-app.ts';
 import { startApp } from './test-app.ts';
 
@@ -104,4 +107,105 @@ describe('live updates', () => {
     assert.equal((await app.open('/troupe/unknown/changes')).status, 404);
     assert.equal((await app.open('/teacher/unknown/changes')).status, 404);
   });
+
+  it('refuses a page beyond the limit of its play, and keeps the others', async (context) => {
+    const app = await startApp(context, { liveUpdateLimits: { perPlay: 2, onServer: 10 } });
+    const { teacherPath, troupePath } = await createPlay(app);
+    const otherPlay = await createPlay(app);
+    const firstEvent = await follow(app, troupePath, context);
+    await follow(app, teacherPath, context);
+    await firstEvent();
+
+    const refused = await refusedStatus(app, troupePath);
+    await follow(app, otherPlay.troupePath, context);
+    await app.open(`${teacherPath}/cuts/2`, { method: 'POST' });
+
+    assert.equal(refused, 503);
+    assert.equal(await firstEvent(), 'data: changed');
+  });
+
+  it('refuses a page beyond the limit of the server', async (context) => {
+    const app = await startApp(context, { liveUpdateLimits: { perPlay: 10, onServer: 2 } });
+    const firstPlay = await createPlay(app);
+    const secondPlay = await createPlay(app);
+    await follow(app, firstPlay.troupePath, context);
+    await follow(app, secondPlay.troupePath, context);
+
+    assert.equal(await refusedStatus(app, firstPlay.teacherPath), 503);
+  });
+
+  it('ends the pages of a replaced troupe link, and frees their places', async (context) => {
+    const app = await startApp(context, { liveUpdateLimits: { perPlay: 2, onServer: 10 } });
+    const { teacherPath, troupePath } = await createPlay(app);
+    const firstEvent = await follow(app, troupePath, context);
+    const secondEvent = await follow(app, troupePath, context);
+    await firstEvent();
+    await secondEvent();
+
+    await app.open(`${teacherPath}/troupe-link`, { method: 'POST' });
+
+    assert.deepEqual([await firstEvent(), await secondEvent()], ['', '']);
+    assert.equal(await refusedStatus(app, troupePath), 404);
+    const teacherEvent = await follow(app, teacherPath, context);
+    assert.match(await teacherEvent(), /^retry:/);
+  });
+
+  it('ends the teacher’s pages only, when the teacher link is replaced', async (context) => {
+    const app = await startApp(context);
+    const { teacherPath, troupePath } = await createPlay(app);
+    const troupeEvent = await follow(app, troupePath, context);
+    const teacherEvent = await follow(app, teacherPath, context);
+    await troupeEvent();
+    await teacherEvent();
+
+    const replaced = await app.open(`${teacherPath}/teacher-link`, { method: 'POST' });
+    const newTeacherPath = replaced.headers.get('location') ?? '';
+    await app.open(`${newTeacherPath}/cuts/2`, { method: 'POST' });
+
+    assert.equal(await teacherEvent(), '');
+    assert.equal(await troupeEvent(), 'data: changed');
+  });
+
+  it('ends every page of a deleted play, once told', async (context) => {
+    const app = await startApp(context);
+    const { teacherPath, troupePath } = await createPlay(app);
+    const troupeEvent = await follow(app, troupePath, context);
+    const teacherEvent = await follow(app, teacherPath, context);
+    await troupeEvent();
+    await teacherEvent();
+
+    await app.open(`${teacherPath}/deletion`, { method: 'POST' });
+
+    assert.deepEqual([await troupeEvent(), await troupeEvent()], ['data: changed', '']);
+    assert.deepEqual([await teacherEvent(), await teacherEvent()], ['data: changed', '']);
+  });
 });
+
+describe('places of the pages following a play', () => {
+  // A response no connection carries: the test says when its page goes.
+  const pageResponse = () => new ServerResponse(new IncomingMessage(new Socket()));
+
+  it('are freed when a page goes', () => {
+    const liveUpdates = createLiveUpdates({ perPlay: 1, onServer: 10 });
+    const firstPage = pageResponse();
+    const refusedPage = pageResponse();
+    const laterPage = pageResponse();
+
+    liveUpdates.follow(1, 'troupeLink', firstPage);
+    liveUpdates.follow(1, 'troupeLink', refusedPage);
+    firstPage.emit('close');
+    liveUpdates.follow(1, 'troupeLink', laterPage);
+
+    assert.deepEqual(
+      [firstPage.statusCode, refusedPage.statusCode, laterPage.statusCode],
+      [200, 503, 200],
+    );
+  });
+});
+
+// Opens a play's stream that should be refused, and gives its status.
+async function refusedStatus(app: TestApp, path: string): Promise<number> {
+  const reply = await app.open(`${path}/changes`);
+  await reply.body?.cancel();
+  return reply.status;
+}

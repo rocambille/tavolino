@@ -6,6 +6,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { dayOf, savePlayOpening } from '../adapters/dormant-plays.ts';
 import type { PhotoReader } from '../adapters/photo-reader.ts';
+import type { LinkKind } from './html.ts';
 import type { LiveUpdates } from './live-updates.ts';
 import { renderMessagePage, renderUnknownLinkPage } from './pages.ts';
 
@@ -17,7 +18,7 @@ export type App = {
 };
 
 // The answer to a page that follows its play's changes: the stream stays open.
-export type ChangeStream = { followedPlayId: number };
+export type ChangeStream = { followedPlayId: number; linkKind: LinkKind };
 
 // The id is the passage, member, photo or note an address names.
 export type Route = {

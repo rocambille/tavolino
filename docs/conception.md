@@ -102,7 +102,10 @@ les saisit.
   pièce change : une coupe, une correction, une note partagée, la
   distribution. Le lecteur reste au passage qu'il lisait, et « Texte mis à
   jour à 20 h 41 » s'affiche sous le menu des scènes
-  ([décision 0007](decisions/0007-mises-a-jour-en-direct.md)).
+  ([décision 0007](decisions/0007-mises-a-jour-en-direct.md)). Au-delà de
+  100 pages ouvertes sur une pièce, une page de plus ne se met plus à jour, et
+  affiche à la place « Mise à jour en direct indisponible : rechargez la page
+  pour voir les changements ».
 - La version adaptée s'exporte pour Imparato sans les passages coupés, ou avec,
   barrés entre parenthèses : Imparato les affiche alors comme des didascalies
   et ne les lit pas à voix haute. Le texte se copie d'un geste, pour être collé

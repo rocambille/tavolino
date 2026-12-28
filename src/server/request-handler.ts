@@ -11,6 +11,7 @@ import { removeCuts, strikeCuts } from '../core/cuts.ts';
 import { formatPlay } from '../core/play-structure.ts';
 import { removeAlias, saveAliasFromForm } from './alias-routes.ts';
 import { correctFromForm, showCorrectionForm } from './correction-routes.ts';
+import type { LinkKind } from './html.ts';
 import type { App, ChangeStream, Reply, Route } from './http.ts';
 import { askForHttpsOnly, NOT_FOUND, SECURITY_HEADERS, sendReply, sendText } from './http.ts';
 import { renderHomePage, renderImparatoTextPage, renderMessagePage } from './pages.ts';
@@ -131,7 +132,7 @@ async function handleRequest(
   } else {
     const answer = await replyTo(app, request, pathname, isRead ? 'GET' : request.method);
     if ('followedPlayId' in answer) {
-      app.liveUpdates.follow(answer.followedPlayId, request, response);
+      app.liveUpdates.follow(answer.followedPlayId, answer.linkKind, response);
     } else {
       sendReply(request, response, answer);
     }
@@ -199,11 +200,11 @@ const ENDPOINTS: Endpoint[] = [
     ),
   ),
   endpoint('GET', `${TEACHER}/${CHANGES}`, ({ app, secret }) =>
-    followChanges(findPlayByTeacherSecret(app.database, secret)),
+    followChanges(findPlayByTeacherSecret(app.database, secret), 'teacherLink'),
   ),
   endpoint('GET', TROUPE, showTroupePage),
   endpoint('GET', `${TROUPE}/${CHANGES}`, ({ app, secret }) =>
-    followChanges(findPlayByTroupeSecret(app.database, secret)),
+    followChanges(findPlayByTroupeSecret(app.database, secret), 'troupeLink'),
   ),
   endpoint('GET', `${TROUPE}/${VOTES}`, showVotesPage),
   endpoint('POST', `${TROUPE}/${VOTES}`, voteFromForm),
@@ -275,8 +276,8 @@ function deletedPlayIdOf(request: IncomingMessage): number | undefined {
   return Number.isInteger(id) && id > 0 ? id : undefined;
 }
 
-function followChanges(play: StoredPlay | undefined): Reply | ChangeStream {
-  return play === undefined ? NOT_FOUND : { followedPlayId: play.id };
+function followChanges(play: StoredPlay | undefined, linkKind: LinkKind): Reply | ChangeStream {
+  return play === undefined ? NOT_FOUND : { followedPlayId: play.id, linkKind };
 }
 
 function showImparatoText(

@@ -29,3 +29,6 @@ dépendance, et l'application tourne déjà en continu pour sa base SQLite.
   se reconnectant.
 - Les pages de la pièce, celle de la troupe et celle du professeur, se
   mettent à jour. La page des votes non.
+- Les connexions restent ouvertes : leur nombre est borné, à 100 par pièce et
+  1 000 sur le serveur (voir [securite.md](../securite.md)). Remplacer un lien
+  ferme celles ouvertes avec l'ancien.

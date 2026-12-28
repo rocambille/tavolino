@@ -49,7 +49,9 @@ ${body}
 
 // Which link opened a play page, for the home page's list of plays (kept by
 // the page's script on the device, never sent to the server).
-export type OpenedLink = { playId: number; title: string; kind: 'teacherLink' | 'troupeLink' };
+export type LinkKind = 'teacherLink' | 'troupeLink';
+
+export type OpenedLink = { playId: number; title: string; kind: LinkKind };
 
 export function renderOpenedLinkMark({ playId, title, kind }: OpenedLink): string {
   return `<span hidden data-opened-link="${kind}" data-play-id="${playId}" data-title="${escapeHtml(title)}"></span>`;

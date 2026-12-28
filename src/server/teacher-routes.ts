@@ -102,8 +102,9 @@ export async function createPlayFromForm({ app, secret, request }: Route): Promi
   return redirect(`${TEACHER_PATH}/${teacherSecret}`);
 }
 
-// The play goes for everyone, with everything attached. Its open pages stop
-// following it, and the device that deleted it forgets its links.
+// The play goes for everyone, with everything attached. Its open pages are
+// told, then stop following it, and the device that deleted it forgets its
+// links.
 export function deleteWholePlay({ app, secret }: Route): Reply {
   const play = findPlayByTeacherSecret(app.database, secret);
   if (play === undefined) {
@@ -111,6 +112,8 @@ export function deleteWholePlay({ app, secret }: Route): Reply {
   }
   deletePlay(app.database, play.id);
   app.liveUpdates.notify(play.id);
+  app.liveUpdates.stopFollowing(play.id, 'teacherLink');
+  app.liveUpdates.stopFollowing(play.id, 'troupeLink');
   return redirect(`${HOME_PATH}?${DELETED_PLAY_PARAMETER}=${play.id}`);
 }
 
@@ -143,6 +146,7 @@ export function replaceTroupeLink({ app, secret }: Route): Reply {
     return NOT_FOUND;
   }
   replaceTroupeSecret(app.database, play.id);
+  app.liveUpdates.stopFollowing(play.id, 'troupeLink');
   return redirect(`${TEACHER_PATH}/${secret}`);
 }
 
@@ -152,6 +156,7 @@ export function replaceTeacherLink({ app, secret }: Route): Reply {
     return NOT_FOUND;
   }
   const newSecret = replaceTeacherSecret(app.database, play.id);
+  app.liveUpdates.stopFollowing(play.id, 'teacherLink');
   return redirect(`${TEACHER_PATH}/${newSecret}`);
 }
 

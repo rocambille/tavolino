@@ -380,6 +380,13 @@ function followChanges(address) {
   });
   changes.addEventListener('error', () => {
     delete document.documentElement.dataset.following;
+    // Refused, as when too many pages follow the play: the browser gives up,
+    // where a stream merely cut connects again.
+    if (changes.readyState === EventSource.CLOSED) {
+      showLiveUpdateNotice(
+        'Mise à jour en direct indisponible : rechargez la page pour voir les changements.',
+      );
+    }
   });
 }
 
@@ -404,7 +411,9 @@ function drawPlay(newDocument) {
     sceneList.replaceWith(newSceneList);
   }
   // The notice makes the list of scenes taller: it comes first.
-  showUpdateTime();
+  const now = new Date();
+  const minutes = String(now.getMinutes()).padStart(2, '0');
+  showLiveUpdateNotice(`Texte mis à jour à ${now.getHours()} h ${minutes}`);
   if (readPassage) {
     keepInPlace(main, readPassage);
   }
@@ -530,7 +539,7 @@ function keepInPlace(main, { id, top }) {
 
 // Under the list of scenes, which stays in sight, and read out by screen
 // readers.
-function showUpdateTime() {
+function showLiveUpdateNotice(text) {
   const contents = document.querySelector('.contents');
   if (!contents) {
     return;
@@ -543,7 +552,5 @@ function showUpdateTime() {
     notice.setAttribute('role', 'status');
     contents.append(notice);
   }
-  const now = new Date();
-  const minutes = String(now.getMinutes()).padStart(2, '0');
-  notice.textContent = `Texte mis à jour à ${now.getHours()} h ${minutes}`;
+  notice.textContent = text;
 }

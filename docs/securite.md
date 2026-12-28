@@ -61,6 +61,10 @@ code et sur l'application lancée (`run-app`).
   par jour au plus (estimation : la consommation n'est pas mesurée), même si un
   lien de création ou de professeur fuit. Supprimer une pièce ne rend
   aucune lecture : elles sont comptées hors de toute pièce.
+- **Mises à jour en direct bornées (API4).** Au plus 100 pages suivent une
+  pièce, et 1 000 tout le serveur : au-delà, une page ne suit plus la pièce
+  et le dit. Une page fermée rend sa place, et remplacer un lien met fin aux
+  flux ouverts avec l'ancien.
 
 ## Risques acceptés
 
@@ -75,14 +79,16 @@ code et sur l'application lancée (`run-app`).
   créée d'un fichier texte n'en demande aucune : un lien qui fuit peut remplir
   le disque, 2 Mo par envoi. Les liens se donnent un par un : le remède est de
   le retirer (`npm run creation-link-withdrawal`).
+- **Mises à jour en direct d'une pièce bloquées.** Qui a le lien de la troupe
+  peut prendre les 100 places de la pièce : les pages de la troupe et du
+  professeur ne se mettent plus à jour, et le disent. Le remède est de
+  remplacer le lien de la troupe, ce qui rend ces places.
 - **Lien de la troupe lisible dans la base.** Le professeur doit pouvoir le
   recopier (décision 0001). Qui lit la base peut donc ouvrir les pièces.
 
 ## À corriger
 
-1. **Connexions en direct sans limite (API4).** Qui a le lien de la troupe
-   peut ouvrir des milliers de flux de mises à jour, qui restent ouverts.
-   Proposé : un nombre maximal de flux par pièce et sur tout le serveur.
+Rien pour l'instant.
 
 ## Ce qui dépend de l'hébergement
 

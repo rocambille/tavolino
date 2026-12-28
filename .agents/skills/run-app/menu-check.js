@@ -36,7 +36,7 @@ async function menuProblems() {
     });
     observer.observe(contents);
   });
-  window.showUpdateTime();
+  window.showLiveUpdateNotice('Texte mis à jour à 20 h 41');
   await isResized;
   const problems = [];
 
