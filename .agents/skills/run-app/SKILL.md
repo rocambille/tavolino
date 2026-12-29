@@ -233,7 +233,9 @@ for (const name of ['a', 'b']) {
 }
 ```
 
-Implausible sizes (21 px buttons) mean the style sheet did not load.
+Implausible sizes (21 px buttons) mean the style sheet did not load. A play
+page there says « Mise à jour en direct indisponible »: the versions server
+has no stream of changes. It is not a fault of either version.
 
 Compare what a screen reader hears too, not only what shows: a link placed
 inside the « Scènes » navigation looked right, and was announced as one of
