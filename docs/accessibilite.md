@@ -56,7 +56,14 @@ et AA, plus les critères AA ajoutés par les WCAG 2.2. Audit du 22 décembre
 - Chaque bouton de vote a un nom et dit s'il est choisi.
 - Les pages fonctionnent sans JavaScript.
 - Aucune limite de temps, aucune animation.
-- Les cibles tactiles mesurent au moins 24 px.
+- Les cibles tactiles mesurent au moins 24 px (niveau AA). Certaines restent
+  sous les 44 px du niveau AAA, par choix (29 décembre 2026) : « Couper »,
+  « Rétablir » et les boutons des notes (31 px), « Nouveau lien personnel »
+  et « Retirer » (38 px), les votes et les prénoms (39 à 41 px), et les
+  intitulés qui se déplient, comme « J’ai déjà le texte de la pièce »
+  (24 px).
+- Le lien vers la page d'Imparato qui explique l'écriture d'un texte dit
+  qu'il s'ouvre dans un nouvel onglet.
 - Aucun défilement horizontal à 320 px de large.
 - Plusieurs répliques ont un lien « ✎ Noter » ou un bouton « Couper » de même
   intitulé. La réplique qui les contient suffit à les distinguer, ce que le

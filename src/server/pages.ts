@@ -64,6 +64,9 @@ export const MAX_NOTE_LENGTH = 2000;
 export const MAX_CORRECTED_TEXT_LENGTH = 20_000;
 export const MAX_SCENE_TITLE_LENGTH = 200;
 const IMPARATO_TEXT_ID = 'imparato-text';
+// Imparato's own page on writing a text, to bring a play already typed in.
+// No referrer goes with it (Referrer-Policy): the creation link stays here.
+const IMPARATO_SYNTAX_URL = 'https://www.imparato.io/fr/faqs/premiers-pas-avec-l-editeur-de-texte';
 
 export function renderCreationPage({
   creationPath,
@@ -85,9 +88,11 @@ ${renderFormError(error)}
   <p>Vous enverrez ensuite les photos du livre.</p>
   <details class="text-import">
     <summary>J’ai déjà le texte de la pièce</summary>
-    <label>Texte de la pièce (fichier play.md)
-      <input name="play" type="file" accept=".md,text/markdown,text/plain">
+    <label>Fichier du texte, écrit comme dans l’éditeur d’Imparato
+      <input name="play" type="file" accept=".md,text/markdown,text/plain" aria-describedby="play-hint">
     </label>
+    <p class="hint" id="play-hint">Un fichier texte (.md ou .txt). Un texte exporté de Tavolino garde ses coupes.
+    <a href="${IMPARATO_SYNTAX_URL}" target="_blank" rel="noopener">Écrire un texte pour Imparato (nouvel onglet)</a></p>
   </details>
   <button>Créer la pièce</button>
 </form>`,

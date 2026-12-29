@@ -2,12 +2,33 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { parsePlay } from '../../src/core/play-structure.ts';
 import {
+  renderCreationPage,
   renderMessagePage,
   renderNoteFormPage,
   renderPlay,
   renderTextLine,
   renderTroupePage,
 } from '../../src/server/pages.ts';
+
+describe('renderCreationPage', () => {
+  it('says what the text file holds, and where its syntax is explained', () => {
+    const page = renderCreationPage({ creationPath: '/creation-links/secret' });
+
+    assert.match(
+      page,
+      /<label>Fichier du texte, écrit comme dans l’éditeur d’Imparato\s+<input name="play" type="file"[^>]* aria-describedby="play-hint">/,
+    );
+    assert.match(
+      page,
+      /<p class="hint" id="play-hint">Un fichier texte \(\.md ou \.txt\)\. Un texte exporté de Tavolino garde ses coupes\./,
+    );
+    assert.match(
+      page,
+      /<a href="https:\/\/www\.imparato\.io\/fr\/faqs\/premiers-pas-avec-l-editeur-de-texte" target="_blank" rel="noopener">Écrire un texte pour Imparato \(nouvel onglet\)<\/a>/,
+    );
+    assert.doesNotMatch(page, /play\.md/);
+  });
+});
 
 describe('renderTextLine', () => {
   it('puts stage directions in italics', () => {
