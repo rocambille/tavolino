@@ -18,11 +18,11 @@ Les mesures de sécurité de l'article 32 sont dans
 | Clé du membre | l'application | cookie de l'appareil, empreinte dans la base | 400 jours, comptés de nouveau quand le membre ouvre la pièce ou les votes |
 | Liens des pièces ouvertes | l'application | `localStorage` de l'appareil | jusqu'à ce qu'on les retire |
 | Photos des pages du livre, et leur nom de fichier | le professeur | base, sans métadonnées | jusqu'à ce qu'il les supprime |
-| Adresse IP et adresse demandée | le navigateur | journal du serveur frontal | selon l'hébergement |
 
 Aucune adresse électronique, aucun numéro de téléphone, aucun nom de famille
-n'est demandé. L'application ne garde pas d'adresse IP. Elle n'utilise ni
-mesure d'audience ni service tiers dans les pages.
+n'est demandé. Ni l'application ni le serveur frontal ne gardent d'adresse IP
+(voir « Ce qui dépend de l'hébergement »). L'application n'utilise ni mesure
+d'audience ni service tiers dans les pages.
 
 ## Conforme
 
@@ -71,10 +71,7 @@ mesure d'audience ni service tiers dans les pages.
    contact le jour où un responsable est désigné, ou quand l'application sert
    d'autres troupes ; avec, selon le choix, un contrat de sous-traitance
    (art. 28) entre la troupe et qui l'héberge.
-2. **Durée du journal du serveur frontal inconnue (art. 13.2.a).** La page
-   « Confidentialité » dit que l'hébergeur tient un journal des connexions,
-   sans durée : à ajouter quand elle sera connue (voir plus bas).
-3. **Notes en texte libre.** Un membre peut y écrire une donnée sensible
+2. **Notes en texte libre.** Un membre peut y écrire une donnée sensible
    (santé, par exemple : « absent pour mon opération »). Proposé : une phrase
    sous le champ, qui rappelle que la note est lue par la troupe une fois
    partagée et qu'elle ne doit pas contenir d'informations de santé.
@@ -87,10 +84,13 @@ mesure d'audience ni service tiers dans les pages.
 - **Contrat avec l'hébergeur** (art. 28) : celui d'Ikoula. Avec Anthropic :
   ses conditions commerciales comprennent un avenant de traitement des
   données.
-- **Journal du serveur frontal** : adresses IP et secrets des liens. Le garder
-  de six mois à un an, comme la CNIL le recommande pour un journal de
-  sécurité, sans les chemins si possible.
+- **Journal du serveur frontal** : aucun. Caddy n'écrit rien sur les visites,
+  pas même leurs erreurs, dont le texte contient parfois une adresse IP
+  (vérifié sur le serveur le 31 décembre 2026). La page « Confidentialité »
+  le dit : tenir un jour ce journal demande de la corriger, durée comprise. La
+  CNIL recommande de six mois à un an pour un journal de sécurité.
 - **Sauvegardes** : même durée de conservation et même protection que la base.
+  Il n'y en a aucune au 31 décembre 2026.
 
 ## Mineurs
 

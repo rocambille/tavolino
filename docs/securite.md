@@ -94,15 +94,19 @@ Rien pour l'instant.
 
 L'application est servie en HTTPS à `https://tavolino.codecollectif.fr`, chez
 Ikoula, derrière Caddy : le cookie du membre y porte donc `Secure`, et les
-réponses `Strict-Transport-Security`. À vérifier sur le serveur :
+réponses `Strict-Transport-Security`. À vérifier quand le serveur ou son
+réglage change :
 
-- **HTTPS** partout, avec redirection depuis HTTP. Vérifié le 28 décembre
+- **HTTPS** partout, avec redirection depuis HTTP. Vérifié le 31 décembre
   2026 : une page demandée en HTTP renvoie vers HTTPS (308).
-- **Journal du serveur frontal.** Il écrit d'ordinaire l'adresse demandée,
-  donc les secrets des liens, et l'adresse IP. Ne pas écrire le chemin des
-  adresses, ou le masquer, et ne garder le journal que le temps utile.
+- **Aucun journal des visites.** Il contiendrait l'adresse demandée, donc les
+  secrets des liens, et l'adresse IP. Le texte d'une erreur contient parfois
+  cette dernière, par exemple quand un envoi de photo est interrompu : Caddy
+  n'écrit donc rien des visites (`exclude http` dans son `Caddyfile`).
+  Vérifié le 31 décembre 2026, avec des connexions interrompues.
 - **Fichier de la base** lisible par le seul compte qui fait tourner
   l'application, sauvegardes comprises : il contient les liens de la troupe.
+  Vérifié le 31 décembre 2026 ; il n'y a pas encore de sauvegarde.
 - **Délais du serveur frontal** compatibles avec les mises à jour en direct
   (décision 0007), sans laisser une connexion lente bloquer les autres.
   D'après sa documentation, Caddy envoie aussitôt une réponse

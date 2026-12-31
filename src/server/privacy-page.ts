@@ -30,7 +30,8 @@ adresse e-mail, ni numéro de téléphone, ni photo de vous.</li>
 date et le téléphone enregistrés dans chaque photo en sont retirés ; son nom
 de fichier est gardé pour ranger les pages, et peut contenir la date.</li>
 </ul>
-<p>Pas de publicité, pas de mesure d’audience.</p>
+<p>Pas de publicité, pas de mesure d’audience. Le serveur ne tient pas de
+journal des visites, et ne garde pas votre adresse IP.</p>
 
 <h2>Pourquoi</h2>
 <p>Pour préparer le spectacle : lire la pièce, voter, distribuer les rôles,
@@ -48,8 +49,6 @@ partagez avec la troupe.</li>
 <li>Claude, d’Anthropic, aux États-Unis, lit les photos des pages du livre pour
 en tirer le texte. Il ne reçoit rien d’autre : aucune donnée sur la
 troupe.</li>
-<li>Le serveur qui reçoit les connexions peut en tenir un journal (adresse
-IP, page demandée), pour la sécurité.</li>
 </ul>
 
 <h2>Combien de temps</h2>
