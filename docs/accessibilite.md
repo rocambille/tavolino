@@ -65,6 +65,15 @@ et AA, plus les critères AA ajoutés par les WCAG 2.2. Audit du 22 décembre
 - Le lien vers la page d'Imparato qui explique l'écriture d'un texte dit
   qu'il s'ouvre dans un nouvel onglet.
 - Aucun défilement horizontal à 320 px de large.
+- Les onglets « Par message » et « Par QR code » de chaque lien sont des
+  boutons radio, dans un groupe « Donner le lien » : les lecteurs d'écran les
+  annoncent comme tels, et les flèches du clavier passent de l'un à l'autre.
+  L'onglet choisi est souligné et en gras, pas seulement d'une autre
+  couleur. Une mise à jour en direct garde l'onglet choisi.
+- Le QR code est une image nommée « QR code du lien » ; le lien lui-même est
+  dans un champ, sous l'onglet « Par message ». Onglets « Par QR code »
+  choisis, les pages passent la vérification automatique (31 décembre
+  2026).
 - Plusieurs répliques ont un lien « ✎ Noter » ou un bouton « Couper » de même
   intitulé. La réplique qui les contient suffit à les distinguer, ce que le
   RGAA admet comme contexte du lien.

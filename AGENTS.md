@@ -188,6 +188,7 @@ the source books.
 | `troupeLink`       | lien de la troupe   | The secret link to read and take part               |
 | `personalLink`     | lien personnel      | The link that identifies one member on a new device |
 | `secret`           | –                   | The random part of a link, which proves who may open it |
+| `qrCode`           | QR code             | A link drawn as a square of modules, for a phone's camera to open: the « Par QR code » tab of each link |
 | `vote`             | vote                | How much a member wants a scene, or a character (in the whole play or in one scene) |
 | `voteClosing`      | clôture des votes   | The teacher closes the votes: the troupe then sees only the casting. It can be reopened |
 | `casting`          | distribution        | Which member plays which character in which scene   |

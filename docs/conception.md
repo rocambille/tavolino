@@ -164,6 +164,9 @@ les saisit.
   professeur porte un avertissement, celui de la troupe est proposé en premier.
 - Le professeur peut remplacer chacun des deux liens. L'ancien cesse aussitôt
   de fonctionner.
+- Chaque lien à partager se donne par message ou par QR code, en deux
+  onglets : le QR code l'ouvre sur un téléphone depuis un autre écran
+  ([décision 0011](decisions/0011-un-lien-par-message-ou-par-qr-code.md)).
 - Créer une pièce demande un lien de création, que le responsable de
   l'application donne aux professeurs. Plus tard, ce lien pourrait venir avec un
   abonnement payant.

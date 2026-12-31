@@ -108,9 +108,16 @@ export function renderPersonalLinkPage({
   return renderLayout(
     `Lien personnel de ${firstName}`,
     `<h1>Lien personnel de ${escapeHtml(firstName)}</h1>
-<p>Envoyez ce lien à ${escapeHtml(firstName)} seulement : il permet de voter et de
-prendre des notes en son nom. Il ne sera plus affiché ici.</p>
-${renderLink(personalLink, 'Partager ce lien', 'Copier ce lien')}
+<p>Il permet de voter et de prendre des notes au nom de ${escapeHtml(firstName)}. Il ne
+sera plus affiché ici.</p>
+${renderLink({
+  kind: 'personalLink',
+  link: personalLink,
+  shareLabel: 'Partager ce lien',
+  copyLabel: 'Copier ce lien',
+  byMessage: `Envoyez-le à ${firstName} seulement.`,
+  byQrCode: `À viser avec le téléphone de ${firstName}, pour y ouvrir la pièce à son nom.`,
+})}
 <p><a href="${escapeHtml(teacherPath)}#${TROUPE_ANCHOR}">Retour à la pièce</a></p>`,
   );
 }
@@ -275,7 +282,14 @@ export function renderOtherDevice(personalLink: string): string {
   <summary>Utiliser un autre appareil</summary>
   <p>Ouvrez-y votre lien personnel : vous y retrouverez votre prénom, vos votes et vos notes.
   Gardez-le pour vous : il permet d’agir en votre nom.</p>
-  ${renderLink(personalLink, 'M’envoyer mon lien personnel', 'Copier mon lien personnel')}
+  ${renderLink({
+    kind: 'personalLink',
+    link: personalLink,
+    shareLabel: 'M’envoyer mon lien personnel',
+    copyLabel: 'Copier mon lien personnel',
+    byMessage: '',
+    byQrCode: 'À viser avec votre autre téléphone ou tablette.',
+  })}
 </details>`;
 }
 

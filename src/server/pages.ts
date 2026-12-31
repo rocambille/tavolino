@@ -124,8 +124,15 @@ ${renderChangesMark(teacherPath)}
 <h1>${escapeHtml(play.title)}</h1>
 <section class="link">
   <h2>Le lien de la troupe</h2>
-  <p>À coller dans le groupe WhatsApp de la troupe. Il permet de lire la pièce.</p>
-  ${renderLink(troupeLink, 'Partager le lien de la troupe', 'Copier le lien de la troupe')}
+  <p>Il permet de lire la pièce.</p>
+  ${renderLink({
+    kind: 'troupeLink',
+    link: troupeLink,
+    shareLabel: 'Partager le lien de la troupe',
+    copyLabel: 'Copier le lien de la troupe',
+    byMessage: 'À coller dans le groupe WhatsApp de la troupe.',
+    byQrCode: 'À viser avec l’appareil photo d’un téléphone, pour y ouvrir la pièce.',
+  })}
   <form method="post" action="${escapeHtml(teacherPath)}/${TROUPE_LINK}"
     data-confirm="L’ancien lien de la troupe cessera de fonctionner. Continuer ?">
     <button class="secondary">Remplacer le lien de la troupe</button>
@@ -160,9 +167,15 @@ fonctionneront plus.</p>
 export function renderTeacherLinkSection(teacherPath: string, teacherLink: string): string {
   return `<section class="link warning">
   <h2>Votre lien de professeur</h2>
-  <p><strong>Ne le partagez pas :</strong> il permet de tout faire sur la pièce.
-  Envoyez-le-vous maintenant pour ne pas le perdre.</p>
-  ${renderLink(teacherLink, 'M’envoyer ce lien', 'Copier ce lien')}
+  <p><strong>Ne le partagez pas :</strong> il permet de tout faire sur la pièce.</p>
+  ${renderLink({
+    kind: 'teacherLink',
+    link: teacherLink,
+    shareLabel: 'M’envoyer ce lien',
+    copyLabel: 'Copier ce lien',
+    byMessage: 'Envoyez-le-vous maintenant pour ne pas le perdre.',
+    byQrCode: 'À viser avec l’appareil photo de votre téléphone, pour y ouvrir la pièce.',
+  })}
   <form method="post" action="${escapeHtml(teacherPath)}/${TEACHER_LINK}"
     data-confirm="Ce lien cessera de fonctionner, et vous devrez garder le nouveau. Continuer ?">
     <button class="secondary">Remplacer mon lien</button>

@@ -480,6 +480,60 @@ button:disabled {
   margin-bottom: 1rem;
 }
 
+/* A link given by message or by QR code: radio buttons drawn as tabs. The
+   chosen one is underlined and bold, not told by its colour alone. */
+.link-ways {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.link-tabs {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.link-tabs > label {
+  flex: 1;
+  margin: 0 0 -1px;
+  padding: 0.5rem;
+  border-bottom: 3px solid transparent;
+  text-align: center;
+  cursor: pointer;
+}
+
+.link-tabs > input:checked + label {
+  border-bottom-color: CanvasText;
+  font-weight: bold;
+}
+
+.link-tabs > input:focus-visible + label {
+  outline: 2px solid;
+  outline-offset: 2px;
+}
+
+.link-way {
+  display: none;
+  flex-basis: 100%;
+  border-top: 1px solid GrayText;
+}
+
+.link-tabs > input[value="message"]:checked ~ .by-message,
+.link-tabs > input[value="qr-code"]:checked ~ .by-qr-code {
+  display: block;
+}
+
+/* Wide enough for a camera across a table, and black on white even when
+   the page is dark: the code draws its own light margin. */
+.qr-code-image {
+  display: block;
+  width: 100%;
+  max-width: 16rem;
+  height: auto;
+  margin-bottom: 0.5rem;
+}
+
 .correct-link {
   display: inline-block;
   margin: 0.25rem 0.75rem 0 0;

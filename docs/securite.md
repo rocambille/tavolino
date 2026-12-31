@@ -53,6 +53,11 @@ code et sur l'application lancée (`run-app`).
 - **Photos.** Seul le format JPEG est accepté. Les métadonnées (lieu, date,
   téléphone) sont retirées avant l'enregistrement et avant l'envoi à Claude.
 - **Clé d'API.** Elle reste sur le serveur.
+- **QR codes des liens.** Le serveur les dessine dans la page : aucun service
+  tiers ne voit un lien. L'onglet « Par message » est choisi d'abord : un
+  QR code ne se montre que si on le demande, et ne se lit pas par-dessus
+  l'épaule ni sur une photo de l'écran, ce qui compte pour le lien du
+  professeur.
 - **Tailles bornées.** Formulaires de 2 Mo au plus, photos de 3,75 Mo, et
   longueur maximale pour le titre, les prénoms, les notes et les corrections.
 - **Coût borné (A04, API4).** Une pièce reçoit au plus 150 photos,

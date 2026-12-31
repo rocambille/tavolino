@@ -398,8 +398,11 @@ function drawPlay(newDocument) {
   if (newMain === null) {
     return;
   }
-  // Labelled as the page is, so that an unchanged play is not drawn again.
+  // Labelled, unfolded and on the tabs the page is, so that an unchanged play
+  // is not drawn again, and a QR code being scanned stays on screen.
   labelShareButtons(newMain);
+  keepUnfolded(main, newMain);
+  keepChosenTabs(main, newMain);
   if (newMain.innerHTML === main.innerHTML) {
     return;
   }
@@ -418,6 +421,42 @@ function drawPlay(newDocument) {
     keepInPlace(main, readPassage);
   }
   dispatchEvent(new Event('scroll'));
+}
+
+// A fold-out left open stays open, such as the way to use another device.
+// Fold-outs are told apart by what their summary says, then by their order
+// among those that say the same.
+function keepUnfolded(main, newMain) {
+  const unfolded = new Set(
+    foldOutKeys(main)
+      .filter(({ details }) => details.open)
+      .map(({ key }) => key),
+  );
+  for (const { details, key } of foldOutKeys(newMain)) {
+    details.open = unfolded.has(key);
+  }
+}
+
+// A link shown by QR code stays so. The radio buttons that make the tabs
+// keep their choice out of the HTML: the play is not drawn again for it.
+function keepChosenTabs(main, newMain) {
+  for (const chosen of main.querySelectorAll('input[type="radio"]:checked')) {
+    const twin = newMain.querySelector(
+      `input[type="radio"][name="${chosen.name}"][value="${chosen.value}"]`,
+    );
+    if (twin) {
+      twin.checked = true;
+    }
+  }
+}
+
+function foldOutKeys(root) {
+  const counts = new Map();
+  return [...root.querySelectorAll('details > summary')].map((summary) => {
+    const count = counts.get(summary.textContent) ?? 0;
+    counts.set(summary.textContent, count + 1);
+    return { details: summary.parentElement, key: `${count} ${summary.textContent}` };
+  });
 }
 
 // What scrolls into sight stops under the menu, at the height it has when

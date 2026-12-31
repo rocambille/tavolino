@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { escapeHtml, renderLayout, renderLink } from '../../src/server/html.ts';
+import { escapeHtml, renderLayout, renderLink, renderQrCode } from '../../src/server/html.ts';
 
 describe('renderLayout', () => {
   it('leads back to the list of plays above the content of a page without a menu', () => {
@@ -31,11 +31,53 @@ describe('renderLayout', () => {
 });
 
 describe('renderLink', () => {
+  const troupeLink = {
+    kind: 'troupeLink',
+    link: 'https://tavolino.example/troupe/x',
+    shareLabel: 'Partager le lien',
+    copyLabel: 'Copier le lien',
+    byMessage: 'À coller dans le groupe <WhatsApp>.',
+    byQrCode: 'À viser avec un téléphone.',
+  } as const;
+
   it('says what the button does where there is no share menu', () => {
     assert.match(
-      renderLink('https://tavolino.example/troupe/x', 'Partager le lien', 'Copier le lien'),
+      renderLink(troupeLink),
       /<button data-share="https:\/\/tavolino.example\/troupe\/x" data-copy-label="Copier le lien">Partager le lien<\/button>/,
     );
+  });
+
+  it('gives the link by message first, and by QR code in the other tab', () => {
+    const html = renderLink(troupeLink);
+    assert.match(
+      html,
+      /<legend class="visually-hidden">Donner le lien<\/legend>[\s\S]*id="way-troupeLink-message" value="message" checked><label for="way-troupeLink-message">Par message<\/label>[\s\S]*id="way-troupeLink-qr-code" value="qr-code"><label for="way-troupeLink-qr-code">Par QR code<\/label>/,
+    );
+    assert.match(
+      html,
+      /<div class="link-way by-message">\s*<p>À coller dans le groupe &lt;WhatsApp&gt;.<\/p>\s*<input class="link-text"/,
+    );
+    assert.match(
+      html,
+      /<div class="link-way by-qr-code">\s*<p>À viser avec un téléphone.<\/p>\s*<svg [^>]*role="img" aria-label="QR code du lien"/,
+    );
+  });
+
+  it('says nothing more by message when there is nothing to add', () => {
+    assert.match(
+      renderLink({ ...troupeLink, byMessage: '' }),
+      /<div class="link-way by-message">\s*<input class="link-text"/,
+    );
+  });
+});
+
+describe('renderQrCode', () => {
+  it('draws each dark module, inside a light margin of 4 modules', () => {
+    const svg = renderQrCode('Tavolino');
+    assert.match(svg, /viewBox="0 0 29 29"/);
+    assert.match(svg, /<rect width="29" height="29" fill="#fff"\/>/);
+    // The top row of version 1 starts with a finder, 7 dark modules wide.
+    assert.match(svg, /<path fill="#000" d="M4 4h7v1h-7z/);
   });
 });
 
