@@ -237,6 +237,13 @@ Implausible sizes (21 px buttons) mean the style sheet did not load. A play
 page there says « Mise à jour en direct indisponible »: the versions server
 has no stream of changes. It is not a fault of either version.
 
+Show the user the versions side by side, in one image they can open, each
+under its file name (ImageMagick is not installed here):
+
+```bash
+node .agents/skills/run-app/sheet.js "$V/compare.png" "$V"/a.png "$V"/b.png
+```
+
 Compare what a screen reader hears too, not only what shows: a link placed
 inside the « Scènes » navigation looked right, and was announced as one of
 the scenes. In `measure.mjs`, list each landmark with its controls:
@@ -272,6 +279,11 @@ WCAG 2.2 A and AA (what RGAA 4.1 checks), free:
   and fails a scene chosen in the menu whose title lands under it, and a
   focus on the menu's summary that scrolls the page: axe checks neither,
   and both slipped through once.
+- Axe skips what a page hides until asked: `audit-page.js` runs it again
+  with the fold-outs of the content open and every link shown by QR code,
+  and names what fails only then « (when shown) ». The audit once passed
+  every screen twice with every QR code hidden. Something new that a page
+  hides (a tab, a fold-out outside the content) is shown there too.
 - In the page, wait on events, never on a delay: `--dump-dom` draws frames
   only now and then (a second resize was seen in one run of three), so a
   check that needs the page drawn again runs through `browser.js`, where a
