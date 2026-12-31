@@ -55,6 +55,11 @@ tests do.
 
 The Claude commands need credentials: `ant auth login`, or `ANTHROPIC_API_KEY`.
 
+The app runs at `https://tavolino.codecollectif.fr`. A pushed change goes
+online when the user runs `update-app tavolino` on the server, as root: it
+takes their password, so ask them, then check the page from outside. The
+server's own `/server/README.md` says the rest.
+
 The only runtime dependency is `@anthropic-ai/sdk`. Add another only when it
 clearly saves more than it costs, and say why in the commit message. Dev
 dependencies are the tools behind `npm run check`: `typescript`,
