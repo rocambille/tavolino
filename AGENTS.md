@@ -121,7 +121,9 @@ The rules below keep the conversion reusable in a browser later:
   escaped, and a GET request never changes anything (WhatsApp opens links to
   preview them), except the day a play was last opened (decision 0009). French text in pages keeps guillemets with their words,
   `«&nbsp;…&nbsp;»`, or `«\u00a0…\u00a0»` in text that gets escaped: a «
-  once ended a line on its own. A landmark (`header`, `nav`, `main`) holds
+  once ended a line on its own. Comments in `src/server` quote French with
+  plain quotes: the guillemets test reads comments too, and failed twice on
+  one. A landmark (`header`, `nav`, `main`) holds
   only what its name says: screen readers announce every control inside it
   under that name, and a link to the list of plays once sat inside « Scènes ».
 

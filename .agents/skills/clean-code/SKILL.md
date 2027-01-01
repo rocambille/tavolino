@@ -95,6 +95,8 @@ Names follow the glossary in `AGENTS.md`.
   name states that behavior in plain words.
 - Test the pure core with plain inputs. Fixtures cover end-to-end cases.
 - Tests are code: the same naming rules apply.
+- An id in a test comes from `parsePlay` run on its text, not counted by
+  hand: an act heading takes an id too. Two tests once expected wrong ids.
 
 ## Review checklist
 

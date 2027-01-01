@@ -162,7 +162,9 @@ try {
   mark to go hung two minutes without a word.
 - `navigateBy(expression)` runs an expression that leads to another page
   (`form.requestSubmit()`, a link clicked) and waits until it has loaded:
-  that is how a refused form shows what its reply really looks like.
+  that is how a refused form shows what its reply really looks like. A
+  link to a section of the same page loads nothing, and `navigateBy` waits
+  30 s for nothing: click it with `evaluate`, then read `location.hash`.
 - `press(key, { shift })` types a key as a keyboard does: `Tab`, `Enter`,
   `' '` (the space bar), `Escape` and the arrows. That is how to walk the
   keyboard path: Tab until `document.activeElement` is the control, then
