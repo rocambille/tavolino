@@ -113,6 +113,15 @@ réglage change :
 - **Fichier de la base** lisible par le seul compte qui fait tourner
   l'application, sauvegardes comprises : il contient les liens de la troupe.
   Vérifié le 31 décembre 2026 ; il n'y a pas encore de sauvegarde.
+- **Code en lecture seule** pour le compte qui fait tourner l'application,
+  paquets compris : il ne peut pas changer ce qu'elle charge. Le service ne
+  peut écrire que dans son dossier `data` (`ProtectSystem=strict`), mais la
+  commande `tavolino`, lancée à la main sous ce compte, n'a pas cette
+  protection. Le code est à root ; `node_modules` appartenait au compte de
+  l'application, qui y installe les paquets : depuis le 1er janvier 2027, le
+  script de mise à jour le rend à root après l'installation. Vérifié le
+  1er janvier 2027, après une mise à jour : plus rien n'y appartient au
+  compte de l'application.
 - **Délais du serveur frontal** compatibles avec les mises à jour en direct
   (décision 0007), sans laisser une connexion lente bloquer les autres.
   D'après sa documentation, Caddy envoie aussitôt une réponse
