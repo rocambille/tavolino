@@ -32,6 +32,32 @@ export function isCastInEveryScene(
     .every((scene) => castMemberIdOf(castings, { sceneId: scene.id, character }) !== undefined);
 }
 
+// The scenes one member plays a character in. No member id: the scenes where
+// nobody plays it yet.
+export type CastScenes = { memberId: number | undefined; sceneIds: number[] };
+
+// Each member who plays the character, in the order they first do, then the
+// scenes where nobody does; each with its scenes, in the order of the play.
+// Give the adapted play: nobody plays a cut scene.
+export function castScenesOf(
+  structure: PlayStructure,
+  castings: Casting[],
+  character: string,
+): CastScenes[] {
+  const sceneIdsByMember = new Map<number | undefined, number[]>();
+  for (const scene of scenesOf(structure)) {
+    if (charactersOfScene(scene).includes(character)) {
+      const memberId = castMemberIdOf(castings, { sceneId: scene.id, character });
+      sceneIdsByMember.set(memberId, [...(sceneIdsByMember.get(memberId) ?? []), scene.id]);
+    }
+  }
+  const castScenes = [...sceneIdsByMember].map(([memberId, sceneIds]) => ({ memberId, sceneIds }));
+  return [
+    ...castScenes.filter(({ memberId }) => memberId !== undefined),
+    ...castScenes.filter(({ memberId }) => memberId === undefined),
+  ];
+}
+
 // The roles of one member in one scene: the characters they play there.
 export type SceneRoles = { sceneId: number; characters: string[] };
 

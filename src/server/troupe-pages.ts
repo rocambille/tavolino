@@ -5,7 +5,7 @@ import type { StoredAlias } from '../adapters/play-store.ts';
 import type { Alias } from '../core/aliases.ts';
 import { MAX_CHARACTER_NAME_LENGTH } from '../core/aliases.ts';
 import type { Casting } from '../core/casting.ts';
-import { castMemberIdOf, isCastInEveryScene, rolesOf } from '../core/casting.ts';
+import { castMemberIdOf, castScenesOf, isCastInEveryScene, rolesOf } from '../core/casting.ts';
 import { charactersOfPlay, charactersOfScene } from '../core/characters.ts';
 import type { PlayStructure } from '../core/play-structure.ts';
 import type { Vote, VoteLevel, VoteSubject } from '../core/votes.ts';
@@ -371,14 +371,59 @@ ${rows.join('\n')}
 
 // What the troupe sees once the votes are closed.
 function renderCastSection({ anchor, title, sceneId, characters }: Section, board: Board): string {
-  const rows = characters.map(
-    (character) =>
-      `<p><strong>${escapeHtml(character)}</strong>${renderCastMember({ sceneId, character }, board) || ' — pas encore distribué'}</p>`,
+  const rows = characters.map((character) =>
+    sceneId === undefined
+      ? renderWholePlayCast(character, board)
+      : `<p><strong>${escapeHtml(character)}</strong>${renderCastMember({ sceneId, character }, board) || NOT_CAST}</p>`,
   );
   return `<section class="vote-section" id="${anchor}">
 <h2>${escapeHtml(title)}</h2>
 ${rows.length === 0 ? '<p>Personne ne parle dans cette scène.</p>' : rows.join('\n')}
 </section>`;
+}
+
+const NOT_CAST = ' — pas encore distribué';
+
+// Who plays the character across its scenes. Played by more than one member,
+// or not yet in every scene: one line each, with the scenes as links to their
+// sections below.
+function renderWholePlayCast(character: string, { adaptedPlay, castings, members }: Board): string {
+  const firstNameOf = (memberId: number | undefined) =>
+    members.find(({ id }) => id === memberId)?.firstName;
+  const castScenes = castScenesOf(adaptedPlay, castings, character);
+  const name = `<strong>${escapeHtml(character)}</strong>`;
+  if (castScenes.length < 2) {
+    const firstName = firstNameOf(castScenes[0]?.memberId);
+    return `<p>${name}${firstName === undefined ? NOT_CAST : ` — joué par ${escapeHtml(firstName)}`}</p>`;
+  }
+  const firstNames = castScenes.flatMap(({ memberId }) => firstNameOf(memberId) ?? []);
+  const items = castScenes.map(
+    ({ memberId, sceneIds }) =>
+      `<li>${escapeHtml(firstNameOf(memberId) ?? 'pas encore distribué')} : ${renderSceneLinks(adaptedPlay, sceneIds)}</li>`,
+  );
+  return `<p>${name} — joué par ${escapeHtml(NAME_LIST.format(firstNames))} :</p>
+<ul>
+${items.join('\n')}
+</ul>`;
+}
+
+// Act by act, each act by its number: "Acte I, Scène 5, Scène 7 ; Acte III,
+// Scène 2". An act's title is its number, then maybe a colon and its name
+// ("Acte III : La valse des malheurs", see the imparato-markdown skill).
+function renderSceneLinks({ acts }: PlayStructure, sceneIds: number[]): string {
+  return acts
+    .flatMap((act) => {
+      const links = act.scenes
+        .filter((scene) => sceneIds.includes(scene.id))
+        .map(
+          (scene) => `<a href="#${anchorOf(scene.id)}">${escapeHtml(scene.title ?? 'Début')}</a>`,
+        );
+      const actNumber = act.title?.split(' : ')[0];
+      return links.length === 0
+        ? []
+        : [[...(actNumber === undefined ? [] : [escapeHtml(actNumber)]), ...links].join(', ')];
+    })
+    .join(' ; ');
 }
 
 const NAME_LIST = new Intl.ListFormat('fr', { type: 'conjunction' });

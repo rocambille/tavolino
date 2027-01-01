@@ -494,6 +494,56 @@ describe('web app', () => {
     assert.match(votesPage, /id="p1">[\s\S]*Molière<\/strong> — joué par Paul/);
   });
 
+  it('tells the troupe, for the whole play, who plays a character in which scenes', async (context) => {
+    const app = await startApp(context);
+    const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
+    // Act I: scene 2 and its speeches 3 and 4, scene 5 and its speech 6.
+    // Act II: scene 8 and its speeches 9 and 10.
+    const created = await app.open(`/creation-links/${creationSecret}/plays`, {
+      method: 'POST',
+      body: playForm(
+        'Deux actes',
+        '# Acte I : Le début\n\n## Scène 1\n\n@Molière\nOui.\n\n@Le baron\nNon.\n\n## Scène 2\n\n@Molière\nSi.\n\n# Acte II\n\n## Scène 1\n\n@Molière\nSoit.\n\n@Le baron\nBien.\n',
+      ),
+    });
+    const teacherPath = created.headers.get('location') ?? '';
+    await app.open(`${teacherPath}/members`, {
+      method: 'POST',
+      body: new URLSearchParams({ firstNames: 'Marie\nPaul\n' }),
+    });
+    const castingPage = await (await app.open(`${teacherPath}/casting`)).text();
+    const troupePath = troupePathIn(await (await app.open(teacherPath)).text());
+    const [, marieId = ''] = /<option value="(\d+)">Marie/.exec(castingPage) ?? [];
+    const [, paulId = ''] = /<option value="(\d+)">Paul/.exec(castingPage) ?? [];
+    await app.open(`${teacherPath}/casting`, {
+      method: 'POST',
+      body: new URLSearchParams([
+        ['scene', ''],
+        ['character', 'Molière'],
+        ['member', marieId],
+        ['scene', '5'],
+        ['character', 'Molière'],
+        ['member', paulId],
+        ['scene', '2'],
+        ['character', 'Le baron'],
+        ['member', paulId],
+      ]),
+    });
+    await app.open(`${teacherPath}/vote-closing`, { method: 'POST' });
+
+    const votesPage = await (await app.open(`${troupePath}/votes`)).text();
+
+    assert.match(
+      votesPage,
+      /<p><strong>Molière<\/strong> — joué par Marie et Paul :<\/p>\n<ul>\n<li>Marie : Acte I, <a href="#p2">Scène 1<\/a> ; Acte II, <a href="#p8">Scène 1<\/a><\/li>\n<li>Paul : Acte I, <a href="#p5">Scène 2<\/a><\/li>\n<\/ul>/,
+    );
+    assert.match(
+      votesPage,
+      /<p><strong>Le baron<\/strong> — joué par Paul :<\/p>\n<ul>\n<li>Paul : Acte I, <a href="#p2">Scène 1<\/a><\/li>\n<li>pas encore distribué : Acte II, <a href="#p8">Scène 1<\/a><\/li>\n<\/ul>/,
+    );
+    assert.match(votesPage, /id="p5">[\s\S]*Molière<\/strong> — joué par Paul/);
+  });
+
   it('marks what is cast, for the switch that hides it, and keeps hiding after a save', async (context) => {
     const app = await startApp(context);
     const creationSecret = createCreationLink(app.database, 'Troupe du jeudi');
