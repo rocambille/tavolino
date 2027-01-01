@@ -37,4 +37,6 @@ ordinateur ne montre : l'affichage, l'envoi des photos, et si le navigateur
 intégré à WhatsApp garde le prénom choisi et la liste des pièces. Y faire
 aussi les essais d'accessibilité qu'un outil ne remplace pas, avec VoiceOver
 et TalkBack. Fait sur un iPhone le 27 décembre 2026, sauf l'envoi des photos
-([résultats](accessibilite.md#essayé-le-27-décembre-2026)) ; reste Android.
+([résultats](accessibilite.md#essayé-le-27-décembre-2026)), et sur un
+Android le 1er janvier 2027
+([résultats](accessibilite.md#essayé-le-1er-janvier-2027)).

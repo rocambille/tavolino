@@ -176,8 +176,8 @@ les saisit.
 
 ### Photos et coûts
 
-- Chaque photo lue coûte quelques centimes. Seul le lien du professeur permet
-  d'en envoyer.
+- Chaque photo lue coûte environ 5 cents de dollar (les dernières essayées,
+  en janvier 2027). Seul le lien du professeur permet d'en envoyer.
 - Une pièce reçoit au plus 150 photos, remplacements et photos supprimées
   compris (le premier livre converti en compte 69) : supprimer des photos ne
   permet pas d'en envoyer d'autres.

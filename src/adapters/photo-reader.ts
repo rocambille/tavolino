@@ -20,9 +20,8 @@ import {
 export type PhotoReader = { wake: () => Promise<void> };
 
 const PHOTOS_READ_AT_ONCE = 4;
-// Two whole books a day. A page costs an estimated 5 to 10 cents (usage is
-// not recorded): 15 to 30 dollars a day at most, even if a link reaches the
-// wrong hands.
+// Two whole books a day. The last photos tried cost 5 cents each (January
+// 2027): 15 dollars a day at most, even if a link reaches the wrong hands.
 export const READING_LIMIT = 300;
 
 export function createPhotoReader(

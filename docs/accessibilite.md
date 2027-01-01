@@ -103,5 +103,29 @@ la pièce de la troupe :
   fonction qu'iOS n'a qu'à partir de la version 16. Corrigé.
 
 Restent à essayer : si « Aller à une scène » se dit replié ou
-déplié, le menu de partage avec VoiceOver, le zoom à 200 %, et tout le
-reste sur Android, avec TalkBack.
+déplié, le menu de partage avec VoiceOver, et le zoom à 200 %.
+
+### Essayé le 1er janvier 2027
+
+Sur un Fairphone Gen. 6+ (Android 16), dont Firefox est le navigateur par
+défaut, avec la pièce de la troupe :
+
+- Un lien touché dans WhatsApp s'ouvre dans Firefox. Le prénom choisi reste
+  choisi après avoir fermé WhatsApp et Firefox, et la pièce est dans « Vos
+  pièces ».
+- Le bouton de partage ouvre le menu de partage d'Android, qui s'utilise
+  aussi avec TalkBack. Les mises à jour en direct arrivent. Le champ des
+  photos propose l'appareil photo et la galerie.
+- En thème sombre, tout se lit, et le QR code reste noir sur blanc. Le texte
+  agrandi dans les réglages du téléphone agrandit celui des pages, sans
+  défilement de côté ; le zoom à deux doigts ne gêne pas.
+- TalkBack annonce le T « Tavolino vos pièces », lien ; le QR code
+  « QR code du lien », image ; un bouton de vote « J'adorerais », bouton
+  bascule.
+- **À corriger.** « Aller à une scène » s'annonce comme un résumé
+  (« summary ») sans dire s'il est replié ou déplié.
+- **À corriger.** Les onglets « Par message » et « Par QR code » se disent
+  chacun deux fois, et le groupe « Donner le lien » ne s'entend pas. Les
+  toucher deux fois change d'onglet (« Coché, Par QR code »). Au clavier,
+  dans Chromium, la touche Tab les atteint et les flèches passent de l'un à
+  l'autre.

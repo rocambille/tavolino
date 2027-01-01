@@ -62,9 +62,10 @@ code et sur l'application lancée (`run-app`).
   longueur maximale pour le titre, les prénoms, les notes et les corrections.
 - **Coût borné (A04, API4).** Une pièce reçoit au plus 150 photos,
   remplacements et photos supprimées compris, et Claude
-  lit au plus 300 photos en 24 heures pour toutes les pièces : 15 à 30 dollars
-  par jour au plus (estimation : la consommation n'est pas mesurée), même si un
-  lien de création ou de professeur fuit. Supprimer une pièce ne rend
+  lit au plus 300 photos en 24 heures pour toutes les pièces : 15 dollars
+  par jour au plus (les dernières photos essayées ont coûté 5 cents
+  chacune, en janvier 2027), même si un lien de création ou de professeur
+  fuit. Supprimer une pièce ne rend
   aucune lecture : elles sont comptées hors de toute pièce.
 - **Mises à jour en direct bornées (API4).** Au plus 100 pages suivent une
   pièce, et 1 000 tout le serveur : au-delà, une page ne suit plus la pièce

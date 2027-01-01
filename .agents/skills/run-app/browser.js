@@ -8,11 +8,26 @@
 //   await page.evaluate('document.title');              // any expression, awaited
 //   await page.evaluate(waitingExpression, { seconds: 60 }); // 30 s by default
 //   await page.navigateBy(`document.forms[0].requestSubmit()`); // the next page loaded
+//   await page.press('Tab'); await page.press('Tab', { shift: true }); // a key, as typed
 //   await page.screenshot(`${folder}/page.png`);        // what is on the screen
 //   await page.close();                                  // always, in a finally
 
 import { spawn } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
+
+// The keys a keyboard user moves and acts with, and the codes the browser
+// expects for them.
+const KEYS = {
+  Tab: { code: 'Tab', keyCode: 9 },
+  Enter: { code: 'Enter', keyCode: 13, text: '\r' },
+  ' ': { code: 'Space', keyCode: 32, text: ' ' },
+  Escape: { code: 'Escape', keyCode: 27 },
+  ArrowLeft: { code: 'ArrowLeft', keyCode: 37 },
+  ArrowUp: { code: 'ArrowUp', keyCode: 38 },
+  ArrowRight: { code: 'ArrowRight', keyCode: 39 },
+  ArrowDown: { code: 'ArrowDown', keyCode: 40 },
+};
+const SHIFT = 8;
 
 // A phone's screen, which the 500 px headless window cannot be.
 export async function openPage(url, folder, { width = 360, height = 740 } = {}) {
@@ -79,6 +94,22 @@ export async function openPage(url, folder, { width = 360, height = 740 } = {}) 
     // Runs an expression that leads to another page (a form sent, a link
     // followed), and waits until that page has loaded.
     navigateBy: (expression) => loadedBy(() => evaluate(expression)),
+    // Presses and releases a key, as a keyboard would: focus moves, a radio
+    // button is chosen, a summary opens. ' ' is the space bar.
+    async press(key, { shift = false } = {}) {
+      const known = KEYS[key];
+      if (known === undefined) {
+        throw new Error(`Unknown key ${key}: one of ${Object.keys(KEYS).join(', ')}`);
+      }
+      const { code, keyCode, text } = known;
+      const event = { key, code, windowsVirtualKeyCode: keyCode, modifiers: shift ? SHIFT : 0 };
+      await call('Input.dispatchKeyEvent', {
+        ...event,
+        type: text ? 'keyDown' : 'rawKeyDown',
+        text,
+      });
+      await call('Input.dispatchKeyEvent', { ...event, type: 'keyUp' });
+    },
     async screenshot(path) {
       const { data } = await call('Page.captureScreenshot', { format: 'png' });
       await writeFile(path, Buffer.from(data, 'base64'));
