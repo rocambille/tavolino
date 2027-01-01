@@ -9,6 +9,7 @@ import type { Block, PlayStructure, Scene } from '../core/play-structure.ts';
 import { renderContents } from './contents.ts';
 import {
   escapeHtml,
+  hintedFieldAttributes,
   invalidFieldAttributes,
   renderFormError,
   renderLayout,
@@ -274,6 +275,12 @@ export function renderImparatoTextPage({
   );
 }
 
+// Under the note field: who will see the note, and that it is no place for
+// anything private about anyone, such as their health (a special category of
+// personal data, GDPR article 9), which it doesn't name: that would single out
+// a member who is ill.
+const NOTE_HINT_ID = 'note-hint';
+
 // The screen says clearly who will see the note.
 export function renderNoteFormPage({
   title,
@@ -297,10 +304,11 @@ export function renderNoteFormPage({
 ${renderFormError(error)}
 <form method="post">
   <label>Votre note
-    <textarea name="text" rows="5" maxlength="${MAX_NOTE_LENGTH}" required${invalidFieldAttributes(error)}></textarea>
+    <textarea name="text" rows="5" maxlength="${MAX_NOTE_LENGTH}" required${hintedFieldAttributes(error, NOTE_HINT_ID)}></textarea>
   </label>
-  <p>Votre note n’est visible que par vous et par le professeur, sauf si vous
-  la partagez avec toute la troupe.</p>
+  <p id="${NOTE_HINT_ID}">Votre note n’est visible que par vous et par le professeur, sauf si vous
+  la partagez avec toute la troupe. N’y écrivez rien de privé sur
+  personne : elle est gardée sur le serveur.</p>
   <label class="checkbox"><input type="checkbox" name="isShared" value="1">
     Partager avec toute la troupe</label>
   <button>Enregistrer la note</button>

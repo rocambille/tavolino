@@ -30,6 +30,12 @@ d'audience ni service tiers dans les pages.
   demandé au professeur. Les métadonnées des photos (lieu, date, téléphone)
   sont retirées dès l'envoi. Leur nom de fichier reste, pour ranger les
   pages : il peut contenir la date de la photo.
+- **Données sensibles (art. 9).** Une note est en texte libre : un membre
+  pourrait y écrire une information de santé (« absent pour mon
+  opération »). Sous le champ, et lue avec lui par les lecteurs d'écran, une
+  phrase demande de n'y rien écrire de privé sur personne, puisque la note
+  est gardée sur le serveur. Elle ne nomme pas la santé : ce serait montrer
+  du doigt un membre malade.
 - **Confidentialité.** Une note n'est lue que par son auteur et le
   professeur, tant que son auteur ne la partage pas avec la troupe. Les
   photos ne sont visibles qu'avec le lien du professeur.
@@ -71,10 +77,6 @@ d'audience ni service tiers dans les pages.
    contact le jour où un responsable est désigné, ou quand l'application sert
    d'autres troupes ; avec, selon le choix, un contrat de sous-traitance
    (art. 28) entre la troupe et qui l'héberge.
-2. **Notes en texte libre.** Un membre peut y écrire une donnée sensible
-   (santé, par exemple : « absent pour mon opération »). Proposé : une phrase
-   sous le champ, qui rappelle que la note est lue par la troupe une fois
-   partagée et qu'elle ne doit pas contenir d'informations de santé.
 
 ## Ce qui dépend de l'hébergement
 

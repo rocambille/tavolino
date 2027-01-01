@@ -142,6 +142,14 @@ export function invalidFieldAttributes(error: string | undefined): string {
   return error === undefined ? '' : ` aria-invalid="true" aria-describedby="${FORM_ERROR_ID}"`;
 }
 
+// A field with a hint of its own: screen readers hear the error first, then
+// the hint.
+export function hintedFieldAttributes(error: string | undefined, hintId: string): string {
+  return error === undefined
+    ? ` aria-describedby="${hintId}"`
+    : ` aria-invalid="true" aria-describedby="${FORM_ERROR_ID} ${hintId}"`;
+}
+
 export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (character) => HTML_ESCAPES[character] ?? character);
 }

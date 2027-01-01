@@ -175,7 +175,19 @@ describe('accessibility', () => {
     assert.match(html ?? '', /<p class="error" id="form-error" role="alert">Non.<\/p>/);
     assert.match(
       html ?? '',
-      /<textarea name="text"[^>]* aria-invalid="true" aria-describedby="form-error">/,
+      /<textarea name="text"[^>]* aria-invalid="true" aria-describedby="form-error note-hint">/,
+    );
+  });
+
+  it('asks, next to the note field, for nothing private about anyone', () => {
+    const [speech] = play.acts[0]?.scenes[0]?.blocks.slice(1) ?? [];
+    const html =
+      speech && renderNoteFormPage({ title: 'Titre', target: speech, troupePath: '/troupe/s' });
+
+    assert.match(html ?? '', /<textarea name="text"[^>]* aria-describedby="note-hint">/);
+    assert.match(
+      html ?? '',
+      /<p id="note-hint">[^<]*sauf si vous\s+la partagez avec toute la troupe. N’y écrivez rien de privé sur\s+personne : elle est gardée sur le serveur.<\/p>/,
     );
   });
 });
