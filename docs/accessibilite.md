@@ -122,10 +122,14 @@ défaut, avec la pièce de la troupe :
 - TalkBack annonce le T « Tavolino vos pièces », lien ; le QR code
   « QR code du lien », image ; un bouton de vote « J'adorerais », bouton
   bascule.
-- **À corriger.** « Aller à une scène » s'annonce comme un résumé
-  (« summary ») sans dire s'il est replié ou déplié.
-- **À corriger.** Les onglets « Par message » et « Par QR code » se disent
-  chacun deux fois, et le groupe « Donner le lien » ne s'entend pas. Les
-  toucher deux fois change d'onglet (« Coché, Par QR code »). Au clavier,
-  dans Chromium, la touche Tab les atteint et les flèches passent de l'un à
+- En passant d'un contrôle à l'autre avec les commandes de TalkBack,
+  « Aller à une scène » se dit « regroupé » ou « développé », et un onglet
+  « non coché, Par QR code, case d'option ». « Regroupé » est le mot de
+  TalkBack pour replié, qu'on peut ne pas reconnaître. Touché du doigt, un
+  onglet dit deux fois son nom : c'est en touchant les éléments que l'essai
+  les avait d'abord crus fautifs. Au clavier, dans Chromium,
+  la touche Tab atteint les onglets et les flèches passent de l'un à
   l'autre.
+- Sur une page d'essai, un bouton radio glissé dans son étiquette rendait
+  l'onglet plus petit à toucher, et un bouton radio invisible posé sur son
+  étiquette le rendait inatteignable : les onglets restent comme ils sont.
